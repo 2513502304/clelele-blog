@@ -1,8 +1,8 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { RiAddLine, RiArrowLeftRightLine, RiCloseLine, RiFocus3Line, RiSubtractLine } from 'react-icons/ri';
 import type { StyleGalleryImageRef } from '@/types/style-gallery';
-import { useComparisonImage } from './useComparisonImage';
 import { studioLanguage } from './StyleGalleryGenerationFields';
+import { useComparisonImage } from './useComparisonImage';
 
 const zoomStep = 1.12;
 const pinchResponse = 0.6;
@@ -135,16 +135,18 @@ export function GenerationViewer({
     const panes = [...area.querySelectorAll<HTMLElement>('.studio-pair-pane')];
     const frames = (panes.length ? panes : [area]).map((pane) => pane.getBoundingClientRect());
     const rect = frames.find((r) => anchor && r.left <= anchor.x && anchor.x <= r.right) ?? frames[0];
-    const fitted = [...area.querySelectorAll('img')]
+    const images = [...area.querySelectorAll('img')];
+    if (!images.length) return;
+    const fitted = images
       .filter((img) => img.naturalWidth)
       .map((img) => {
         const fit = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
         return { width: img.naturalWidth * fit, height: img.naturalHeight * fit };
       });
-    if (!fitted.length) return;
     // Use the shared pannable extent to keep both images visible when their aspect ratios differ.
-    const width = Math.min(...fitted.map((image) => image.width)),
-      height = Math.min(...fitted.map((image) => image.height));
+    // Before decode, accept the requested zoom but keep the view centered until its bounds are known.
+    const width = fitted.length ? Math.min(...fitted.map((image) => image.width)) : 0,
+      height = fitted.length ? Math.min(...fitted.map((image) => image.height)) : 0;
     const ax = anchor ? anchor.x - rect.left - rect.width / 2 : 0,
       ay = anchor ? anchor.y - rect.top - rect.height / 2 : 0;
     setView((v) => {
