@@ -9,6 +9,7 @@ import { sortHpoiCollectionItems } from '@lib/hpoi/sort';
 import { cn } from '@lib/utils';
 import { useMemo, useState } from 'react';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
+import { useHpoiOwnerPurchases } from '@/hooks/useHpoiOwnerPurchases';
 import type { TranslationKey } from '@/i18n/types';
 import type { HpoiCollectionState, HpoiProfileStats, HpoiSortDirection, HpoiSortKey } from '@/types/hpoi';
 import { HPOI_COLLECTION_STATES } from '@/types/hpoi';
@@ -53,6 +54,7 @@ export function HpoiCollection() {
   const [masonry, setMasonry] = useState(true);
   const collection = useHpoiCollection(activeState);
   const owner = useSiteAdminAccess();
+  const purchases = useHpoiOwnerPurchases(owner);
   const membership = useHpoiMembership();
   const [calendar, setCalendar] = useState(true);
   const [release, setRelease] = useState('');
@@ -336,7 +338,8 @@ export function HpoiCollection() {
             key={item.id}
             item={item}
             state={activeState === 'all' ? (membership.get(item.id) ?? 'all') : activeState}
-            owner={owner}
+            specs={ratings.details[item.id]?.specs}
+            purchases={purchases}
             masonry={masonry}
             ratingLoading={!item.score && ratings.pendingIds.has(item.id)}
           />

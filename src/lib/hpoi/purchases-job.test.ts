@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { it } from 'node:test';
 import { HfS3ConflictError } from '../hf-s3';
-import { advanceHpoiPurchaseJob, type HpoiPurchaseSource, startHpoiPurchaseJob } from './purchases-job';
+import { advanceHpoiPurchaseJob, fillHpoiPurchase, type HpoiPurchaseSource, startHpoiPurchaseJob } from './purchases-job';
 import type { HpoiPurchase } from './purchases-schema';
 import { createHpoiPurchaseStore } from './purchases-store';
 
@@ -165,4 +165,29 @@ it('does not merge distinct collection records solely because they refer to the 
     job: null,
   }));
   assert.equal(saved?.snapshot?.records.length, 2);
+});
+
+it('repairs only a missing figure, retaining the complete timestamp, other figures and conflicting syncs', async () => {
+  const store = memoryStore();
+  const old = { fetchedAt: '2026-01-02T00:00:00.000Z', records: [record(8)] };
+  await store.edit(() => ({ version: 1, revision: randomUUID(), sourceUserId: '1', snapshot: old, job: null }));
+  let reads = 0;
+  const source: HpoiPurchaseSource = {
+    async verifyOwner() {},
+    async discover() {
+      throw Error('Unexpected collection crawl');
+    },
+    async read(ref) {
+      reads++;
+      if (ref.figureId === '3') throw Error('Expired login');
+      return record(Number(ref.figureId));
+    },
+  };
+  assert.deepEqual(await fillHpoiPurchase(store, source, '1', '1'), [record(1)]);
+  assert.deepEqual(await fillHpoiPurchase(store, source, '1', '1'), [record(1)]);
+  assert.equal(reads, 1);
+  await assert.rejects(fillHpoiPurchase(store, source, '1', '3'));
+  await startHpoiPurchaseJob(store, source, '1');
+  await assert.rejects(fillHpoiPurchase(store, source, '1', '4'), HfS3ConflictError);
+  assert.deepEqual((await store.read())?.value.snapshot, { ...old, records: [record(8), record(1)] });
 });

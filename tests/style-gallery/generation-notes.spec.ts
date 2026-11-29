@@ -299,3 +299,45 @@ test('new GPT defaults and model order survive a draft reset', async ({ page }) 
   await expect(studio.getByRole('combobox', { name: '尺寸', exact: true })).toHaveValue('auto');
   await expect(studio.getByRole('combobox', { name: '质量', exact: true })).toHaveValue('high');
 });
+
+test('studio, published comparison and private reader use the full column on a large display', async ({ page }) => {
+  await imagesOnlyFixture(page);
+  await page.goto('/image-style-prompt-gallery/2026-09-23-35dc5191ccad');
+  const studio = page.locator('.gallery-generator').first();
+  await expect(studio.locator('xpath=ancestor::astro-island')).not.toHaveAttribute('ssr');
+  await studio.getByRole('button', { name: '用此提示词生图' }).click();
+  await studio.getByRole('button', { name: '生成记录' }).click();
+  await page.getByRole('button', { name: '对比参考图', exact: true }).first().click();
+
+  async function checkFrame(reader: ReturnType<Page['locator']>, ratio: string) {
+    await reader.getByLabel('预览比例').selectOption(ratio);
+    const widths = [];
+    for (const viewport of [
+      { width: 1512, height: 870 },
+      { width: 2560, height: 1440 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const geometry = await reader.evaluate((el) => ({
+        width: el.getBoundingClientRect().width,
+        parent: el.parentElement?.clientWidth ?? Infinity,
+        stage: el.querySelector('.studio-review-stage')?.getBoundingClientRect().height ?? Infinity,
+        image: el.querySelector('.studio-inspect-surface')?.getBoundingClientRect().width ?? 0,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      }));
+      expect(geometry.overflow).toBe(false);
+      expect(geometry.width).toBeGreaterThan(geometry.parent * 0.9);
+      expect(geometry.stage).toBeLessThanOrEqual(viewport.height * 0.61);
+      widths.push(geometry.image);
+    }
+    expect(widths[1]).toBeGreaterThan(widths[0] * 1.35);
+  }
+  await checkFrame(studio.locator('.studio-review-reader'), '4:3');
+  await checkFrame(page.locator('.studio-group-comparison'), '5:3');
+  await page.route('**/api/style-gallery/generation-sources?**', (r) =>
+    r.fulfill({ json: { sources: [], signedIn: true, loginEnabled: true } }),
+  );
+  await page.addInitScript(() => localStorage.setItem('gallery-generation:key:gpt-image', 'fixture-only'));
+  await page.goto('/image-style-prompt-gallery/review');
+  await checkFrame(page.locator('[data-inbox-reader]'), '5:3');
+});

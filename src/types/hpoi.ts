@@ -9,6 +9,15 @@ export const HPOI_SORT_KEYS = ['default', 'id', 'title', 'score', 'releaseDate']
 export type HpoiSortKey = (typeof HPOI_SORT_KEYS)[number];
 export type HpoiSortDirection = 'asc' | 'desc';
 
+/** Optional public specifications from the same detail page as the score. */
+export type HpoiFigureSpecs = Partial<
+  Record<'maker' | 'series' | 'character' | 'work' | 'scale' | 'size' | 'material', string>
+>;
+export interface HpoiFigureDetail {
+  score: string | null;
+  specs?: HpoiFigureSpecs;
+}
+
 /** 从 Hpoi 公开收藏列表可稳定提取的条目字段。 */
 export interface HpoiCollectionItem {
   id: string;

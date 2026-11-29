@@ -9,6 +9,7 @@ import {
   parseHpoiCollection,
   parseHpoiCollectionPageCount,
   parseHpoiDetailScore,
+  parseHpoiFigureDetail,
   parseHpoiProfile,
 } from './parser';
 
@@ -271,12 +272,18 @@ export async function fetchHpoiPage(userId: string, state: HpoiCollectionState, 
 
 /** Ratings are optional and bounded. Omitted IDs failed; null means a verified detail page has no score. */
 export async function fetchHpoiRatings(ids: string[]): Promise<Record<string, string | null>> {
+  const details = await fetchHpoiFigureDetails(ids);
+  return Object.fromEntries(Object.entries(details).map(([id, detail]) => [id, detail.score]));
+}
+
+/** Fetch each public detail once for both the specifications and the rating. */
+export async function fetchHpoiFigureDetails(ids: string[]) {
   const signal = AbortSignal.timeout(RATING_BUDGET_MS);
-  const ratings: Record<string, string | null> = {};
+  const ratings: Record<string, ReturnType<typeof parseHpoiFigureDetail>> = {};
   await mapWithConcurrency(ids, 4, async (id) => {
     if (signal.aborted) return;
     try {
-      ratings[id] = parseHpoiDetailScore(
+      ratings[id] = parseHpoiFigureDetail(
         await fetchHtml(`https://www.hpoi.net/hobby/${id}`, undefined, isHpoiDetailPage, signal),
       );
     } catch {

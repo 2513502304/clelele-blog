@@ -32,21 +32,22 @@ export function parseHpoiPurchase(html: string, expected: HpoiPurchaseReference)
   }
   const state = $('input[type="radio"][name="state"][checked]');
   if (state.length !== 1 || !state.attr('value')) throw new Error('Invalid Hpoi purchase state.');
-  const currency = select('orderMoneyCurrency');
-  const form = select('orderForm');
-  const rawMoney = input('orderMoney');
+  const purchased = !['care', 'want'].includes(state.attr('value') ?? '');
+  // Hpoi may omit purchase controls or supply default values for wish-list entries.
+  const currency = purchased ? select('orderMoneyCurrency') : null;
+  const form = purchased ? select('orderForm') : null;
   return hpoiPurchaseSchema.parse({
     ...expected,
     collectionId: id.val(),
     state: state.attr('value'),
     stateLabel: state.closest('label').text().trim(),
-    orderTime: input('orderTime'),
-    orderWay: input('orderWay'),
-    orderMoney: rawMoney,
-    orderMoneyCurrency: currency.value,
-    currencyLabel: currency.label,
-    orderForm: form.value,
-    orderFormLabel: form.label,
+    orderTime: purchased ? input('orderTime') : null,
+    orderWay: purchased ? input('orderWay') : null,
+    orderMoney: purchased ? input('orderMoney') : null,
+    orderMoneyCurrency: currency?.value ?? null,
+    currencyLabel: currency?.label ?? null,
+    orderForm: form?.value ?? null,
+    orderFormLabel: form?.label ?? null,
     tags: input('tags'),
     comment: input('comment'),
   });

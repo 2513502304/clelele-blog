@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { purchaseCsv, purchaseCurrency, selectPurchases } from '@/lib/hpoi/purchases-export';
+import { isAcquisition, monthlyPurchases, purchaseCsv, purchaseCurrency, selectPurchases } from '@/lib/hpoi/purchases-export';
 import type { HpoiPurchase } from '@/lib/hpoi/purchases-schema';
 
 interface PurchaseView {
   configured: boolean;
   canRefresh: boolean;
-  snapshot: { fetchedAt: string; records: HpoiPurchase[] } | null;
+  snapshot: { partial?: boolean; fetchedAt: string; records: HpoiPurchase[] } | null;
   job: { id: string; done: number; total: number; phase: 'discovery' | 'details'; error: boolean; busy: boolean } | null;
 }
 
@@ -71,11 +71,13 @@ export default function HpoiPurchasesAdmin() {
 
   const [currency, setCurrency] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
-  const all = view?.snapshot?.records ?? [];
+  const all = (view?.snapshot?.records ?? []).filter(isAcquisition);
   const currencies = new Map(
     all.map((record) => [purchaseCurrency(record), record.currencyLabel || record.orderMoneyCurrency || '币种未填写']),
   );
   const rows = selectPurchases(all, currency, missingOnly);
+
+  const monthly = monthlyPurchases(selectPurchases(all, currency, false));
 
   function download() {
     const url = URL.createObjectURL(new Blob([purchaseCsv(rows)], { type: 'text/csv;charset=utf-8' }));
@@ -150,7 +152,8 @@ export default function HpoiPurchasesAdmin() {
       {view?.snapshot ? (
         <>
           <p className="text-muted-foreground text-xs">
-            上次完整更新：{new Date(view.snapshot.fetchedAt).toLocaleString()} · {view.snapshot.records.length} 条记录
+            {view.snapshot.partial ? '单条补取起始时间' : '上次完整更新'}：{new Date(view.snapshot.fetchedAt).toLocaleString()}{' '}
+            · {all.length} 条入手记录
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm">
             <label className="flex items-center gap-2">
@@ -184,6 +187,35 @@ export default function HpoiPurchasesAdmin() {
               导出当前结果 CSV
             </button>
           </div>
+          {monthly.length > 0 && (
+            <details open className="rounded-lg border border-border px-3 py-2 text-sm">
+              <summary className="cursor-pointer py-2 font-semibold">月度入手小计</summary>
+              <table className="w-full text-left text-xs tabular-nums sm:text-sm">
+                <thead>
+                  <tr>
+                    {['入手月份', '币种', '已知金额', '已填价', '未填价'].map((label) => (
+                      <th key={label} scope="col" className="py-2 font-medium text-muted-foreground">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {monthly.map((row) => (
+                    <tr key={row.key} className="border-border border-t">
+                      <th scope="row" className="py-2 font-medium">
+                        {row.month}
+                      </th>
+                      <td>{row.currency}</td>
+                      <td>{row.total}</td>
+                      <td>{row.priced}</td>
+                      <td>{row.missing}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>

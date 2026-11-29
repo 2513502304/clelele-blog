@@ -15,6 +15,9 @@ export function HpoiCacheAdmin() {
   const [data, setData] = useState<HpoiCollectionResponse | null>(null);
   const [requestState, setRequestState] = useState<RequestState>('loading');
   const [showPurchases, setShowPurchases] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === '#purchases') setShowPurchases(true);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,6 +124,7 @@ export function HpoiCacheAdmin() {
       <div className="space-y-4 border-border border-t pt-5">
         <button
           type="button"
+          id="purchases"
           onClick={() => setShowPurchases((shown) => !shown)}
           aria-expanded={showPurchases}
           className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"

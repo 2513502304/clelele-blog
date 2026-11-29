@@ -18,13 +18,13 @@ import { cn } from '@lib/utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RiArrowRightLine, RiCheckLine, RiRefreshLine } from 'react-icons/ri';
 import type { StyleGalleryImageRef } from '@/types/style-gallery';
-import { GenerationRecipe } from './GenerationRecipe';
-import { type ThumbnailProps, type Thumbnails, useStudioOriginal, useThumbnail } from './useStudioReviewImage';
 import { DiscardOutputAction } from './DiscardOutputAction';
+import { GenerationRecipe } from './GenerationRecipe';
+import { StyleGalleryExampleNote } from './StyleGalleryExampleNote';
 import { studioLanguage } from './StyleGalleryGenerationFields';
 import { GenerationViewer } from './StyleGalleryGenerationViewer';
-import { StyleGalleryExampleNote } from './StyleGalleryExampleNote';
 import StyleGalleryGrid from './StyleGalleryGrid';
+import { type ThumbnailProps, type Thumbnails, useStudioOriginal, useThumbnail } from './useStudioReviewImage';
 import './gallery-generator.css';
 
 const platforms = ['gpt-image', 'pixai'] as const;
@@ -104,6 +104,7 @@ function ReviewOutput({
   );
   const preview = original?.image;
   const message = error || (original?.failed ? l('原图暂时无法读取。', '原画を読み込めません。', 'Original unavailable.') : '');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: an error belongs to one output and attempt.
   useEffect(() => {
     setError('');
   }, [rowId, retry]);
@@ -543,9 +544,9 @@ function Inbox({ keys, locale, gallery }: { keys: Record<GenerationPlatform, str
             {row.index >= 0 && (
               <button
                 type="button"
-                className="block w-full overflow-hidden bg-muted"
+                className="relative block w-full overflow-hidden bg-muted"
                 aria-pressed={row.id === selected}
-                aria-label={`${l('审图', '画像を確認', 'Review image')} ${row.slug} #${row.index + 1}`}
+                aria-label={`${l('审图', '画像を確認', 'Review image')} ${row.slug} #${row.index + 1} · ${row.job.settings.model}`}
                 onClick={() => openRow(row)}
               >
                 <PrivateImage
@@ -554,23 +555,29 @@ function Inbox({ keys, locale, gallery }: { keys: Record<GenerationPlatform, str
                   platform={row.job.settings.platform}
                   credential={row.account ? '' : keys[row.job.settings.platform]}
                 />
+                <span className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 font-medium text-white text-xs">
+                  <span className="rounded-md bg-black/70 px-2 py-1 tabular-nums">#{row.index + 1}</span>
+                  <span className="min-w-0 break-words rounded-md bg-black/70 px-2 py-1">{row.job.settings.model}</span>
+                </span>
               </button>
             )}
-            <div className="space-y-1 p-3">
-              <p className="flex flex-wrap justify-between gap-1 font-semibold text-sm">
-                {row.job.settings.model}
-                <span className="text-muted-foreground">
-                  {row.index >= 0
-                    ? `#${row.index + 1}`
-                    : {
+            <div className="space-y-0.5 px-3 py-2">
+              {row.index < 0 && (
+                <p className="flex flex-wrap justify-between gap-1 font-semibold text-sm">
+                  {row.job.settings.model}
+                  <span className="text-muted-foreground">
+                    {
+                      {
                         running: l('生成中', '生成中', 'Running'),
                         uncertain: l('待核实', '要確認', 'Uncertain'),
                         failed: l('生成失败', '失敗', 'Failed'),
                         ready: '',
                         saved: '',
-                      }[row.job.state]}
-                </span>
-              </p>
+                      }[row.job.state]
+                    }
+                  </span>
+                </p>
+              )}
               {row.group === 'tasks' && !row.account && row.job.state !== 'failed' && (
                 <button type="button" className={buttonClass} disabled={busy} onClick={() => void syncTask(row)}>
                   {l('重新读取任务', 'タスクを再確認', 'Check task')}
