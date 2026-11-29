@@ -546,7 +546,7 @@ function Inbox({ keys, locale, gallery }: { keys: Record<GenerationPlatform, str
                 type="button"
                 className="relative block w-full overflow-hidden bg-muted"
                 aria-pressed={row.id === selected}
-                aria-label={`${l('审图', '画像を確認', 'Review image')} ${row.slug} #${row.index + 1}`}
+                aria-label={`${l('审图', '画像を確認', 'Review image')} ${row.slug} #${row.index + 1} · ${row.job.settings.model}`}
                 onClick={() => openRow(row)}
               >
                 <PrivateImage
