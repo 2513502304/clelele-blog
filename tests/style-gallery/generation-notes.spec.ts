@@ -273,7 +273,7 @@ test('published outputs compare without credentials and both panes follow the sa
   await expect(launch).toBeFocused();
 });
 
-test('a zoom chosen before the comparison images arrive survives decoding', async ({ page }) => {
+test('a zoom chosen before the comparison images arrive survives decoding', { tag: '@touch' }, async ({ page, hasTouch }) => {
   await imagesOnlyFixture(page);
   let releaseImages!: () => void;
   const waiting = new Promise<void>((resolve) => {
@@ -293,7 +293,9 @@ test('a zoom chosen before the comparison images arrive survives decoding', asyn
     await reader.getByRole('button', { name: '并排' }).click();
     await expect(images).toHaveCount(2);
     expect(await images.evaluateAll((els) => els.every((img) => (img as HTMLImageElement).naturalWidth === 0))).toBe(true);
-    await reader.getByRole('button', { name: '放大', exact: true }).click();
+    const zoom = reader.getByRole('button', { name: '放大', exact: true });
+    if (hasTouch) await zoom.tap();
+    else await zoom.click();
     await expect(reader.locator('output')).toHaveText('112%');
     releaseImages();
     await expect

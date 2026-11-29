@@ -28,6 +28,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4340', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1512, height: 870 } } },
+    { name: 'iphone-webkit', testMatch: 'generation-notes.spec.ts', grep: /@touch/, use: devices['iPhone 13'] },
     {
       name: 'webkit',
       testMatch: [
