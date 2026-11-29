@@ -7,7 +7,7 @@ const CACHE_MS = 30 * 60 * 1000;
 
 /** Reuse optional scores across overlapping categories; never retry a failed batch in a render loop. */
 async function readRatings(ids: string[]) {
-  const url = `/api/hpoi/ratings?ids=${[...ids].sort().join(',')}&details=1`;
+  const url = `/api/hpoi/ratings?ids=${[...ids].sort().join(',')}&details=1&v=4`;
   let request = pending.get(url);
   if (!request) {
     request = Promise.allSettled([...pending.values()])
@@ -21,7 +21,9 @@ async function readRatings(ids: string[]) {
           const detail = data?.[id];
           if (!detail || (detail.score !== null && !(typeof detail.score === 'string' && /^\d+(\.\d+)?$/.test(detail.score))))
             continue;
-          scores[id] = data[id];
+          scores[id] = detail;
+          // Old containers can still serve score-only responses during a rolling deployment.
+          if (!detail.specs) continue;
           try {
             sessionStorage.setItem(
               `hpoi-detail-v4:${id}`,

@@ -310,7 +310,18 @@ test('an authorized cache hit opens offline; public specs and purchase records s
   await expect.poll(() => reads).toBe(1);
   await page.getByText('Fixture Works').first().click();
   await expect(page.getByText('PVC', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '我的入手记录' }).click();
+  const shownByNextPaint = await page.getByRole('button', { name: '我的入手记录' }).evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Expected a purchase button');
+    button.click();
+    return new Promise<boolean>((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          resolve(button.parentElement?.textContent?.includes('Synthetic shop') === true);
+        }),
+      ),
+    );
+  });
+  expect(shownByNextPaint).toBe(true);
   await expect(page.getByText('Synthetic shop')).toBeVisible();
   expect(reads).toBe(1);
 });

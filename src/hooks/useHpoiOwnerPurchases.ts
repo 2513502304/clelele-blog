@@ -59,9 +59,14 @@ function createOwnerIndex(signal: AbortSignal) {
 }
 export type OwnerPurchaseIndex = ReturnType<typeof createOwnerIndex>;
 
+export interface OwnerPurchaseSession {
+  index: OwnerPurchaseIndex;
+  Detail: typeof import('@/components/hpoi/HpoiPurchaseDetail').default | null;
+}
+
 /** Release owner data on hide or navigation and reauthorize when the collection is restored. */
 export function useHpoiOwnerPurchases(owner: boolean) {
-  const [index, setIndex] = useState<OwnerPurchaseIndex>();
+  const [index, setIndex] = useState<OwnerPurchaseSession>();
   useEffect(() => {
     if (!owner) {
       setIndex(undefined);
@@ -80,16 +85,18 @@ export function useHpoiOwnerPurchases(owner: boolean) {
       try {
         if (verify && !(await fetch('/api/site-profile/access', { cache: 'no-store', signal: current.signal })).ok) return;
         if (current.signal.aborted) return;
-        void import('@/components/hpoi/HpoiPurchaseDetail').catch(() => {
-          /* The card offers a reload if its module failed. */
-        });
         const next = createOwnerIndex(current.signal);
-        try {
-          await next.warm();
-        } finally {
-          // Publish the populated lookup map (or a retriable index if preload failed).
-          if (!current.signal.aborted) setIndex(next);
-        }
+        // Resolve the component before a click. Mounting React.lazy on a warm record still suspends its first paint.
+        const [Detail] = await Promise.all([
+          import('@/components/hpoi/HpoiPurchaseDetail').then(
+            (module) => module.default,
+            () => null,
+          ),
+          next.warm().catch(() => {
+            /* Opening retries a failed index load. */
+          }),
+        ]);
+        if (!current.signal.aborted) setIndex({ index: next, Detail });
       } catch {
         /* On a read failure the open card can retry. */
       }
