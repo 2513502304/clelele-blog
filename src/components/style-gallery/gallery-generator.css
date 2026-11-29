@@ -635,8 +635,7 @@
    reserves the same space for every frame ratio, even before the image arrives. */
 .studio-review-reader {
   width: 100%;
-  max-inline-size: 80rem;
-  margin-inline: auto;
+  min-inline-size: 0;
   padding: clamp(0.65rem, 1.25vw, 1.25rem);
 }
 .studio-review-layout {
@@ -651,7 +650,8 @@
   container-type: size;
   display: grid;
   place-items: center;
-  block-size: min(75cqw, 56svh, 36rem);
+  /* Fit within the viewport while letting high-resolution displays use their extra height. */
+  block-size: min(75cqw, 60svh);
   background: var(--soft);
 }
 .studio-review-stage .studio-inspect-surface {

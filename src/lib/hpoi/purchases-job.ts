@@ -136,3 +136,39 @@ export async function advanceHpoiPurchaseJob(store: HpoiPurchaseStorage, source:
   }
   return current;
 }
+
+/** Fill a single missing figure. A full sync owns its checkpoint; a stale upstream read may never replace it. */
+export async function fillHpoiPurchase(
+  store: HpoiPurchaseStorage,
+  source: HpoiPurchaseSource,
+  userId: string,
+  figureId: string,
+) {
+  const before = (await store.read())?.value;
+  const matching = (value?: HpoiPurchaseStore | null) =>
+    value?.snapshot?.records.filter((row) => row.figureId === figureId) ?? [];
+  const cached = matching(before);
+  if (cached.length) return cached;
+  if (before?.job) throw new HfS3ConflictError('完整同步正在进行。');
+  const signal = AbortSignal.timeout(REQUEST_BUDGET_MS);
+  await source.verifyOwner(signal);
+  const record = hpoiPurchaseSchema.parse(await source.read({ figureId, title: '' }, signal));
+  if (record.figureId !== figureId) throw new Error('Unexpected Hpoi figure identity.');
+  const result = await store.edit((current) => {
+    if (matching(current).length) return null;
+    if (
+      current?.job ||
+      (current?.snapshot && !current.snapshot.partial && current.snapshot.fetchedAt !== before?.snapshot?.fetchedAt)
+    )
+      throw new HfS3ConflictError('完整快照已更新。');
+    const snapshot = current?.snapshot ?? { partial: true as const, fetchedAt: new Date().toISOString(), records: [] };
+    return {
+      version: 1,
+      revision: randomUUID(),
+      sourceUserId: userId,
+      job: null,
+      snapshot: { ...snapshot, records: [...snapshot.records, record] },
+    };
+  });
+  return matching(result);
+}

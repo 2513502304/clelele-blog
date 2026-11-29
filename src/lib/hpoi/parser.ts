@@ -1,5 +1,5 @@
 import { load } from 'cheerio';
-import type { HpoiCollectionItem, HpoiProfile, HpoiProfileStats } from '@/types/hpoi';
+import type { HpoiCollectionItem, HpoiFigureDetail, HpoiFigureSpecs, HpoiProfile, HpoiProfileStats } from '@/types/hpoi';
 import { createHpoiProfileUrl, HPOI_ORIGIN } from './constants';
 
 const STAT_FIELDS: Record<string, keyof HpoiProfileStats> = {
@@ -72,7 +72,38 @@ export function isHpoiDetailPage(html: string): boolean {
 
 /** Collection pages now omit ratings; the public detail page retains its Product aggregate rating. */
 export function parseHpoiDetailScore(html: string): string | null {
+  return detailScore(load(html));
+}
+
+/** Whitelist public catalogue rows. Personal collection forms share this domain but have a different data contract. */
+export function parseHpoiFigureDetail(html: string): HpoiFigureDetail {
   const $ = load(html);
+  const fields: Record<string, keyof HpoiFigureSpecs> = {
+    制作: 'maker',
+    系列: 'series',
+    角色: 'character',
+    作品: 'work',
+    比例: 'scale',
+    尺寸: 'size',
+    材质: 'material',
+  };
+  const specs: HpoiFigureSpecs = {};
+  $('.hpoi-infoList-item').each((_, row) => {
+    const field = fields[$(row).children('span').first().text().trim()];
+    if (!field) return;
+    const cell = $(row).children('p').first();
+    const links = cell
+      .find('a')
+      .toArray()
+      .map((a) => cleanText($(a).text()))
+      .filter(Boolean);
+    const value = links.length ? links.join('、') : cleanText(cell.text());
+    if (value) specs[field] = value;
+  });
+  return { score: detailScore($), specs };
+}
+
+function detailScore($: ReturnType<typeof load>): string | null {
   const validScore = (value: unknown): string | null => {
     const score = typeof value === 'number' || typeof value === 'string' ? String(value).trim() : '';
     return /^\d(?:\.\d+)?$/.test(score) && Number(score) <= 5 ? score : null;

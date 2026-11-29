@@ -51,7 +51,13 @@ export const hpoiPurchaseStoreSchema = z
     version: z.literal(1),
     revision: z.string().uuid(),
     sourceUserId: hpoiRecordId,
-    snapshot: z.object({ fetchedAt: z.string().datetime(), records: z.array(hpoiPurchaseSchema).max(10_000) }).nullable(),
+    snapshot: z
+      .object({
+        partial: z.literal(true).optional(),
+        fetchedAt: z.string().datetime(),
+        records: z.array(hpoiPurchaseSchema).max(10_000),
+      })
+      .nullable(),
     job: hpoiPurchaseJobSchema.nullable(),
   })
   .superRefine((value, context) => {

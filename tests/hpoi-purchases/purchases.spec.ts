@@ -189,7 +189,7 @@ async function collectionSetup(page: Page) {
       headers: { 'x-hpoi-image-policy': 'original-v2' },
       json: {
         next: null,
-        items: [figure],
+        items: ['buy', 'all'].includes(new URL(route.request().url()).searchParams.get('state') ?? 'all') ? [figure] : [],
         meta: {
           profile: { name: 'Synthetic', userId: '1', profileUrl: 'https://www.hpoi.net/user/1', stats: {} },
           warnings: [],
@@ -218,9 +218,11 @@ test('owner opens a figure in place, retries a failed read and can close without
 }) => {
   const figure = await collectionSetup(page);
   let reads = 0;
-  await page.route('**/api/hpoi/purchases?figureId=7', (route) =>
-    ++reads === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: { records: oldSnapshot.records } }),
-  );
+  await page.route('**/api/hpoi/purchases', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ...view, snapshot: null } });
+    expect(route.request().postDataJSON()).toEqual({ action: 'figure', figureId: '7' });
+    return ++reads === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: { records: oldSnapshot.records } });
+  });
   await page.goto('/hpoi');
   const action = page.getByRole('button', { name: '我的入手记录' });
   await expect(action).toBeVisible();
@@ -229,6 +231,10 @@ test('owner opens a figure in place, retries a failed read and can close without
   const retry = page.getByRole('region', { name: '我的入手记录' }).getByRole('button', { name: '重试', exact: true });
   await retry.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await retry.click();
+  await expect(page.getByText('Synthetic shop')).toBeVisible();
+  expect(reads).toBe(2);
+  await action.click();
+  await action.click();
   await expect(page.getByText('Synthetic shop')).toBeVisible();
   expect(reads).toBe(2);
   await expect(page.getByRole('link', { name: /合成测试藏品/ })).toHaveAttribute('href', figure.detailUrl);
@@ -287,4 +293,24 @@ test('owner exports only matching currency and missing-amount records', async ({
   expect(csv).toContain("'=1+1");
   expect(csv).not.toContain('Synthetic owner figure');
   expect(csv).not.toContain('JPY zero');
+});
+
+test('an authorized cache hit opens offline; public specs and purchase records stay separate', async ({ page }) => {
+  await collectionSetup(page);
+  let reads = 0;
+  await page.route('**/api/hpoi/purchases', (route) => {
+    expect(route.request().method()).toBe('GET');
+    ++reads;
+    return route.fulfill({ json: view });
+  });
+  await page.route('**/api/hpoi/ratings?**', (route) =>
+    route.fulfill({ json: { '7': { score: '4.5', specs: { maker: 'Fixture Works', scale: '1/7', material: 'PVC' } } } }),
+  );
+  await page.goto('/hpoi');
+  await expect.poll(() => reads).toBe(1);
+  await page.getByText('Fixture Works').first().click();
+  await expect(page.getByText('PVC', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '我的入手记录' }).click();
+  await expect(page.getByText('Synthetic shop')).toBeVisible();
+  expect(reads).toBe(1);
 });

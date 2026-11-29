@@ -1,12 +1,14 @@
 import { useTranslation } from '@hooks/useTranslation';
 import { Icon } from '@iconify/react';
 import { createHpoiImageProxyUrl } from '@lib/hpoi/image';
+import { isAcquisition } from '@lib/hpoi/purchases-export';
 import { stateColor } from '@lib/hpoi/releases';
 import { lazy, Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
+import type { OwnerPurchaseIndex } from '@/hooks/useHpoiOwnerPurchases';
 import type { TranslationKey } from '@/i18n/types';
-import type { HpoiCollectionItem, HpoiCollectionState } from '@/types/hpoi';
+import type { HpoiCollectionItem, HpoiCollectionState, HpoiFigureSpecs } from '@/types/hpoi';
 
 const PurchaseDetail = lazy(() => import('./HpoiPurchaseDetail'));
 
@@ -19,16 +21,27 @@ const STATE_LABELS: Record<HpoiCollectionState, TranslationKey> = {
   resell: 'hpoi.resell',
 };
 
+const specLabels = {
+  maker: 'hpoi.maker',
+  series: 'hpoi.series',
+  character: 'hpoi.character',
+  work: 'hpoi.work',
+  scale: 'hpoi.scale',
+  size: 'hpoi.size',
+  material: 'hpoi.material',
+} as const;
+
 interface HpoiCardProps {
   item: HpoiCollectionItem;
   state: HpoiCollectionState;
-  owner?: boolean;
+  specs?: HpoiFigureSpecs;
+  purchases?: OwnerPurchaseIndex;
   masonry?: boolean;
   ratingLoading?: boolean;
 }
 
 /** Keep the cover usable while optional rating enrichment is pending; settled empty scores display a dash. */
-export function HpoiCard({ item, state, owner = false, masonry = false, ratingLoading = false }: HpoiCardProps) {
+export function HpoiCard({ item, state, specs, purchases, masonry = false, ratingLoading = false }: HpoiCardProps) {
   const { t } = useTranslation();
   const [failedImages, setFailedImages] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState(false);
@@ -120,21 +133,46 @@ export function HpoiCard({ item, state, owner = false, masonry = false, ratingLo
       </div>
     </a>
   );
-  if (!owner) return card;
+  const hasSpecs = specs && Object.keys(specs).length > 0;
+  const cachedRecords = purchases?.peek(item.id);
+  const canShowPurchase =
+    purchases &&
+    state !== 'care' &&
+    state !== 'want' &&
+    (cachedRecords?.length ? cachedRecords.some(isAcquisition) : state !== 'all');
+  if (!hasSpecs && !canShowPurchase) return card;
   return (
     <div className="min-w-0">
       {card}
-      <button
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-        className="flex min-h-11 w-full items-center gap-2 px-2 text-left text-muted-foreground text-xs hover:text-foreground focus-visible:outline-primary"
-      >
-        <Icon icon="ri:receipt-line" aria-hidden="true" />
-        {t('hpoi.purchaseDetails')}
-        <Icon icon={expanded ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'} className="ml-auto" aria-hidden="true" />
-      </button>
-      {expanded && (
+      {hasSpecs && (
+        <details className="mt-1 rounded-md bg-muted/30 px-2 text-xs">
+          <summary className="cursor-pointer py-3 text-muted-foreground">
+            {t('hpoi.specs')}
+            {specs.maker && <span className="ml-2 font-medium text-foreground">{specs.maker}</span>}
+          </summary>
+          <dl className="space-y-2 border-border border-t py-3">
+            {Object.entries(specs).map(([key, value]) => (
+              <div key={key} className="grid grid-cols-[auto_1fr] gap-2">
+                <dt className="text-muted-foreground">{t(specLabels[key as keyof HpoiFigureSpecs])}</dt>
+                <dd className="text-end [overflow-wrap:anywhere]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+      {canShowPurchase && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="flex min-h-11 w-full items-center gap-2 px-2 text-left text-muted-foreground text-xs hover:text-foreground focus-visible:outline-primary"
+        >
+          <Icon icon="ri:receipt-line" aria-hidden="true" />
+          {t('hpoi.purchaseDetails')}
+          <Icon icon={expanded ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'} className="ml-auto" aria-hidden="true" />
+        </button>
+      )}
+      {canShowPurchase && expanded && (
         <ErrorBoundary
           fallback={
             <p role="alert" className="rounded-lg bg-muted/40 p-3 text-sm">
@@ -146,7 +184,7 @@ export function HpoiCard({ item, state, owner = false, masonry = false, ratingLo
           }
         >
           <Suspense fallback={<InlineSpinner label={t('common.loading')} />}>
-            <PurchaseDetail figureId={item.id} />
+            <PurchaseDetail key={item.id} index={purchases} figureId={item.id} />
           </Suspense>
         </ErrorBoundary>
       )}

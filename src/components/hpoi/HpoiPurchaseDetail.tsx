@@ -1,33 +1,33 @@
 import { useTranslation } from '@hooks/useTranslation';
 import { useEffect, useState } from 'react';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
+import type { OwnerPurchaseIndex } from '@/hooks/useHpoiOwnerPurchases';
+import { isAcquisition } from '@/lib/hpoi/purchases-export';
 import type { HpoiPurchase } from '@/lib/hpoi/purchases-schema';
 
-/** Fetch only the expanded figure. Closing the card releases all purchase fields from component state. */
-export default function HpoiPurchaseDetail({ figureId }: { figureId: string }) {
+/** A warmed record is visible on the very first render. Only a real cache miss contacts the owner API. */
+export default function HpoiPurchaseDetail({ figureId, index }: { figureId: string; index: OwnerPurchaseIndex }) {
   const { t } = useTranslation();
-  const [records, setRecords] = useState<HpoiPurchase[] | null>(null);
-  const [error, setError] = useState(false);
+  const [result, setResult] = useState<{ index: OwnerPurchaseIndex; records?: HpoiPurchase[]; error?: boolean }>();
   const [attempt, setAttempt] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a manual retry must rerun the same figure read.
+  const records = index.peek(figureId) ?? (result?.index === index ? result.records : undefined);
+  const error = result?.index === index && result.error;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retry a failed lookup without changing the figure.
   useEffect(() => {
-    const request = new AbortController();
-    setError(false);
-    setRecords(null);
-    async function read() {
-      const response = await fetch(`/api/hpoi/purchases?figureId=${encodeURIComponent(figureId)}`, {
-        cache: 'no-store',
-        signal: request.signal,
-      });
-      if (!response.ok) throw new Error('Purchase unavailable');
-      const data = await response.json();
-      if (!request.signal.aborted) setRecords(data.records);
-    }
-    void read().catch(() => {
-      if (!request.signal.aborted) setError(true);
-    });
-    return () => request.abort();
-  }, [figureId, attempt]);
+    if (index.peek(figureId)) return;
+    let active = true;
+    void index.read(figureId).then(
+      (rows) => {
+        if (active) setResult({ index, records: rows });
+      },
+      () => {
+        if (active) setResult({ index, error: true });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [figureId, index, attempt]);
   return (
     <section
       aria-label={t('hpoi.purchaseDetails')}
@@ -39,17 +39,23 @@ export default function HpoiPurchaseDetail({ figureId }: { figureId: string }) {
           <button
             type="button"
             className="min-h-11 rounded px-2 font-medium underline underline-offset-4"
-            onClick={() => setAttempt(attempt + 1)}
+            onClick={() => {
+              setResult(undefined);
+              setAttempt(attempt + 1);
+            }}
           >
             {t('hpoi.purchaseRetry')}
-          </button>
+          </button>{' '}
+          <a className="inline-flex min-h-11 items-center underline" href="/hpoi/admin#purchases">
+            {t('hpoi.purchaseAdmin')}
+          </a>
         </p>
-      ) : records === null ? (
+      ) : !records ? (
         <InlineSpinner label={t('common.loading')} />
-      ) : records.length === 0 ? (
+      ) : records.filter(isAcquisition).length === 0 ? (
         <p className="text-muted-foreground">{t('hpoi.purchaseEmpty')}</p>
       ) : (
-        records.map((record) => (
+        records.filter(isAcquisition).map((record) => (
           <dl key={record.collectionId} className="space-y-2.5">
             {(
               [

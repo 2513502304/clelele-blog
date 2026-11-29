@@ -2,9 +2,11 @@
 
 ## 当前结论与入口
 
-用站点管理员 GitHub 账号登录后，在 `/hpoi` 找到藏品，点「我的入手记录」即可在卡片下查看这件藏品的购买日期、金额、渠道、方式和备注。封面仍链接到 Hpoi 官方详情。购买组件在展开时加载，按公开手办 ID 查询，只在组件内存中显示对应记录。访客沿用公开收藏缓存。
+用站点管理员 GitHub 账号登录后，在 `/hpoi` 找到藏品，点「我的入手记录」即可在卡片下查看这件藏品的购买日期、金额、渠道、方式和备注。封面仍链接到 Hpoi 官方详情。管理员打开收藏页时，浏览器预读一次私有索引。命中的卡片可直接展开，切换页面或隐藏标签页会释放这些数据。缺失的购买记录在展开时按该手办 ID 补取，核验本人身份和收藏记录后单独合入私有索引。失败可重试或前往后台检查 Hpoi 同步登录态。关注、想买不展示购买字段。
 
-要整理多件藏品，进入 `/hpoi/admin` 的「查看本人购买信息」。可按币种和缺失金额筛选，点击「导出当前结果 CSV」会保留当前筛选、原始金额精度及币种。两个入口都读取上次完成的私有快照。点击管理页的刷新按钮才会访问 Hpoi。
+公开卡片的「藏品资料」与评分共用同一次详情读取，按来源提供的字段展示厂商、系列、作品、角色、比例、尺寸及材质。
+
+管理页按入手月份和原币统计已填金额与未填价数量。无日期的入手记录单列。币种筛选适用于月度小计和明细，「仅看未填金额」与 CSV 导出作用于明细。只有单条补取的初始索引会标注为部分记录，完整同步成功后自动替换。
 
 面板提供真实的 [Hpoi 官网登录](https://www.hpoi.net/user/login) 入口，可在官网完成其扫码登录。该登录只服务于 Hpoi 本站，与博客同步配置分别展示；博客不会嵌入或转发官网二维码，也不接收扫码确认后的浏览器 Cookie 充当第三方授权。目前没有接入官方委托授权，须等待正式集成资料。未建立博客同步连接时，仍可读取已有私有快照。
 
@@ -20,7 +22,7 @@
 | `itemId` | 该商品页的 `/album/new?itemType=hobby&itemId=…`、`/modal/hobby/republic?itemId=…` 与 `fn.init(fn, itemId, figureId)` | 读取已有收藏表单 |
 | `collectionId` | 返回表单的 hidden `id` | 本人的收藏记录身份 |
 
-同步顺序为本人收藏列表、真实商品详情、`POST /collect/hobby/get/{itemId}`。最后一个 POST 只读取现有编辑表单；代码从不调用修改端点 `/collect/hobby/add`。`itemId` 必须与表单 hidden `itemId` 一致，商品页若给出多个内部 ID 来源也必须一致。没有任何枚举或猜测 ID 的路径，浏览器 API 也不接受客户端提交商品 ID、来源 URL 或账户。
+同步顺序为本人收藏列表、真实商品详情、`POST /collect/hobby/get/{itemId}`。最后一个 POST 只读取现有编辑表单；代码从不调用修改端点 `/collect/hobby/add`。`itemId` 必须与表单 hidden `itemId` 一致，商品页若给出多个内部 ID 来源也必须一致。没有任何枚举或猜测 ID 的路径，单条补取只接收公开手办 ID，后台固定来源与账户。
 
 每次手动启动或继续任务，首先读取 `/user/home`，只信任 `ul.hpoi-navpersonal` 已登录个人菜单里的精确 `/user/{uid}` 链接，以及「我的收藏」链接中的相同 UID。它们必须同时等于站点已配置的 Hpoi UID；其他用户的公开资料链接不能证明登录身份。首屏收藏页与商品详情也检查该菜单。Cookie 不跟随重定向，仅发送到固定的 Hpoi HTTPS 源站。
 
@@ -54,7 +56,7 @@
 ## 验证
 
 - `node --import tsx --test src/lib/hpoi/*.test.ts`：公开功能回归，以及购买解析、精度、身份校验、真实入口发现、缓存隔离、CAS、写入读回、并发租约和断点恢复。
-- `node node_modules/@playwright/test/cli.js test --config playwright.hpoi-purchases.config.ts`：仅本地合成登录，校验 owner gate、跨源拦截、访客零新增购买请求、点击懒加载、失败保留快照、未填写金额、无浏览器持久化和窄屏布局。
+- `node node_modules/@playwright/test/cli.js test --config playwright.hpoi-purchases.config.ts`：仅本地合成登录，校验 owner gate、跨源拦截、访客零新增购买请求、缓存命中、单条补取、失败保留快照、未填写金额、无浏览器持久化和窄屏布局。
 - `node node_modules/astro/astro.js check`、`DEPLOY_TARGET=cloudflare-container node node_modules/astro/astro.js build`，以及改动路径的 Biome 检查。
 
 本地浏览器测试使用合成数据并拦截购买请求，不访问真实 Hpoi 会话。已由授权会话持有者使用实际 source 对指定本人样本完成个人菜单校验、列表发现、内部 ID 与独立收藏 ID 读取，核对状态、购买时间、渠道、金额币种和入手形式与原界面一致，金额精度核对通过。本次会话没有持久化；生产启用仍需要另行授权的私有环境配置和本人运行后的验收。

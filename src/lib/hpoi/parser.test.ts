@@ -9,6 +9,7 @@ import {
   parseHpoiCollection,
   parseHpoiCollectionPageCount,
   parseHpoiDetailScore,
+  parseHpoiFigureDetail,
   parseHpoiProfile,
 } from './parser';
 
@@ -170,4 +171,20 @@ describe('parseHpoiCollection', () => {
     assert.equal(isHpoiCollectionFragment('<div class="collect-hobby-list-large"><div class="item"></div></div>'), true);
     assert.equal(isHpoiCollectionFragment('<h1>Request blocked</h1>'), false);
   });
+});
+
+it('extracts named public catalogue rows without capturing surrounding account information', () => {
+  const row = (k: string, v: string) => '<div class="hpoi-infoList-item"><span>' + k + '</span><p>' + v + '</p></div>';
+  assert.deepEqual(
+    parseHpoiFigureDetail(
+      row('制作', '<a>TAiTO</a><button>更多</button>') +
+        row('作品', '<a>约会大作战</a>、<a>第四季</a>') +
+        row('尺寸', 'H=230mm') +
+        row('入手金额', 'private'),
+    ),
+    {
+      score: null,
+      specs: { maker: 'TAiTO', work: '约会大作战、第四季', size: 'H=230mm' },
+    },
+  );
 });

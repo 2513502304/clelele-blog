@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
+import { monthlyPurchases } from './purchases-export';
 import { parseHpoiPurchase } from './purchases-parser';
 
 const reference = { itemId: '42', figureId: '7', title: '测试手办' };
@@ -35,4 +36,34 @@ it('rejects login/block pages, truncated forms, invalid amounts and identity mis
     form().replace(' checked', ''),
   ])
     assert.throws(() => parseHpoiPurchase(html, reference));
+});
+
+it('subtotals keep precision, zero and missing prices distinct and exclude interest-only records', () => {
+  const base = parseHpoiPurchase(form('0.10'), reference);
+  const totals = monthlyPurchases([
+    base,
+    { ...base, orderMoney: '0.2' },
+    { ...base, orderMoney: null },
+    { ...base, orderTime: null, orderMoney: '0', orderMoneyCurrency: 'JPY', currencyLabel: '日元' },
+    { ...base, state: 'care', orderMoney: '100' },
+    { ...base, state: 'want', orderMoney: null },
+  ]);
+  assert.deepEqual(
+    totals.map(({ month, currency, total, priced, missing }) => [month, currency, total, priced, missing]),
+    [
+      ['2026-01', '人民币', '0.30', 2, 1],
+      ['日期未填写', '日元', '0', 1, 0],
+    ],
+  );
+});
+
+it('interest-only forms can omit price controls and never create an acquisition amount', () => {
+  for (const state of ['care', 'want']) {
+    const html = form('99')
+      .replace('value="buy"', 'value="' + state + '"')
+      .replace(/<select[^>]*name="orderForm"[\s\S]*?<\/select>/, '');
+    const data = parseHpoiPurchase(html, reference);
+    assert.equal(data.orderMoney, null);
+    assert.equal(data.orderTime, null);
+  }
 });

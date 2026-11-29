@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { HpoiCollectionItem } from '@/types/hpoi';
+import type { HpoiCollectionItem, HpoiFigureDetail } from '@/types/hpoi';
 
-type Detail = { score: string | null };
+type Detail = HpoiFigureDetail;
 const pending = new Map<string, Promise<Record<string, Detail>>>();
 const CACHE_MS = 30 * 60 * 1000;
 
@@ -24,7 +24,7 @@ async function readRatings(ids: string[]) {
           scores[id] = data[id];
           try {
             sessionStorage.setItem(
-              `hpoi-detail-v3:${id}`,
+              `hpoi-detail-v4:${id}`,
               JSON.stringify({ detail: scores[id], expires: Date.now() + CACHE_MS }),
             );
           } catch {
@@ -54,7 +54,7 @@ export function useHpoiRatings(items: HpoiCollectionItem[]) {
       const missing: string[] = [];
       for (const id of ids.split(',').filter(Boolean)) {
         try {
-          const cached = JSON.parse(sessionStorage.getItem(`hpoi-detail-v3:${id}`) || 'null');
+          const cached = JSON.parse(sessionStorage.getItem(`hpoi-detail-v4:${id}`) || 'null');
           if (cached?.expires > Date.now() && cached.detail) {
             scores[id] = cached.detail;
             continue;
@@ -91,6 +91,7 @@ export function useHpoiRatings(items: HpoiCollectionItem[]) {
   // New cards must show pending on their first render, before the cache-reading effect runs.
   const pendingIds = state.ids === ids ? state.pendingIds : new Set(ids.split(',').filter(Boolean));
   return {
+    details: state.scores,
     scores: Object.fromEntries(Object.entries(state.scores).map(([id, d]) => [id, d.score])),
     pendingIds,
     loading: pendingIds.size > 0,

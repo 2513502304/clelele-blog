@@ -9,6 +9,56 @@ export function purchaseCurrency(record: HpoiPurchase) {
       : 'unknown';
 }
 
+/** Interest-only collection states do not represent an acquisition, even if Hpoi supplies default form values. */
+export function isAcquisition(record: HpoiPurchase) {
+  return record.state !== 'care' && record.state !== 'want';
+}
+
+/** Sum the original decimal strings at their highest precision within each month/currency pair. */
+export function monthlyPurchases(records: HpoiPurchase[]) {
+  const groups = new Map<
+    string,
+    { month: string; currency: string; amount: bigint; precision: number; priced: number; missing: number }
+  >();
+  for (const record of records.filter(isAcquisition)) {
+    const date = record.orderTime?.match(/^(\d{4})[-/年](\d{1,2})(?=[-/月\s]|$)/);
+    const month = date && Number(date[2]) >= 1 && Number(date[2]) <= 12 ? date[1] + '-' + date[2].padStart(2, '0') : '';
+    const key = month + '|' + purchaseCurrency(record);
+    const group = groups.get(key) ?? {
+      month,
+      currency: record.currencyLabel || record.orderMoneyCurrency || '币种未填写',
+      amount: BigInt(0),
+      precision: 0,
+      priced: 0,
+      missing: 0,
+    };
+    if (record.orderMoney === null) group.missing++;
+    else {
+      const [whole, fraction = ''] = record.orderMoney.split('.');
+      const precision = Math.max(group.precision, fraction.length);
+      group.amount =
+        group.amount * BigInt(10) ** BigInt(precision - group.precision) + BigInt(whole + fraction.padEnd(precision, '0'));
+      group.precision = precision;
+      group.priced++;
+    }
+    groups.set(key, group);
+  }
+  return [...groups.entries()]
+    .sort(([aKey, a], [bKey, b]) => b.month.localeCompare(a.month) || aKey.localeCompare(bKey))
+    .map(([key, g]) => {
+      const digits = g.amount.toString().padStart(g.precision + 1, '0');
+      const total = g.precision ? digits.slice(0, -g.precision) + '.' + digits.slice(-g.precision) : digits;
+      return {
+        key,
+        month: g.month || '日期未填写',
+        currency: g.currency,
+        total: g.priced ? total : '—',
+        priced: g.priced,
+        missing: g.missing,
+      };
+    });
+}
+
 export function selectPurchases(records: HpoiPurchase[], currency: string, missingOnly: boolean) {
   return records.filter(
     (record) => (!currency || purchaseCurrency(record) === currency) && (!missingOnly || record.orderMoney === null),

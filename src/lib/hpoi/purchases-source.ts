@@ -113,7 +113,11 @@ export function createHpoiPurchaseSource(sourceUserId: string, cookie: string): 
       if (reference.itemId && reference.itemId !== itemId) throw new Error('Hpoi internal figure identity changed.');
       // Although Hpoi uses POST, this exact endpoint only returns the existing edit form. Never submit /add.
       const form = await html(`/collect/hobby/get/${itemId}`, signal, new URLSearchParams());
-      return parseHpoiPurchase(form, { ...reference, itemId });
+      const title =
+        reference.title ||
+        load(detail)('meta[property="og:title"]').attr('content')?.split('|')[0]?.trim() ||
+        `Hpoi #${reference.figureId}`;
+      return parseHpoiPurchase(form, { ...reference, title, itemId });
     },
   };
 }

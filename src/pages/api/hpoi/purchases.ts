@@ -2,7 +2,7 @@ import { hpoiConfig } from '@constants/site-config';
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { HfS3ConflictError } from '../../../lib/hf-s3';
-import { advanceHpoiPurchaseJob, startHpoiPurchaseJob } from '../../../lib/hpoi/purchases-job';
+import { advanceHpoiPurchaseJob, fillHpoiPurchase, startHpoiPurchaseJob } from '../../../lib/hpoi/purchases-job';
 import { type HpoiPurchaseStore, hpoiRecordId } from '../../../lib/hpoi/purchases-schema';
 import { createHpoiPurchaseSource } from '../../../lib/hpoi/purchases-source';
 import { createHpoiPurchaseStore } from '../../../lib/hpoi/purchases-store';
@@ -18,6 +18,7 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
 };
 const inputSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('figure'), figureId: hpoiRecordId }).strict(),
   z.object({ action: z.literal('start') }).strict(),
   z.object({ action: z.literal('restart'), jobId: z.string().uuid() }).strict(),
   z.object({ action: z.literal('advance'), jobId: z.string().uuid() }).strict(),
@@ -75,6 +76,8 @@ export const POST: APIRoute = async ({ cookies, request, url }) => {
     const input = inputSchema.parse(JSON.parse(new TextDecoder().decode(await readBoundedBody(request, 1_024))));
     const source = createHpoiPurchaseSource(hpoiConfig.userId, process.env.HPOI_PURCHASES_COOKIE ?? '');
     const store = createHpoiPurchaseStore(hpoiConfig.userId);
+    if (input.action === 'figure')
+      return Response.json({ records: await fillHpoiPurchase(store, source, hpoiConfig.userId, input.figureId) }, { headers });
     const result =
       input.action === 'advance'
         ? await advanceHpoiPurchaseJob(store, source, input.jobId)
