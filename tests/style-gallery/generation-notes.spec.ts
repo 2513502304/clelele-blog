@@ -273,6 +273,39 @@ test('published outputs compare without credentials and both panes follow the sa
   await expect(launch).toBeFocused();
 });
 
+test('a zoom chosen before the comparison images arrive survives decoding', async ({ page }) => {
+  await imagesOnlyFixture(page);
+  let releaseImages!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    releaseImages = resolve;
+  });
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() === 'image') await waiting;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/image-style-prompt-gallery/2026-09-23-35dc5191ccad', { waitUntil: 'domcontentloaded' });
+    const launch = page.getByRole('button', { name: '对比参考图', exact: true }).first();
+    await expect(launch.locator('xpath=ancestor::astro-island')).not.toHaveAttribute('ssr');
+    await launch.click();
+    const reader = page.getByRole('region', { name: '对比参考' });
+    const images = reader.locator('.studio-pair-pane img');
+    await reader.getByRole('button', { name: '并排' }).click();
+    await expect(images).toHaveCount(2);
+    expect(await images.evaluateAll((els) => els.every((img) => (img as HTMLImageElement).naturalWidth === 0))).toBe(true);
+    await reader.getByRole('button', { name: '放大', exact: true }).click();
+    await expect(reader.locator('output')).toHaveText('112%');
+    releaseImages();
+    await expect
+      .poll(() => images.evaluateAll((els) => els.every((img) => (img as HTMLImageElement).naturalWidth > 0)))
+      .toBe(true);
+    await expect(reader.locator('output')).toHaveText('112%');
+    for (const image of await images.all()) await expect(image).toHaveCSS('transform', 'matrix(1.12, 0, 0, 1.12, 0, 0)');
+  } finally {
+    releaseImages();
+  }
+});
+
 test('new GPT defaults and model order survive a draft reset', async ({ page }) => {
   await imagesOnlyFixture(page);
   await page.goto('/image-style-prompt-gallery/2026-09-23-35dc5191ccad', { waitUntil: 'domcontentloaded' });
