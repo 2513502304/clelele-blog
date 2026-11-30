@@ -6,7 +6,7 @@
 
 公开卡片的「藏品资料」与评分共用同一次详情读取，按来源提供的字段展示厂商、系列、作品、角色、比例、尺寸及材质。
 
-管理页按入手月份和原币统计已填金额与未填价数量。无日期的入手记录单列。币种筛选适用于月度小计和明细，「仅看未填金额」与 CSV 导出作用于明细。只有单条补取的初始索引会标注为部分记录，完整同步成功后自动替换。
+管理页按入手月份和原币统计已填金额与未填价数量。点击月份、已知金额或未填价数量，可在原页查看对应记录并导出当前明细。无日期的入手记录单列。币种筛选适用于月度小计和明细，「仅看未填金额」与 CSV 导出作用于明细。只有单条补取的初始索引会标注为部分记录，完整同步成功后自动替换。
 
 面板提供真实的 [Hpoi 官网登录](https://www.hpoi.net/user/login) 入口，可在官网完成其扫码登录。该登录只服务于 Hpoi 本站，与博客同步配置分别展示；博客不会嵌入或转发官网二维码，也不接收扫码确认后的浏览器 Cookie 充当第三方授权。目前没有接入官方委托授权，须等待正式集成资料。未建立博客同步连接时，仍可读取已有私有快照。
 
@@ -37,9 +37,9 @@
 
 对象固定存放在独立私有 bucket 的隔离前缀 `hpoi-private-purchases`，再以源账户的 SHA-256 命名；不使用 Gallery 公开 bucket 或数据前缀，也不返回对象地址或签名 URL。现有 Gallery 单图/批量签名接口只允许图片键，Hpoi 图片代理也只接受 hash 图片键，均无法读取这里的 JSON 或通过路径穿越跨入此前缀。购买 API 所有响应均为 `private, no-store`，不进入 CDN 缓存；管理员页面另设 `noindex`。
 
-`cloudflare/container-worker.mjs` 允许将上述 bucket 名，以及可选的服务器会话 Secret 传入容器；`wrangler.container.jsonc` 只配置非密 bucket 名。当前无需配置 Hpoi 会话即可查看一次性本地同步留下的私有快照；本次登录态不持久化，也不部署为 Cookie Secret。容器启动后保留当时的环境，更改 binding 后需让新配置在容器下次启动时生效，参见 [Cloudflare Containers 官方说明](https://developers.cloudflare.com/containers/examples/env-vars-and-secrets/)。
+`cloudflare/container-worker.mjs` 允许将上述 bucket 名，以及可选的服务器会话 Secret 传入容器；`wrangler.container.jsonc` 只配置非密 bucket 名。管理员可从「更新服务器登录态」前往 Cloudflare，为生产 Worker 更新同名 Secret。容器启动后保留当时的环境，更改 binding 后需让新配置在容器下次启动时生效，参见 [Cloudflare Containers 官方说明](https://developers.cloudflare.com/containers/examples/env-vars-and-secrets/)。
 
-没有会话时仍可读取已保存快照，但不能刷新。没有确认私有存储时面板显示配置提示。会话过期、登录了其他账号、出现验证码、HTTP 错误、表单缺字段或 ID 不符时会停止，保留上一份完整快照，不把坏响应写成空结果。代码和测试不包含真实 Cookie、个人内部 ID 或购买字段样本；本功能不会自动设置生产 Secret。
+「检查同步连接」会实际访问 Hpoi 并验证个人菜单。详情页补取失败时会带着条目 ID 进入管理页。「重试这件藏品」会从官网重新读取这件的购买记录，按收藏 ID 条件写入，再独立读取私有索引核对字段。没有会话时仍可读取已保存快照。没有确认私有存储时面板显示配置提示。会话过期、登录了其他账号、出现验证码、HTTP 错误、表单缺字段或 ID 不符时会停止，保留上一份完整快照，不把坏响应写成空结果。代码和测试不包含真实 Cookie、个人内部 ID 或购买字段样本；本功能不会自动设置生产 Secret。
 
 ## 有界任务与恢复
 
@@ -59,4 +59,4 @@
 - `node node_modules/@playwright/test/cli.js test --config playwright.hpoi-purchases.config.ts`：仅本地合成登录，校验 owner gate、跨源拦截、访客零新增购买请求、缓存命中、单条补取、失败保留快照、未填写金额、无浏览器持久化和窄屏布局。
 - `node node_modules/astro/astro.js check`、`DEPLOY_TARGET=cloudflare-container node node_modules/astro/astro.js build`，以及改动路径的 Biome 检查。
 
-本地浏览器测试使用合成数据并拦截购买请求，不访问真实 Hpoi 会话。已由授权会话持有者使用实际 source 对指定本人样本完成个人菜单校验、列表发现、内部 ID 与独立收藏 ID 读取，核对状态、购买时间、渠道、金额币种和入手形式与原界面一致，金额精度核对通过。本次会话没有持久化；生产启用仍需要另行授权的私有环境配置和本人运行后的验收。
+本地浏览器测试使用合成数据并拦截购买请求，不访问真实 Hpoi 会话。已由授权会话持有者使用实际 source 对指定本人样本完成个人菜单校验、列表发现、内部 ID 与独立收藏 ID 读取，核对状态、购买时间、渠道、金额币种和入手形式与原界面一致，金额精度核对通过。部署后的会话状态以管理页「检查同步连接」的实时结果为准。

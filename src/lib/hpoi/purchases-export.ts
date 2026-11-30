@@ -18,7 +18,15 @@ export function isAcquisition(record: HpoiPurchase) {
 export function monthlyPurchases(records: HpoiPurchase[]) {
   const groups = new Map<
     string,
-    { month: string; currency: string; amount: bigint; precision: number; priced: number; missing: number }
+    {
+      month: string;
+      currency: string;
+      amount: bigint;
+      precision: number;
+      priced: number;
+      missing: number;
+      records: HpoiPurchase[];
+    }
   >();
   for (const record of records.filter(isAcquisition)) {
     const date = record.orderTime?.match(/^(\d{4})[-/年](\d{1,2})(?=[-/月\s]|$)/);
@@ -31,7 +39,10 @@ export function monthlyPurchases(records: HpoiPurchase[]) {
       precision: 0,
       priced: 0,
       missing: 0,
+      records: [],
     };
+    // Keep the exact contributing rows so drill-down and CSV share the subtotal's grouping rules.
+    group.records.push(record);
     if (record.orderMoney === null) group.missing++;
     else {
       const [whole, fraction = ''] = record.orderMoney.split('.');
@@ -55,6 +66,7 @@ export function monthlyPurchases(records: HpoiPurchase[]) {
         total: g.priced ? total : '—',
         priced: g.priced,
         missing: g.missing,
+        records: g.records,
       };
     });
 }
