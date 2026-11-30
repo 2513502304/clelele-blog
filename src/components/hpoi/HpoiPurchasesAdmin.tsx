@@ -87,6 +87,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
       )
         throw new Error('Record has not been confirmed.');
       setView(latest);
+      setError(Boolean(latest.job?.error));
       setRecovery('complete');
     } catch {
       if (!signal?.aborted) {
@@ -138,8 +139,10 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
 
   const [currency, setCurrency] = useState('');
   const [missingOnly, setMissingOnly] = useState(false);
-  const [drill, setDrill] = useState<{ key: string; pricedOnly: boolean } | null>(null);
+  const [drill, setDrill] = useState<{ key: string; label: string; pricedOnly: boolean } | null>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
+  const currencySelect = useRef<HTMLSelectElement>(null);
+  const subtotalList = useRef<HTMLDetailsElement>(null);
   const lastSubtotal = useRef<HTMLButtonElement | null>(null);
   const all = (view?.snapshot?.records ?? []).filter(isAcquisition);
   const currencies = new Map(
@@ -147,14 +150,15 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
   );
   const monthly = monthlyPurchases(selectPurchases(all, currency, false));
   const group = monthly.find((row) => row.key === drill?.key);
-  const rows =
-    group && drill?.pricedOnly
-      ? group.records.filter((row) => row.orderMoney !== null)
-      : selectPurchases(group?.records ?? all, currency, missingOnly);
+  // An update can move the last purchase out of the selected month. Keep its export empty until the owner returns.
+  const scoped = drill ? (group?.records ?? []) : all;
+  const rows = drill?.pricedOnly
+    ? scoped.filter((row) => row.orderMoney !== null)
+    : selectPurchases(scoped, currency, missingOnly);
 
-  function showGroup(key: string, subset: 'all' | 'priced' | 'missing', button: HTMLButtonElement) {
+  function showGroup(group: (typeof monthly)[number], subset: 'all' | 'priced' | 'missing', button: HTMLButtonElement) {
     lastSubtotal.current = button;
-    setDrill({ key, pricedOnly: subset === 'priced' });
+    setDrill({ key: group.key, label: `${group.month} · ${group.currency}`, pricedOnly: subset === 'priced' });
     setMissingOnly(subset === 'missing');
     requestAnimationFrame(() => detailHeading.current?.focus());
   }
@@ -296,6 +300,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
             <label className="flex items-center gap-2">
               币种
               <select
+                ref={currencySelect}
                 value={currency}
                 onChange={(event) => {
                   setCurrency(event.target.value);
@@ -335,7 +340,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
             </button>
           </div>
           {monthly.length > 0 && (
-            <details open className="rounded-lg border border-border px-3 py-2 text-sm">
+            <details open ref={subtotalList} className="rounded-lg border border-border px-3 py-2 text-sm">
               <summary className="cursor-pointer py-2 font-semibold">月度入手小计</summary>
               <table className="w-full text-left text-xs tabular-nums sm:text-sm">
                 <thead>
@@ -355,7 +360,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                           type="button"
                           aria-label={`${row.month} ${row.currency} 全部明细`}
                           className="min-h-11 text-left hover:underline"
-                          onClick={(e) => showGroup(row.key, 'all', e.currentTarget)}
+                          onClick={(e) => showGroup(row, 'all', e.currentTarget)}
                         >
                           {row.month}
                         </button>
@@ -367,7 +372,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                             type="button"
                             aria-label={`${row.month} ${row.currency} 已填金额明细`}
                             className="min-h-11 font-semibold text-primary underline decoration-dotted underline-offset-4"
-                            onClick={(e) => showGroup(row.key, 'priced', e.currentTarget)}
+                            onClick={(e) => showGroup(row, 'priced', e.currentTarget)}
                           >
                             {row.total}
                           </button>
@@ -382,7 +387,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                             type="button"
                             aria-label={`${row.month} ${row.currency} 未填金额明细`}
                             className="min-h-11 min-w-8 text-primary underline decoration-dotted underline-offset-4"
-                            onClick={(e) => showGroup(row.key, 'missing', e.currentTarget)}
+                            onClick={(e) => showGroup(row, 'missing', e.currentTarget)}
                           >
                             {row.missing}
                           </button>
@@ -396,11 +401,10 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
               </table>
             </details>
           )}
-          {group && (
+          {drill && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-primary/40 border-l-2 pl-3">
               <h3 tabIndex={-1} ref={detailHeading} className="scroll-mt-20 font-semibold text-sm">
-                {group.month} · {group.currency} · {missingOnly ? '未填金额' : drill?.pricedOnly ? '已填金额' : '全部明细'}（
-                {rows.length}）
+                {drill.label} · {missingOnly ? '未填金额' : drill?.pricedOnly ? '已填金额' : '全部明细'}（{rows.length}）
               </h3>
               <button
                 type="button"
@@ -408,7 +412,10 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                 onClick={() => {
                   setDrill(null);
                   setMissingOnly(false);
-                  lastSubtotal.current?.focus();
+                  const list = subtotalList.current;
+                  if (list) list.open = true;
+                  const target = lastSubtotal.current?.isConnected ? lastSubtotal.current : list?.querySelector('summary');
+                  (target ?? currencySelect.current)?.focus();
                 }}
               >
                 返回月度小计

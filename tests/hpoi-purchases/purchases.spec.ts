@@ -286,6 +286,7 @@ test('owner exports only matching currency and missing-amount records', async ({
   await expect(page.getByRole('heading', { name: /2026-01 · 日元 · 已填金额/ })).toBeFocused();
   await expect(page.getByRole('cell', { name: 'Japanese figure' })).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'JPY zero' })).toBeVisible();
+  await page.getByText('月度入手小计', { exact: true }).click();
   await page.getByRole('button', { name: '返回月度小计' }).click();
   await expect(page.getByRole('button', { name: '2026-01 日元 已填金额明细' })).toBeFocused();
   await page.getByRole('button', { name: '2026-01 日元 未填金额明细' }).click();
@@ -336,6 +337,32 @@ test('the owner can check the source session and retry just the linked figure wi
   await expect(page.getByText('已在私有索引中核对这件藏品。')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Synthetic shop' })).toBeVisible();
   expect(actions).toEqual(['snapshot', 'checkConnection', 'refreshFigure', 'checkConnection', 'refreshFigure', 'snapshot']);
+});
+
+test('a purchase moving out of the drilled month leaves an empty export and clears a previous sync failure', async ({
+  page,
+}) => {
+  await adminSetup(page);
+  let moved = false;
+  await page.route('**/api/hpoi/purchases', (route) => {
+    const records = oldSnapshot.records.map((row) => (moved ? { ...row, orderTime: '2026-02-01' } : row));
+    if (route.request().method() === 'GET') return route.fulfill({ json: { ...view, snapshot: { ...oldSnapshot, records } } });
+    if (route.request().postDataJSON().action === 'start') return route.fulfill({ status: 503 });
+    moved = true;
+    return route.fulfill({ json: { records: records.map((row) => ({ ...row, orderTime: '2026-02-01' })) } });
+  });
+  await page.goto('/hpoi/admin?figureId=7#purchases');
+  await page.getByRole('button', { name: /2026-01 .*全部明细/ }).click();
+  await page.getByRole('button', { name: '刷新购买信息' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '读取或同步暂停' })).toBeVisible();
+  await page.getByRole('button', { name: '重试这件藏品' }).click();
+  await expect(page.getByText('已在私有索引中核对这件藏品。')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: '读取或同步暂停' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /2026-01 .*（0）/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '导出当前结果 CSV' })).toBeDisabled();
+  await page.getByRole('button', { name: '返回月度小计' }).click();
+  await expect(page.getByRole('cell', { name: 'Synthetic shop' })).toBeVisible();
+  await expect(page.getByText('月度入手小计', { exact: true })).toBeFocused();
 });
 
 test('an authorized cache hit opens offline; public specs and purchase records stay separate', async ({ page }) => {
