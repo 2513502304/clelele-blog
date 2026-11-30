@@ -137,37 +137,51 @@ export async function advanceHpoiPurchaseJob(store: HpoiPurchaseStorage, source:
   return current;
 }
 
-/** Fill a single missing figure. A full sync owns its checkpoint; a stale upstream read may never replace it. */
+/** Normal card reads use the snapshot. An explicit owner refresh rechecks one figure without replacing a full sync. */
 export async function fillHpoiPurchase(
   store: HpoiPurchaseStorage,
-  source: HpoiPurchaseSource,
+  source: HpoiPurchaseSource | null,
   userId: string,
   figureId: string,
+  mode: 'missing' | 'refresh' = 'missing',
 ) {
   const before = (await store.read())?.value;
   const matching = (value?: HpoiPurchaseStore | null) =>
     value?.snapshot?.records.filter((row) => row.figureId === figureId) ?? [];
   const cached = matching(before);
-  if (cached.length) return cached;
+  if (mode === 'missing' && cached.length) return cached;
   if (before?.job) throw new HfS3ConflictError('完整同步正在进行。');
+  if (!source) throw new Error('Private purchase sync is not configured.');
   const signal = AbortSignal.timeout(REQUEST_BUDGET_MS);
   await source.verifyOwner(signal);
-  const record = hpoiPurchaseSchema.parse(await source.read({ figureId, title: '' }, signal));
+  const record = hpoiPurchaseSchema.parse(
+    await source.read({ figureId, title: cached[0]?.title ?? '', itemId: cached[0]?.itemId }, signal),
+  );
   if (record.figureId !== figureId) throw new Error('Unexpected Hpoi figure identity.');
   const result = await store.edit((current) => {
-    if (matching(current).length) return null;
+    if (mode === 'missing' && matching(current).length) return null;
+    // Recheck the revision under CAS so a delayed explicit refresh cannot restore an older record.
+    if (mode === 'refresh' && current?.revision !== before?.revision)
+      throw new HfS3ConflictError('私有索引已更新，请重新核对。');
     if (
       current?.job ||
       (current?.snapshot && !current.snapshot.partial && current.snapshot.fetchedAt !== before?.snapshot?.fetchedAt)
     )
       throw new HfS3ConflictError('完整快照已更新。');
     const snapshot = current?.snapshot ?? { partial: true as const, fetchedAt: new Date().toISOString(), records: [] };
+    const previous = cached.find((row) => row.collectionId === record.collectionId);
+    if (cached.length && (!previous || previous.itemId !== record.itemId))
+      throw new HfS3ConflictError('收藏身份已变化，请进行完整同步。');
+    // Preserve other acquisitions of the same figure as independent collection records.
+    const records = previous
+      ? snapshot.records.map((row) => (row.collectionId === record.collectionId ? record : row))
+      : [...snapshot.records, record];
     return {
       version: 1,
       revision: randomUUID(),
       sourceUserId: userId,
       job: null,
-      snapshot: { ...snapshot, records: [...snapshot.records, record] },
+      snapshot: { ...snapshot, records },
     };
   });
   return matching(result);

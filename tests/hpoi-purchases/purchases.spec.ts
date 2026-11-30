@@ -142,7 +142,11 @@ test('the owner explicitly opens the lazy panel; refresh failure retains the old
     'href',
     'https://www.hpoi.net/user/login',
   );
-  await expect(page.getByText('官网登录与博客同步分开管理；登录官网不会自动连接本站。', { exact: true })).toBeVisible();
+  await page.getByText('更新服务器登录态', { exact: true }).click();
+  await expect(page.getByRole('link', { name: '打开 Cloudflare 部署设置' })).toHaveAttribute(
+    'href',
+    'https://dash.cloudflare.com/?to=/:account/workers-and-pages',
+  );
   await expect(page.getByRole('cell', { name: 'Synthetic shop', exact: true })).toBeVisible();
   expect(reads).toBe(1);
   const row = page.getByRole('row', { name: /Synthetic owner figure/ });
@@ -175,9 +179,7 @@ test('without a sync session the owner can still read a saved snapshot and use t
     'href',
     'https://www.hpoi.net/user/login',
   );
-  await expect(
-    page.getByText('博客尚未建立 Hpoi 同步连接，已缓存资料仍可查看。正式委托授权暂未接入。', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(/服务器缺少同步凭据/)).toBeVisible();
   expect(posts).toBe(0);
 });
 
@@ -229,6 +231,7 @@ test('owner opens a figure in place, retries a failed read and can close without
   expect(reads).toBe(0);
   await action.click();
   const retry = page.getByRole('region', { name: '我的入手记录' }).getByRole('button', { name: '重试', exact: true });
+  await expect(retry.locator('..').getByRole('link')).toHaveAttribute('href', '/hpoi/admin?figureId=7#purchases');
   await retry.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await retry.click();
   await expect(page.getByText('Synthetic shop')).toBeVisible();
@@ -279,8 +282,14 @@ test('owner exports only matching currency and missing-amount records', async ({
   await page.goto('/hpoi/admin');
   await page.getByRole('button', { name: '查看本人购买信息' }).click();
   await page.getByRole('combobox', { name: '币种', exact: true }).selectOption('code:jpy');
+  await page.getByRole('button', { name: '2026-01 日元 已填金额明细' }).click();
+  await expect(page.getByRole('heading', { name: /2026-01 · 日元 · 已填金额/ })).toBeFocused();
+  await expect(page.getByRole('cell', { name: 'Japanese figure' })).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'JPY zero' })).toBeVisible();
-  await page.getByLabel('仅看未填金额').check();
+  await page.getByRole('button', { name: '返回月度小计' }).click();
+  await expect(page.getByRole('button', { name: '2026-01 日元 已填金额明细' })).toBeFocused();
+  await page.getByRole('button', { name: '2026-01 日元 未填金额明细' }).click();
+  await expect(page.getByLabel('仅看未填金额')).toBeChecked();
   await expect(page.getByRole('cell', { name: 'JPY zero' })).toHaveCount(0);
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出当前结果 CSV' }).click();
@@ -293,6 +302,40 @@ test('owner exports only matching currency and missing-amount records', async ({
   expect(csv).toContain("'=1+1");
   expect(csv).not.toContain('Synthetic owner figure');
   expect(csv).not.toContain('JPY zero');
+});
+
+test('the owner can check the source session and retry just the linked figure with durable readback', async ({ page }) => {
+  await adminSetup(page);
+  const actions: string[] = [];
+  let saved = false;
+  let ready = false;
+  await page.route('**/api/hpoi/purchases', (route) => {
+    if (route.request().method() === 'GET') {
+      actions.push('snapshot');
+      return route.fulfill({ json: { ...view, canRefresh: ready, snapshot: saved ? oldSnapshot : null } });
+    }
+    const body = route.request().postDataJSON();
+    actions.push(body.action);
+    if (body.action === 'checkConnection') return route.fulfill({ json: { connection: ready ? 'ready' : 'unconfigured' } });
+    expect(body).toEqual({ action: 'refreshFigure', figureId: '7' });
+    if (!ready) return route.fulfill({ status: 503 });
+    saved = true;
+    return route.fulfill({ json: { records: oldSnapshot.records } });
+  });
+  await page.goto('/hpoi/admin?figureId=7#purchases');
+  const check = page.getByRole('button', { name: '检查同步连接' });
+  const retry = page.getByRole('button', { name: '重试这件藏品' });
+  await check.click();
+  await expect(page.getByText(/服务器缺少同步凭据/)).toBeVisible();
+  await retry.click();
+  await expect(page.getByText(/这件藏品尚未核对成功/)).toBeVisible();
+  ready = true;
+  await check.click();
+  await expect(page.getByText('已核验 Hpoi 本人账号。')).toBeVisible();
+  await retry.click();
+  await expect(page.getByText('已在私有索引中核对这件藏品。')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Synthetic shop' })).toBeVisible();
+  expect(actions).toEqual(['snapshot', 'checkConnection', 'refreshFigure', 'checkConnection', 'refreshFigure', 'snapshot']);
 });
 
 test('an authorized cache hit opens offline; public specs and purchase records stay separate', async ({ page }) => {

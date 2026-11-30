@@ -10,11 +10,11 @@ type RequestState = 'loading' | 'ready' | 'refreshing' | 'success' | 'error';
 const HpoiPurchasesAdmin = lazy(() => import('./HpoiPurchasesAdmin'));
 
 /** Owner 管理工具：展示当前公开快照，并通过受保护的 POST 接口刷新 Hpoi CDN 缓存。 */
-export function HpoiCacheAdmin() {
+export function HpoiCacheAdmin({ figureId }: { figureId?: string }) {
   const { locale, t } = useTranslation();
   const [data, setData] = useState<HpoiCollectionResponse | null>(null);
   const [requestState, setRequestState] = useState<RequestState>('loading');
-  const [showPurchases, setShowPurchases] = useState(false);
+  const [showPurchases, setShowPurchases] = useState(Boolean(figureId));
   useEffect(() => {
     if (window.location.hash === '#purchases') setShowPurchases(true);
   }, []);
@@ -133,7 +133,7 @@ export function HpoiCacheAdmin() {
         </button>
         {showPurchases && (
           <Suspense fallback={<p className="text-muted-foreground text-sm">正在载入购买信息…</p>}>
-            <HpoiPurchasesAdmin />
+            <HpoiPurchasesAdmin figureId={figureId} />
           </Suspense>
         )}
       </div>

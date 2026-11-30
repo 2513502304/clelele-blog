@@ -184,10 +184,43 @@ it('repairs only a missing figure, retaining the complete timestamp, other figur
     },
   };
   assert.deepEqual(await fillHpoiPurchase(store, source, '1', '1'), [record(1)]);
+  assert.deepEqual(await fillHpoiPurchase(store, null, '1', '1'), [record(1)]);
+  await assert.rejects(fillHpoiPurchase(store, null, '1', '3'), /not configured/);
   assert.deepEqual(await fillHpoiPurchase(store, source, '1', '1'), [record(1)]);
   assert.equal(reads, 1);
   await assert.rejects(fillHpoiPurchase(store, source, '1', '3'));
   await startHpoiPurchaseJob(store, source, '1');
   await assert.rejects(fillHpoiPurchase(store, source, '1', '4'), HfS3ConflictError);
   assert.deepEqual((await store.read())?.value.snapshot, { ...old, records: [record(8), record(1)] });
+});
+
+it('explicitly rechecks only the matching collection record and rejects a concurrent index change', async () => {
+  const store = memoryStore();
+  const previous = record(1);
+  const sibling = { ...previous, collectionId: '202' };
+  const snapshot = { fetchedAt: '2026-01-02T00:00:00.000Z', records: [previous, sibling, record(8)] };
+  await store.edit(() => ({ version: 1, revision: randomUUID(), sourceUserId: '1', snapshot, job: null }));
+  const updated = { ...previous, orderMoney: '0' };
+  const source: HpoiPurchaseSource = {
+    async verifyOwner() {},
+    async discover() {
+      throw Error('Unexpected full crawl');
+    },
+    async read(ref) {
+      assert.equal(ref.itemId, previous.itemId);
+      return updated;
+    },
+  };
+  assert.deepEqual(await fillHpoiPurchase(store, source, '1', '1', 'refresh'), [updated, sibling]);
+  assert.deepEqual((await store.read())?.value.snapshot, { ...snapshot, records: [updated, sibling, record(8)] });
+  source.read = async () => ({ ...updated, collectionId: '300' });
+  await assert.rejects(fillHpoiPurchase(store, source, '1', '1', 'refresh'), HfS3ConflictError);
+  source.read = async () => {
+    await store.edit((current) =>
+      current?.snapshot ? { ...current, snapshot: { ...current.snapshot, records: [sibling, record(8)] } } : null,
+    );
+    return updated;
+  };
+  await assert.rejects(fillHpoiPurchase(store, source, '1', '1', 'refresh'), HfS3ConflictError);
+  assert.deepEqual((await store.read())?.value.snapshot?.records, [sibling, record(8)]);
 });

@@ -46,7 +46,10 @@ export default function HpoiPurchaseDetail({ figureId, index }: { figureId: stri
           >
             {t('hpoi.purchaseRetry')}
           </button>{' '}
-          <a className="inline-flex min-h-11 items-center underline" href="/hpoi/admin#purchases">
+          <a
+            className="inline-flex min-h-11 items-center underline"
+            href={`/hpoi/admin?figureId=${encodeURIComponent(figureId)}#purchases`}
+          >
             {t('hpoi.purchaseAdmin')}
           </a>
         </p>
