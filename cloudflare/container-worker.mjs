@@ -2,6 +2,8 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { Container, getContainer } from '@cloudflare/containers';
 import { canUsePublicCache, forBrowser, forEdgeCache, parseInvalidation } from './cache-policy.mjs';
 
+import { checkCrawlRequest } from './crawl-policy.mjs';
+
 const RUNTIME_BINDINGS = [
   'HF_S3_ACCESS_KEY_ID',
   'HF_S3_SECRET_ACCESS_KEY',
@@ -152,6 +154,8 @@ export default {
     if (env.BLOG_READ_ONLY !== 'false' && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       return new Response('Service is temporarily read-only.', { status: 405, headers: { Allow: 'GET, HEAD, OPTIONS' } });
     }
+    const denial = await checkCrawlRequest(request, env, url.pathname);
+    if (denial) return denial;
     try {
       if (['GET', 'HEAD'].includes(request.method)) {
         const asset = await env.ASSETS.fetch(request);

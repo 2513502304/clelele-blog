@@ -21,6 +21,7 @@ import Sonda from 'sonda/astro';
 import { loadEnv } from 'vite';
 import svgr from 'vite-plugin-svgr';
 import YAML from 'yaml';
+import { withCrawlPolicy } from './cloudflare/crawl-policy.mjs';
 import { rehypeEncryptedBlock } from './src/lib/markdown/rehype-encrypted-block.ts';
 import { rehypeEncryptedPost } from './src/lib/markdown/rehype-encrypted-post.ts';
 import { rehypeImagePlaceholder } from './src/lib/markdown/rehype-image-placeholder.ts';
@@ -232,7 +233,7 @@ export default defineConfig({
     mermaid({
       autoTheme: true,
     }),
-    robotsTxt(robotsConfig || {}),
+    robotsTxt(withCrawlPolicy(robotsConfig ?? {})),
     ...(isAnalyze ? [Sonda()] : []),
   ],
   devToolbar: {

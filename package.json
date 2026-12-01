@@ -28,7 +28,7 @@
     "build:cloudflare-container": "DEPLOY_TARGET=cloudflare-container astro build",
     "deploy:cloudflare-pages": "node scripts/prepare-cloudflare-pages.mjs && wrangler pages deploy public --cwd .cloudflare-pages --project-name clelele-blog --branch main",
     "deploy:cloudflare-container": "wrangler deploy --config wrangler.container.jsonc",
-    "test:cloudflare-cache": "node --test cloudflare/cache-policy.test.mjs && node --import tsx --test src/lib/cdn-cache.test.ts",
+    "test:cloudflare-cache": "node --test cloudflare/cache-policy.test.mjs cloudflare/crawl-policy.test.mjs && node --import tsx --test src/lib/cdn-cache.test.ts",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
