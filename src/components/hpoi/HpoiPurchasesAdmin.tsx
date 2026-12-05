@@ -469,7 +469,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                       <a
                         href={
                           record.figureId.startsWith('manual-')
-                            ? `/hpoi/admin?manual=1&entry=${record.figureId.slice(7)}`
+                            ? `/hpoi?manual=1&entry=${record.figureId.slice(7)}`
                             : `https://www.hpoi.net/hobby/${record.figureId}`
                         }
                         target="_blank"

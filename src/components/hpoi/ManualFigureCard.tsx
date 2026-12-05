@@ -5,7 +5,15 @@ import type { ManualFigure } from '@/lib/hpoi/manual-schema';
 import { manualPhotoUrl } from '@/types/hpoi';
 
 /** Manual records expand in the collection grid and never link to a fabricated Hpoi page. */
-export function ManualFigureCard({ figure, masonry, owner }: { figure: ManualFigure; masonry: boolean; owner: boolean }) {
+export function ManualFigureCard({
+  figure,
+  masonry,
+  onManage,
+}: {
+  figure: ManualFigure;
+  masonry: boolean;
+  onManage?: (trigger: HTMLElement, id: string) => void;
+}) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState(0);
   const photo = figure.photos[selected] ?? figure.photos[0];
@@ -45,13 +53,15 @@ export function ManualFigureCard({ figure, masonry, owner }: { figure: ManualFig
       </summary>
       <div className="space-y-3 border-border border-t p-3 text-sm">
         <p className="text-muted-foreground">{t(`hpoi.${figure.state}`)}</p>
-        {owner && (
-          <a
-            href={`/hpoi/admin?manual=1&entry=${figure.id}`}
+        {onManage && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(e) => onManage(e.currentTarget, figure.id)}
             className="inline-flex min-h-11 items-center text-primary underline"
           >
             {t('hpoi.manualManage')}
-          </a>
+          </button>
         )}
         {figure.description && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{figure.description}</p>}
         {figure.photos.length > 1 && (

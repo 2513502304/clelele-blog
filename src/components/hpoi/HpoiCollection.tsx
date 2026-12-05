@@ -7,7 +7,7 @@ import { createHpoiImageProxyUrl } from '@lib/hpoi/image';
 import { releasePeriod, stateColor } from '@lib/hpoi/releases';
 import { sortHpoiCollectionItems } from '@lib/hpoi/sort';
 import { cn } from '@lib/utils';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useHpoiOwnerPurchases } from '@/hooks/useHpoiOwnerPurchases';
 import type { TranslationKey } from '@/i18n/types';
@@ -19,6 +19,8 @@ import StyleGalleryGrid, { StyleGalleryLayoutToggle } from '../style-gallery/Sty
 import { HpoiCard } from './HpoiCard';
 import { HpoiReleaseCalendar } from './HpoiReleaseCalendar';
 import { ManualFigureCard } from './ManualFigureCard';
+
+const ManualFigureAdmin = lazy(() => import('./ManualFigureAdmin'));
 
 const STATE_LABELS: Record<HpoiCollectionState, TranslationKey> = {
   all: 'hpoi.all',
@@ -48,6 +50,66 @@ const SORT_OPTIONS: Array<{ key: HpoiSortKey; label: TranslationKey }> = [
 
 /** Reuse public category snapshots while a bounded background crawl refreshes their membership. */
 export function HpoiCollection() {
+  const owner = useSiteAdminAccess();
+  const [editor, setEditor] = useState<{ initialId?: string } | null>(null);
+  const [manualAttempt, setManualAttempt] = useState(0);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!owner) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('manual') === '1') {
+      const id = params.get('entry') ?? '';
+      setEditor({ initialId: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : undefined });
+    }
+  }, [owner]);
+  function manage(trigger: HTMLElement, initialId?: string) {
+    opener.current = trigger;
+    const url = new URL(location.href);
+    url.searchParams.set('manual', '1');
+    if (initialId) url.searchParams.set('entry', initialId);
+    else url.searchParams.delete('entry');
+    history.replaceState(history.state, '', url);
+    setEditor({ initialId });
+  }
+  function close() {
+    const url = new URL(location.href);
+    url.searchParams.delete('manual');
+    url.searchParams.delete('entry');
+    history.replaceState(history.state, '', url);
+    setEditor(null);
+  }
+  return (
+    <>
+      <CollectionContents owner={owner} onManage={manage} manualRevision={manualAttempt} />
+      {owner && editor && (
+        <Suspense fallback={<output className="block text-sm">正在打开手录藏品…</output>}>
+          <ManualFigureAdmin
+            initialId={editor.initialId}
+            onClose={close}
+            onRestoreFocus={() =>
+              (opener.current?.isConnected
+                ? opener.current
+                : document.querySelector<HTMLElement>('[data-manual-manage]')
+              )?.focus()
+            }
+            onSaved={() => setManualAttempt((n) => n + 1)}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+type ManageFigure = (trigger: HTMLElement, initialId?: string) => void;
+
+function CollectionContents({
+  owner,
+  onManage,
+  manualRevision,
+}: {
+  owner: boolean;
+  onManage: ManageFigure;
+  manualRevision: number;
+}) {
   const { t, locale } = useTranslation();
   const [activeState, setActiveState] = useState<HpoiCollectionState>('all');
   const [sortKey, setSortKey] = useState<HpoiSortKey>('default');
@@ -55,7 +117,6 @@ export function HpoiCollection() {
 
   const [masonry, setMasonry] = useState(true);
   const collection = useHpoiCollection(activeState);
-  const owner = useSiteAdminAccess();
   const purchases = useHpoiOwnerPurchases(owner);
   const externalMembership = useHpoiMembership();
   const [manual, setManual] = useState<ManualFigure[]>([]);
@@ -83,7 +144,7 @@ export function HpoiCollection() {
         if (!controller.signal.aborted) setManualLoading(false);
       });
     return () => controller.abort();
-  }, [manualAttempt]);
+  }, [manualAttempt, manualRevision]);
   const membership = useMemo(
     () => new Map([...externalMembership, ...manual.map((f) => [`manual-${f.id}`, f.state] as const)]),
     [externalMembership, manual],
@@ -186,9 +247,15 @@ export function HpoiCollection() {
         <Icon icon="ri:cloud-off-line" className="size-8 text-muted-foreground" />
         <p className="text-muted-foreground text-sm">{t('hpoi.error')}</p>
         {owner && (
-          <a href="/hpoi/admin?manual=1" className="underline">
+          <button
+            type="button"
+            data-manual-manage
+            aria-haspopup="dialog"
+            onClick={(e) => onManage(e.currentTarget)}
+            className="underline"
+          >
             {t('hpoi.manualManage')}
-          </a>
+          </button>
         )}
         <button
           type="button"
@@ -269,15 +336,6 @@ export function HpoiCollection() {
         </div>
       )}
 
-      {owner && (
-        <a
-          href="/hpoi/admin?manual=1"
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 font-medium text-sm hover:bg-muted"
-        >
-          <Icon icon="ri:add-line" />
-          {t('hpoi.manualManage')}
-        </a>
-      )}
       {manualError && (
         <button
           type="button"
@@ -287,23 +345,39 @@ export function HpoiCollection() {
           {t('hpoi.manualRetry')}
         </button>
       )}
-      <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:border-primary">
-        <Icon icon="ri:search-line" className="shrink-0 text-muted-foreground" />
-        <input
-          type="search"
-          value={query}
-          aria-label={t('hpoi.search')}
-          placeholder={t('hpoi.search')}
-          className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
-          onChange={(event) => {
-            const next = event.currentTarget.value;
-            if (!query.trim() && next.trim()) setActiveState('all');
-            setQuery(next);
-            setRelease('');
-            setVisibleCount(24);
-          }}
-        />
-      </label>
+      <div className="flex items-stretch gap-2">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:border-primary">
+          <Icon icon="ri:search-line" className="shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            aria-label={t('hpoi.search')}
+            placeholder={t('hpoi.search')}
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              if (!query.trim() && next.trim()) setActiveState('all');
+              setQuery(next);
+              setRelease('');
+              setVisibleCount(24);
+            }}
+          />
+        </label>
+        {owner && (
+          <button
+            type="button"
+            data-manual-manage
+            aria-haspopup="dialog"
+            aria-label={t('hpoi.manualManage')}
+            title={t('hpoi.manualManage')}
+            onClick={(e) => onManage(e.currentTarget)}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm transition hover:border-primary/40 hover:text-primary focus-visible:outline-primary"
+          >
+            <Icon icon="ri:archive-stack-line" className="size-4" />
+            <span className="max-[460px]:sr-only">{t('hpoi.manualManage')}</span>
+          </button>
+        )}
+      </div>
       <div className="overflow-x-auto border-border border-b" role="tablist" aria-label={t('hpoi.title')}>
         <div className="flex min-w-max items-center gap-6">
           {HPOI_COLLECTION_STATES.map((state) => (
@@ -422,7 +496,7 @@ export function HpoiCollection() {
       <StyleGalleryGrid masonry={masonry}>
         {visibleItems.map((item) =>
           item.manual ? (
-            <ManualFigureCard key={item.id} figure={item.manual} masonry={masonry} owner={owner} />
+            <ManualFigureCard key={item.id} figure={item.manual} masonry={masonry} onManage={owner ? onManage : undefined} />
           ) : (
             <HpoiCard
               key={item.id}

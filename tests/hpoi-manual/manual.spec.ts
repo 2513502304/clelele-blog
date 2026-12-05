@@ -1,7 +1,24 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
 import { login } from '../hpoi-purchases/owner';
+
+async function mockCollection(page: Page) {
+  await page.route(/\/api\/hpoi\?/, (route) =>
+    route.fulfill({
+      headers: { 'x-hpoi-image-policy': 'original-v2' },
+      json: {
+        next: null,
+        items: [],
+        meta: {
+          profile: { name: '测试', userId: '1', profileUrl: 'https://www.hpoi.net/user/1', stats: {} },
+          warnings: [],
+          fetchedAt: new Date().toISOString(),
+        },
+      },
+    }),
+  );
+}
 
 test('private purchase with photo can be edited, published, found and withdrawn', async ({ page, request }) => {
   expect((await request.get('/api/hpoi/manual?manage=1')).status()).toBe(404);
@@ -11,8 +28,21 @@ test('private purchase with photo can be edited, published, found and withdrawn'
     403,
   );
   const title = `测试工作室原型 ${randomUUID().slice(0, 8)}`;
-  await page.goto('/hpoi/admin?manual=1');
+  await mockCollection(page);
+  await page.goto('/hpoi');
+  const manage = page.getByRole('button', { name: '管理手录藏品', exact: true });
+  const search = page.getByRole('searchbox');
+  const [buttonBox, searchBox] = await Promise.all([manage.boundingBox(), search.boundingBox()]);
+  if (!buttonBox || !searchBox) throw new Error('Missing collection toolbar');
+  expect(Math.abs(buttonBox.y + buttonBox.height / 2 - searchBox.y - searchBox.height / 2)).toBeLessThan(2);
+  expect(buttonBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
+  await manage.click();
+  await expect(page.getByRole('dialog', { name: '手录藏品' })).toBeVisible();
   await page.getByLabel('商品名称（必填）').fill(title);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('还有未保存的修改。')).toBeVisible();
+  await page.getByRole('button', { name: '继续编辑' }).click();
+  await expect(page.getByLabel('商品名称（必填）')).toHaveValue(title);
   const kind = page.getByLabel('制作类型');
   expect((await kind.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await kind.selectOption('3D 打印');
@@ -28,6 +58,7 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: '保存藏品' }).click();
   await expect(page.getByText('已保存，仅本人可见。')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/hpoi');
   const id = new URL(page.url()).searchParams.get('entry');
   expect(id).toBeTruthy();
   const photo = await page.getByAltText('照片 1').getAttribute('src');
@@ -44,20 +75,6 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   const published = (await list()).find((f: { id: string }) => f.id === id);
   expect(Object.keys(published).sort()).toEqual(['description', 'id', 'kind', 'maker', 'photos', 'scale', 'state', 'title']);
   expect((await request.get(photo)).status()).toBe(200);
-  await page.route(/\/api\/hpoi\?/, (route) =>
-    route.fulfill({
-      headers: { 'x-hpoi-image-policy': 'original-v2' },
-      json: {
-        next: null,
-        items: [],
-        meta: {
-          profile: { name: '测试', userId: '1', profileUrl: 'https://www.hpoi.net/user/1', stats: {} },
-          warnings: [],
-          fetchedAt: new Date().toISOString(),
-        },
-      },
-    }),
-  );
   const gate = Promise.withResolvers<void>();
   await page.route('**/api/hpoi/manual', async (route) => {
     await gate.promise;
@@ -78,13 +95,17 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   await expect(agenda.getByAltText(title)).toHaveAttribute('src', photo);
   await agenda.getByRole('button', { name: /日期待定/ }).click();
   await page.getByText(title, { exact: true }).click();
-  const edit = page.locator('details[open]').getByRole('link', { name: '管理手录藏品' });
-  await expect(edit).toHaveAttribute('href', `/hpoi/admin?manual=1&entry=${id}`);
+  const edit = page.locator('details[open]').getByRole('button', { name: '管理手录藏品' });
   await edit.click();
   await page.getByLabel('在收藏页展示').uncheck();
   await page.getByRole('button', { name: '保存藏品' }).click();
   await expect(page.getByText('已保存，仅本人可见。')).toBeVisible();
   expect((await request.get(photo)).status()).toBe(404);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: '手录藏品' })).toHaveCount(0);
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+  await expect(manage).toBeFocused();
+  expect(new URL(page.url()).searchParams.has('manual')).toBe(false);
   await page.goto('/hpoi/admin#purchases');
   await expect(page.getByRole('button', { name: '收起本人购买信息' })).toBeVisible();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
@@ -92,7 +113,9 @@ test('private purchase with photo can be edited, published, found and withdrawn'
 
 test('an uncertain save replays the same draft and a stale editor can inspect the saved version', async ({ page }) => {
   await login(page, 1001, 'http://127.0.0.1:4348');
+  await mockCollection(page);
   await page.goto('/hpoi/admin?manual=1');
+  await expect(page).toHaveURL(/\/hpoi\?manual=1$/);
   const title = `中断回执 ${randomUUID()}`;
   await page.getByLabel('商品名称（必填）').fill(title);
   await page.route(
