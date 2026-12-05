@@ -59,6 +59,12 @@ test('private purchase with photo can be edited, published, found and withdrawn'
     }),
   );
   await page.goto('/hpoi');
+  const agenda = page.locator('.hpoi-agenda');
+  await agenda.getByRole('button', { name: /日期待定/ }).click();
+  await agenda.getByText(title, { exact: true }).click();
+  await expect(agenda.getByText('3D 打印', { exact: true })).toBeVisible();
+  await expect(agenda.getByAltText(title)).toHaveAttribute('src', photo);
+  await agenda.getByRole('button', { name: /日期待定/ }).click();
   await page.getByText(title, { exact: true }).click();
   const edit = page.locator('details[open]').getByRole('link', { name: '管理手录藏品' });
   await expect(edit).toHaveAttribute('href', `/hpoi/admin?manual=1&entry=${id}`);

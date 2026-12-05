@@ -1,7 +1,7 @@
 import { useTranslation } from '@hooks/useTranslation';
 import { releasePeriod, stateColor } from '@lib/hpoi/releases';
 import { useMemo, useState } from 'react';
-import type { HpoiCollectionItem, HpoiCollectionState } from '@/types/hpoi';
+import { type HpoiCollectionItem, type HpoiCollectionState, manualPhotoUrl } from '@/types/hpoi';
 import './release-calendar.css';
 
 export function HpoiReleaseCalendar({
@@ -127,13 +127,38 @@ export function HpoiReleaseCalendar({
             const status = state === 'all' ? membership.get(item.id) : state;
             return (
               <li key={item.id} style={{ borderColor: stateColor[status ?? 'all'] }}>
-                <a href={item.detailUrl} target="_blank" rel="noopener noreferrer">
-                  <strong>{item.title}</strong>
-                  <small>
-                    {item.releaseText || t('hpoi.undated')}
-                    {status && <> · {t(`hpoi.${status}`)}</>}
-                  </small>
-                </a>
+                {item.manual ? (
+                  <details>
+                    <summary className="cursor-pointer px-3 py-2">
+                      <strong>{item.title}</strong>
+                      <small className="block">
+                        {t('hpoi.manualBadge')} · {t(`hpoi.${item.manual.state}`)}
+                      </small>
+                    </summary>
+                    <div className="space-y-2 px-3 pb-3 text-sm">
+                      <p>{[item.manual.kind, item.manual.maker, item.manual.scale].filter(Boolean).join(' · ')}</p>
+                      {item.manual.description && (
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.manual.description}</p>
+                      )}
+                      {item.manual.photos[0] && (
+                        <img
+                          src={manualPhotoUrl(item.manual.id, item.manual.photos[0].key)}
+                          alt={item.title}
+                          loading="lazy"
+                          className="max-h-36 max-w-full rounded object-contain"
+                        />
+                      )}
+                    </div>
+                  </details>
+                ) : (
+                  <a href={item.detailUrl} target="_blank" rel="noopener noreferrer">
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.releaseText || t('hpoi.undated')}
+                      {status && <> · {t(`hpoi.${status}`)}</>}
+                    </small>
+                  </a>
+                )}
               </li>
             );
           })}
