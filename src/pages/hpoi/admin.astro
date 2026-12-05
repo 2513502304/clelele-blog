@@ -1,5 +1,7 @@
 ---
 import { HpoiCacheAdmin } from '@components/hpoi';
+import ManualFigureAdmin from '@components/hpoi/ManualFigureAdmin';
+import { z } from 'zod';
 import HomeSider from '@components/layout/HomeSider.astro';
 import Cover from '@components/ui/cover/Cover.astro';
 import { CONTENT_PADDING } from '@constants/layout';
@@ -18,8 +20,12 @@ if (!isSiteAdminLoginConfigured()) {
 
 const viewer = getStyleGalleryViewer(Astro.cookies);
 const target = hpoiRecordId.safeParse(Astro.url.searchParams.get('figureId'));
+const manual = Astro.url.searchParams.get('manual') === '1';
+const entry = z.string().uuid().safeParse(Astro.url.searchParams.get('entry'));
 if (!viewer) {
-  const returnTo = target.success ? `/hpoi/admin?figureId=${target.data}#purchases` : '/hpoi/admin';
+  let returnTo = '/hpoi/admin';
+  if (manual) returnTo += `?manual=1${entry.success ? `&entry=${entry.data}` : ''}`;
+  else if (target.success) returnTo += `?figureId=${target.data}#purchases`;
   return Astro.redirect(`/api/style-gallery/auth/github/login?returnTo=${encodeURIComponent(returnTo)}`);
 }
 if (viewer.id !== getSiteAdminGitHubId()) {
@@ -29,13 +35,13 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ---
 
-<Layout title={`Hpoi 缓存管理 | ${siteConfig.title}`} description="刷新博客使用的 Hpoi 收藏数据缓存">
+<Layout title={`${manual ? '手录藏品' : 'Hpoi 缓存管理'} | ${siteConfig.title}`} description="刷新博客使用的 Hpoi 收藏数据缓存">
   <meta slot="head" name="robots" content="noindex,nofollow" />
   <TwoColumnLayout>
-    <Cover slot="cover" title="Hpoi 缓存管理" />
+    <Cover slot="cover" title={manual ? '手录藏品' : 'Hpoi 缓存管理'} />
     <HomeSider slot="sider" />
     <main class={`bg-gradient-start shadow-box tablet:shadow-none ${CONTENT_PADDING.standard}`}>
-      <HpoiCacheAdmin client:load figureId={target.success ? target.data : undefined} />
+      {manual ? <ManualFigureAdmin client:load initialId={entry.success ? entry.data : undefined} /> : <HpoiCacheAdmin client:load figureId={target.success ? target.data : undefined} />}
     </main>
   </TwoColumnLayout>
 </Layout>

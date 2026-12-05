@@ -17,7 +17,7 @@ function comparePresentValues(a: Comparable, b: Comparable, direction: HpoiSortD
 function getSortValue(item: HpoiCollectionItem, key: Exclude<HpoiSortKey, 'default'>): Comparable {
   switch (key) {
     case 'id':
-      return Number(item.id);
+      return item.manual ? null : Number(item.id);
     case 'title':
       return item.title;
     case 'score': {

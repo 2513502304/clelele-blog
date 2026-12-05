@@ -1,26 +1,6 @@
-import { createHmac } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 
-const secret = 'hpoi-local-e2e-session-secret-0000000000000000';
-async function login(page: Page, id = 1001) {
-  const payload = Buffer.from(
-    JSON.stringify({
-      viewer: {
-        id,
-        login: 'synthetic-owner',
-        avatarUrl: 'https://example.test/avatar.png',
-        profileUrl: 'https://github.com/synthetic-owner',
-      },
-      expiresAt: Date.now() + 60_000,
-    }),
-  ).toString('base64url');
-  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
-  await page
-    .context()
-    .addCookies([
-      { name: 'style_gallery_session', value: `${payload}.${signature}`, url: 'http://127.0.0.1:4347', httpOnly: true },
-    ]);
-}
+import { login } from './owner';
 
 const oldSnapshot = {
   fetchedAt: '2026-01-01T00:00:00.000Z',

@@ -1,0 +1,413 @@
+import { Icon } from '@iconify/react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  freshManualFields,
+  type ManualEntry,
+  type ManualFields,
+  manualFields,
+  manualKinds,
+  manualStates,
+  maxImportBytes,
+  maxPhotoBytes,
+  maxPhotos,
+} from '@/lib/hpoi/manual-schema';
+import { manualPhotoUrl } from '@/types/hpoi';
+
+const endpoint = '/api/hpoi/manual';
+const control =
+  'min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-base focus-visible:outline-primary';
+function Field({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: Each Field wraps its input, textarea or select.
+    <label className={`grid min-w-0 content-start gap-1.5 text-sm ${wide ? 'col-span-full' : ''}`}>
+      <span className="font-medium">{title}</span>
+      {children}
+    </label>
+  );
+}
+function LocalPhoto({ file }: { file: File }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const value = URL.createObjectURL(file);
+    setUrl(value);
+    return () => URL.revokeObjectURL(value);
+  }, [file]);
+  return url ? <img src={url} alt={file.name} className="size-full object-contain" /> : null;
+}
+
+/** Owner-only notebook. Keep the entry ID across retries so a lost response cannot duplicate a purchase. */
+export default function ManualFigureAdmin({ initialId }: { initialId?: string }) {
+  const [entries, setEntries] = useState<ManualEntry[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [current, setCurrent] = useState<ManualEntry | null>(null);
+  const [fields, setFields] = useState(freshManualFields);
+  const [keep, setKeep] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const draftId = useRef('');
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const open = useCallback((entry: ManualEntry | null) => {
+    setCurrent(entry);
+    draftId.current = entry?.id ?? crypto.randomUUID();
+    setFields(entry ? manualFields.parse(entry) : freshManualFields());
+    setKeep(entry?.photos.map((p) => p.key) ?? []);
+    setFiles([]);
+    setDirty(false);
+    setFeedback('');
+    const url = new URL(location.href);
+    if (entry) url.searchParams.set('entry', entry.id);
+    else url.searchParams.delete('entry');
+    history.replaceState(history.state, '', url);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: An explicit retry reloads the list after a failed request.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${endpoint}?manage=1`, { cache: 'no-store', signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const { items } = (await r.json()) as { items: ManualEntry[] };
+        if (controller.signal.aborted) return;
+        setEntries(items);
+        const target = items.find((e) => e.id === initialId) ?? null;
+        open(target);
+        setLoaded(true);
+        if (initialId && !target) setFeedback('未找到指定藏品，可从已录入列表中选择。');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFeedback('藏品列表读取失败。');
+      });
+    return () => controller.abort();
+  }, [initialId, attempt, open]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  function change<K extends keyof ManualFields>(key: K, value: ManualFields[K]) {
+    setFields((prev) => ({ ...prev, [key]: value }));
+    setDirty(true);
+    setFeedback('');
+  }
+  function add(incoming: File[]) {
+    if (!incoming.length || saving.current) return;
+    if (
+      incoming.some((f) => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > maxPhotoBytes || !f.size)
+    ) {
+      setFeedback('请选择 JPEG、PNG 或 WebP，每张最多 8 MiB。');
+      return;
+    }
+    if (
+      keep.length + files.length + incoming.length > maxPhotos ||
+      [...files, ...incoming].reduce((n, f) => n + f.size, 0) >= maxImportBytes
+    ) {
+      setFeedback('最多可保存 6 张照片，单次上传上限为 24 MiB。');
+      return;
+    }
+    setFiles([...files, ...incoming]);
+    setDirty(true);
+    setFeedback('');
+  }
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (saving.current || !loaded) return;
+    saving.current = true;
+    setBusy(true);
+    setFeedback('');
+    try {
+      const data = new FormData();
+      data.set('entry', JSON.stringify({ ...fields, id: draftId.current, baseRevision: current?.revision ?? null, keep }));
+      for (const f of files) data.append('photos', f);
+      const r = await fetch(endpoint, { method: 'POST', body: data });
+      if (!r.ok) {
+        const body = await r.json().catch(() => null);
+        throw new Error(body?.error || '保存失败，请重试。');
+      }
+      const { item } = (await r.json()) as { item: ManualEntry };
+      setEntries((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+      open(item);
+      setFeedback(item.published ? '已保存，商品资料和照片已展示到收藏页。' : '已保存，仅本人可见。');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : '保存失败，请重试。');
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+  function textField(key: 'title' | 'maker' | 'scale' | 'channel', title: string, placeholder: string, maxLength: number) {
+    return (
+      <Field title={title}>
+        <input
+          className={control}
+          required={key === 'title'}
+          value={fields[key]}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          onChange={(e) => change(key, e.target.value)}
+        />
+      </Field>
+    );
+  }
+  return (
+    <section className="mx-auto w-full max-w-3xl space-y-6 py-5">
+      <header className="space-y-2 border-border border-b pb-5">
+        <a className="inline-flex min-h-9 items-center gap-1 text-muted-foreground text-sm hover:text-primary" href="/hpoi">
+          <Icon icon="ri:arrow-left-line" />
+          手办收藏
+        </a>
+        <h1 className="font-semibold text-2xl tracking-tight">手录藏品</h1>
+        <p className="text-muted-foreground text-sm">记录个人制作、工作室 GK 和其他未收录的手办。</p>
+      </header>
+      {!loaded ? (
+        <div>
+          <output>{feedback || '正在读取藏品…'}</output>{' '}
+          {feedback && (
+            <button onClick={() => setAttempt((n) => n + 1)} type="button" className="underline">
+              重试
+            </button>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={save} className="space-y-5">
+          <fieldset disabled={busy} className="min-w-0 space-y-5">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="grid min-w-0 flex-1 gap-1 text-sm">
+                已录入的藏品
+                <select
+                  className={control}
+                  disabled={dirty}
+                  value={current?.id ?? ''}
+                  onChange={(e) => open(entries.find((x) => x.id === e.target.value) ?? null)}
+                >
+                  <option value="">新增藏品</option>
+                  {entries.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.title} · {e.published ? '已展示' : '仅本人'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {dirty ? (
+                <button type="button" onClick={() => open(current)} className="min-h-11 rounded-lg border px-3 text-sm">
+                  撤回未保存修改
+                </button>
+              ) : (
+                current && (
+                  <button type="button" onClick={() => open(null)} className="min-h-11 rounded-lg border px-3 text-sm">
+                    新增藏品
+                  </button>
+                )
+              )}
+            </div>
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5 xs:p-4">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <Icon icon="ri:archive-stack-line" className="text-primary" />
+                商品资料
+              </h2>
+              <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+                {textField('title', '商品名称（必填）', '作品或手办的名称', 160)}
+                {textField('maker', '作者或工作室', '原型师、个人作者或工作室', 100)}
+                <Field title="制作类型">
+                  <select
+                    className={control}
+                    value={fields.kind}
+                    onChange={(e) => change('kind', e.target.value as ManualFields['kind'])}
+                  >
+                    {manualKinds.map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                  </select>
+                </Field>
+                {textField('scale', '比例或尺寸', '例如 1/7、高约 24 cm', 40)}
+                <Field title="收藏状态">
+                  <select
+                    className={control}
+                    value={fields.state}
+                    onChange={(e) => change('state', e.target.value as ManualFields['state'])}
+                  >
+                    {Object.entries(manualStates).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field title="商品说明" wide>
+                  <textarea
+                    className={control}
+                    rows={2}
+                    maxLength={2000}
+                    value={fields.description}
+                    onChange={(e) => change('description', e.target.value)}
+                  />
+                </Field>
+              </div>
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: The file button also provides keyboard access. */}
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  add([...e.dataTransfer.files]);
+                }}
+                onPaste={(e) => {
+                  if (e.clipboardData.files.length) {
+                    e.preventDefault();
+                    add([...e.clipboardData.files]);
+                  }
+                }}
+                className="rounded-lg border border-border border-dashed bg-muted/30 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-medium text-sm">参考照片</h3>
+                    <p className="text-muted-foreground text-xs">首张用作封面。支持拖入或粘贴，最多 6 张。</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm"
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    选择照片
+                  </button>
+                </div>
+                <input
+                  ref={fileInput}
+                  aria-label="参考照片文件"
+                  type="file"
+                  className="hidden"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    add([...(e.target.files ?? [])]);
+                    e.target.value = '';
+                  }}
+                />
+                {(keep.length > 0 || files.length > 0) && (
+                  <div className="mt-3 grid grid-cols-6 gap-2 max-[640px]:grid-cols-3">
+                    {[...keep, ...files].map((v, i) => (
+                      <div key={typeof v === 'string' ? v : i} className="min-w-0">
+                        <div className="aspect-square overflow-hidden rounded bg-background">
+                          {typeof v === 'string' ? (
+                            <img
+                              src={manualPhotoUrl(draftId.current, v)}
+                              alt={`照片 ${i + 1}`}
+                              className="size-full object-contain"
+                            />
+                          ) : (
+                            <LocalPhoto file={v} />
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`移除照片 ${i + 1}`}
+                          className="min-h-9 w-full text-muted-foreground text-xs"
+                          onClick={() => {
+                            if (typeof v === 'string') setKeep(keep.filter((x) => x !== v));
+                            else setFiles(files.filter((_, j) => j !== i - keep.length));
+                            setDirty(true);
+                          }}
+                        >
+                          移除
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5 xs:p-4">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <Icon icon="ri:lock-line" className="text-muted-foreground" />
+                私人入手记录
+              </h2>
+              <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+                {textField('channel', '购买渠道', '闲鱼、淘宝店铺或作者直售', 120)}
+                <Field title="入手日期">
+                  <input
+                    className={control}
+                    type="date"
+                    value={fields.boughtAt}
+                    onChange={(e) => change('boughtAt', e.target.value)}
+                  />
+                </Field>
+                <Field title="入手金额">
+                  <input
+                    className={control}
+                    inputMode="decimal"
+                    pattern="[0-9]{1,12}([.][0-9]{1,4})?"
+                    placeholder="可留空"
+                    value={fields.price}
+                    onChange={(e) => change('price', e.target.value)}
+                  />
+                </Field>
+                <Field title="币种">
+                  <select
+                    className={control}
+                    value={fields.currency}
+                    onChange={(e) => change('currency', e.target.value as ManualFields['currency'])}
+                  >
+                    {['CNY', 'JPY', 'HKD', 'USD', 'EUR', 'TWD'].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field title="商品或订单链接（仅本人可见）" wide>
+                  <input
+                    className={control}
+                    type="url"
+                    maxLength={2048}
+                    placeholder="https://"
+                    value={fields.orderUrl}
+                    onChange={(e) => change('orderUrl', e.target.value)}
+                  />
+                </Field>
+                <Field title="私人备注" wide>
+                  <textarea
+                    className={control}
+                    rows={2}
+                    maxLength={2000}
+                    value={fields.note}
+                    onChange={(e) => change('note', e.target.value)}
+                  />
+                </Field>
+              </div>
+            </section>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input
+                className="mt-1 accent-primary"
+                type="checkbox"
+                checked={fields.published}
+                onChange={(e) => change('published', e.target.checked)}
+              />
+              <span>
+                在收藏页展示商品资料和照片
+                <small className="block text-muted-foreground">入手记录和订单链接始终仅本人可见。</small>
+              </span>
+            </label>
+            <button
+              type="submit"
+              disabled={busy || !dirty}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:opacity-55"
+            >
+              <Icon
+                icon={busy ? 'ri:loader-4-line' : 'ri:save-line'}
+                className={busy ? 'animate-spin motion-reduce:animate-none' : ''}
+              />
+              {busy ? '正在保存…' : '保存藏品'}
+            </button>
+          </fieldset>
+          <output className="block text-sm" aria-live="polite">
+            {feedback}
+          </output>
+        </form>
+      )}
+    </section>
+  );
+}

@@ -92,6 +92,13 @@ export function HpoiCacheAdmin({ figureId }: { figureId?: string }) {
         </button>
       </header>
 
+      <a
+        href="/hpoi/admin?manual=1"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
+      >
+        <Icon icon="ri:add-line" />
+        手动录入藏品
+      </a>
       {requestState === 'error' && (
         <p className="flex items-center gap-2 text-red-600 text-sm dark:text-red-400" role="alert">
           <Icon icon="ri:error-warning-line" className="size-4 shrink-0" />
