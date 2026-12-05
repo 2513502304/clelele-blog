@@ -1,7 +1,35 @@
+import type { ManualEntry } from './manual-schema';
 import type { HpoiPurchase } from './purchases-schema';
+
+const manualCurrencyLabels = { CNY: '人民币', JPY: '日元', HKD: '港币', USD: '美元', EUR: '欧元', TWD: '新台币' };
+
+/** A ledger-only row. The prefixed ID is never used as an upstream figure or collection ID. */
+export function manualPurchaseRow(entry: ManualEntry): HpoiPurchase {
+  const id = `manual-${entry.id}`;
+  return {
+    figureId: id,
+    collectionId: id,
+    itemId: '',
+    title: entry.title,
+    state: entry.state,
+    stateLabel: { buy: '已入', preorder: '预定', resell: '有过' }[entry.state],
+    orderTime: entry.boughtAt || null,
+    orderWay: entry.channel || null,
+    orderMoney: entry.price || null,
+    orderMoneyCurrency: entry.currency,
+    currencyLabel: manualCurrencyLabels[entry.currency],
+    orderForm: null,
+    orderFormLabel: null,
+    tags: null,
+    comment: entry.note || null,
+  };
+}
 
 /** Currency codes are authoritative. A label alone stays a distinct group when the source omits its code. */
 export function purchaseCurrency(record: HpoiPurchase) {
+  const code = record.orderMoneyCurrency?.trim().toUpperCase();
+  if (code === 'RMB' || code === 'CNY') return 'code:rmb';
+  if (code && Object.hasOwn(manualCurrencyLabels, code)) return `code:${code.toLowerCase()}`;
   return record.orderMoneyCurrency
     ? `code:${record.orderMoneyCurrency}`
     : record.currencyLabel
@@ -85,7 +113,19 @@ export function purchaseCsv(records: HpoiPurchase[]) {
     return `"${text.replaceAll('"', '""')}"`;
   };
   const rows = [
-    ['Hpoi ID', '商品', '状态', '入手日期', '购买渠道', '金额', '币种代码', '币种', '购买方式', '标签', '备注'],
+    [
+      records.some((r) => r.figureId.startsWith('manual-')) ? '藏品编号' : 'Hpoi ID',
+      '商品',
+      '状态',
+      '入手日期',
+      '购买渠道',
+      '金额',
+      '币种代码',
+      '币种',
+      '购买方式',
+      '标签',
+      '备注',
+    ],
     ...records.map((r) => [
       r.figureId,
       r.title,

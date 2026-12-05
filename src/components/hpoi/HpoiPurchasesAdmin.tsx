@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { isAcquisition, monthlyPurchases, purchaseCsv, purchaseCurrency, selectPurchases } from '@/lib/hpoi/purchases-export';
+import { useTranslation } from '@/hooks/useTranslation';
+import type { ManualEntry } from '@/lib/hpoi/manual-schema';
+import {
+  isAcquisition,
+  manualPurchaseRow,
+  monthlyPurchases,
+  purchaseCsv,
+  purchaseCurrency,
+  selectPurchases,
+} from '@/lib/hpoi/purchases-export';
 import type { HpoiPurchase } from '@/lib/hpoi/purchases-schema';
 
 interface PurchaseView {
@@ -13,7 +22,11 @@ const endpoint = '/api/hpoi/purchases';
 
 /** Mounted only after the owner explicitly opens this panel; no private data enters browser storage. */
 export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<PurchaseView | null>(null);
+  const [manualRows, setManualRows] = useState<HpoiPurchase[]>([]);
+  const [manualError, setManualError] = useState(false);
+  const [manualLoading, setManualLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -24,6 +37,18 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
   useEffect(() => {
     const request = new AbortController();
     controller.current = request;
+    fetch('/api/hpoi/manual?manage=1', { cache: 'no-store', signal: request.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const { items } = (await response.json()) as { items: ManualEntry[] };
+        if (!request.signal.aborted) setManualRows(items.map(manualPurchaseRow));
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setManualError(true);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setManualLoading(false);
+      });
     fetch(endpoint, { cache: 'no-store', signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('Purchase cache unavailable.');
@@ -144,7 +169,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
   const currencySelect = useRef<HTMLSelectElement>(null);
   const subtotalList = useRef<HTMLDetailsElement>(null);
   const lastSubtotal = useRef<HTMLButtonElement | null>(null);
-  const all = (view?.snapshot?.records ?? []).filter(isAcquisition);
+  const all = [...(view?.snapshot?.records ?? []), ...manualRows].filter(isAcquisition);
   const currencies = new Map(
     all.map((record) => [purchaseCurrency(record), record.currencyLabel || record.orderMoneyCurrency || '币种未填写']),
   );
@@ -177,7 +202,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="font-semibold text-lg">本人购买信息</h2>
-          <p className="text-muted-foreground text-sm">读取 Hpoi 收藏中填写的购买资料，仅站点管理员可见。</p>
+          <p className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesIntro')}</p>
         </div>
         {view?.configured && (
           <button
@@ -290,10 +315,14 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
           </button>
         </div>
       )}
-      {view?.snapshot ? (
+      {manualLoading && <output className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesLoading')}</output>}
+      {manualError && <p className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesError')}</p>}
+      {view?.snapshot || manualRows.length ? (
         <>
           <p className="text-muted-foreground text-xs">
-            {view.snapshot.partial ? '单条补取起始时间' : '上次完整更新'}：{new Date(view.snapshot.fetchedAt).toLocaleString()}{' '}
+            {view?.snapshot
+              ? `${view.snapshot.partial ? '单条补取起始时间' : '上次完整更新'}：${new Date(view.snapshot.fetchedAt).toLocaleString()}`
+              : t('hpoi.manualPurchasesSource')}{' '}
             · {all.length} 条入手记录
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm">
@@ -438,7 +467,11 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
                   <tr key={record.collectionId} className="border-border border-b align-top">
                     <td className="max-w-64 break-words px-2 py-3">
                       <a
-                        href={`https://www.hpoi.net/hobby/${record.figureId}`}
+                        href={
+                          record.figureId.startsWith('manual-')
+                            ? `/hpoi/admin?manual=1&entry=${record.figureId.slice(7)}`
+                            : `https://www.hpoi.net/hobby/${record.figureId}`
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="hover:text-primary"

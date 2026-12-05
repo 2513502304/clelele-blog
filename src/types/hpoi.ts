@@ -1,3 +1,4 @@
+import type { ManualFigure } from '@/lib/hpoi/manual-schema';
 /** 本站展示的 Hpoi 公开收藏入口，顺序同时决定页面标签顺序。 */
 export const HPOI_COLLECTION_STATES = ['all', 'care', 'want', 'preorder', 'buy', 'resell'] as const;
 
@@ -20,6 +21,7 @@ export interface HpoiFigureDetail {
 
 /** 从 Hpoi 公开收藏列表可稳定提取的条目字段。 */
 export interface HpoiCollectionItem {
+  manual?: ManualFigure;
   id: string;
   title: string;
   imageUrl: string | null;
@@ -62,3 +64,5 @@ export interface HpoiCollectionResponse {
   /** 本次快照中抓取失败的局部数据源；未列出的收藏状态仍可正常使用。 */
   warnings: Array<HpoiCollectionState | 'profile'>;
 }
+
+export const manualPhotoUrl = (id: string, key: string) => `/api/hpoi/manual/photos/${id}/${key}`;
