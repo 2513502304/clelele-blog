@@ -13,7 +13,9 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   const title = `测试工作室原型 ${randomUUID().slice(0, 8)}`;
   await page.goto('/hpoi/admin?manual=1');
   await page.getByLabel('商品名称（必填）').fill(title);
-  await page.getByLabel('制作类型').selectOption('3D 打印');
+  const kind = page.getByLabel('制作类型');
+  expect((await kind.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await kind.selectOption('3D 打印');
   await page.getByLabel('购买渠道').fill('仅本人可见的测试店铺');
   await page.getByLabel('入手日期').fill('2026-12-01');
   await page.getByLabel('入手金额').fill('108.50');

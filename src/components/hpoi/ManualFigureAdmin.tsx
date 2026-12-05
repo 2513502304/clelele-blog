@@ -1,5 +1,5 @@
 import { Icon } from '@iconify/react';
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentProps, type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
   freshManualFields,
   type ManualEntry,
@@ -15,7 +15,19 @@ import { manualPhotoUrl } from '@/types/hpoi';
 
 const endpoint = '/api/hpoi/manual';
 const control =
-  'min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-base focus-visible:outline-primary';
+  'min-h-[44px] w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-[16px] focus-visible:outline-primary';
+/** Retain the system picker while giving iOS the same tap area as the other fields. */
+function FigureSelect(props: ComponentProps<'select'>) {
+  return (
+    <span className="relative block min-w-0">
+      <select {...props} className={`${control} appearance-none pr-9`} />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-4 size-2 -translate-y-2/3 rotate-45 border-current border-r border-b"
+      />
+    </span>
+  );
+}
 function Field({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: Each Field wraps its input, textarea or select.
@@ -178,10 +190,10 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
         <form onSubmit={save} className="space-y-5">
           <fieldset disabled={busy} className="min-w-0 space-y-5">
             <div className="flex flex-wrap items-end gap-3">
-              <label className="grid min-w-0 flex-1 gap-1 text-sm">
+              <label htmlFor="manual-entries" className="grid min-w-0 flex-1 gap-1 text-sm">
                 已录入的藏品
-                <select
-                  className={control}
+                <FigureSelect
+                  id="manual-entries"
                   disabled={dirty}
                   value={current?.id ?? ''}
                   onChange={(e) => open(entries.find((x) => x.id === e.target.value) ?? null)}
@@ -192,7 +204,7 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
                       {e.title} · {e.published ? '已展示' : '仅本人'}
                     </option>
                   ))}
-                </select>
+                </FigureSelect>
               </label>
               {dirty ? (
                 <button type="button" onClick={() => open(current)} className="min-h-11 rounded-lg border px-3 text-sm">
@@ -215,29 +227,21 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
                 {textField('title', '商品名称（必填）', '作品或手办的名称', 160)}
                 {textField('maker', '作者或工作室', '原型师、个人作者或工作室', 100)}
                 <Field title="制作类型">
-                  <select
-                    className={control}
-                    value={fields.kind}
-                    onChange={(e) => change('kind', e.target.value as ManualFields['kind'])}
-                  >
+                  <FigureSelect value={fields.kind} onChange={(e) => change('kind', e.target.value as ManualFields['kind'])}>
                     {manualKinds.map((k) => (
                       <option key={k}>{k}</option>
                     ))}
-                  </select>
+                  </FigureSelect>
                 </Field>
                 {textField('scale', '比例或尺寸', '例如 1/7、高约 24 cm', 40)}
                 <Field title="收藏状态">
-                  <select
-                    className={control}
-                    value={fields.state}
-                    onChange={(e) => change('state', e.target.value as ManualFields['state'])}
-                  >
+                  <FigureSelect value={fields.state} onChange={(e) => change('state', e.target.value as ManualFields['state'])}>
                     {Object.entries(manualStates).map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
                       </option>
                     ))}
-                  </select>
+                  </FigureSelect>
                 </Field>
                 <Field title="商品说明" wide>
                   <textarea
@@ -348,15 +352,14 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
                   />
                 </Field>
                 <Field title="币种">
-                  <select
-                    className={control}
+                  <FigureSelect
                     value={fields.currency}
                     onChange={(e) => change('currency', e.target.value as ManualFields['currency'])}
                   >
                     {['CNY', 'JPY', 'HKD', 'USD', 'EUR', 'TWD'].map((c) => (
                       <option key={c}>{c}</option>
                     ))}
-                  </select>
+                  </FigureSelect>
                 </Field>
                 <Field title="商品或订单链接（仅本人可见）" wide>
                   <input
