@@ -93,7 +93,7 @@ export function HpoiCacheAdmin({ figureId }: { figureId?: string }) {
       </header>
 
       <a
-        href="/hpoi?manual=1"
+        href="/hpoi/admin?manual=1"
         className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-muted"
       >
         <Icon icon="ri:add-line" />

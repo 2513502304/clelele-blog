@@ -90,9 +90,13 @@ export function HpoiCollection() {
               (opener.current?.isConnected
                 ? opener.current
                 : document.querySelector<HTMLElement>('[data-manual-manage]')
-              )?.focus()
+              )?.focus({ preventScroll: true })
             }
-            onSaved={() => setManualAttempt((n) => n + 1)}
+            onSaved={() => {
+              // A refreshed search or an unpublished card can remove the original opener after the dialog closes.
+              opener.current = null;
+              setManualAttempt((n) => n + 1);
+            }}
           />
         </Suspense>
       )}

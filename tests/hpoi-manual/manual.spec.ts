@@ -23,6 +23,10 @@ async function mockCollection(page: Page) {
 test('private purchase with photo can be edited, published, found and withdrawn', async ({ page, request }) => {
   expect((await request.get('/api/hpoi/manual?manage=1')).status()).toBe(404);
   expect((await request.post('/api/hpoi/manual')).status()).toBe(404);
+  const bookmark = '/hpoi/admin?manual=1&entry=1328ede8-520d-48fa-b60d-b8197553f4a8';
+  const loginRedirect = await request.get(bookmark, { maxRedirects: 0 });
+  expect(loginRedirect.status()).toBe(302);
+  expect(new URL(loginRedirect.headers().location, 'http://127.0.0.1:4348').searchParams.get('returnTo')).toBe(bookmark);
   await login(page, 1001, 'http://127.0.0.1:4348');
   expect((await page.request.post('/api/hpoi/manual', { headers: { origin: 'https://other.example.test' } })).status()).toBe(
     403,
@@ -30,7 +34,8 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   const title = `测试工作室原型 ${randomUUID().slice(0, 8)}`;
   await mockCollection(page);
   await page.goto('/hpoi');
-  const manage = page.getByRole('button', { name: '管理手录藏品', exact: true });
+  const manage = page.locator('button[data-manual-manage]');
+  await expect(manage).toHaveAccessibleName('管理手录藏品');
   const search = page.getByRole('searchbox');
   const [buttonBox, searchBox] = await Promise.all([manage.boundingBox(), search.boundingBox()]);
   if (!buttonBox || !searchBox) throw new Error('Missing collection toolbar');
@@ -97,12 +102,23 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   await page.getByText(title, { exact: true }).click();
   const edit = page.locator('details[open]').getByRole('button', { name: '管理手录藏品' });
   await edit.click();
+  // The card is still connected when the dialog closes. Focus must survive its later removal.
+  const refresh = Promise.withResolvers<void>();
+  await page.route('**/api/hpoi/manual', async (route) => {
+    if (route.request().method() === 'GET') await refresh.promise;
+    await route.continue();
+  });
   await page.getByLabel('在收藏页展示').uncheck();
   await page.getByRole('button', { name: '保存藏品' }).click();
   await expect(page.getByText('已保存，仅本人可见。')).toBeVisible();
   expect((await request.get(photo)).status()).toBe(404);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: '手录藏品' })).toHaveCount(0);
+  try {
+    await expect(manage).toBeFocused();
+  } finally {
+    refresh.resolve();
+  }
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   await expect(manage).toBeFocused();
   expect(new URL(page.url()).searchParams.has('manual')).toBe(false);

@@ -500,7 +500,7 @@ export default function ManualFigureAdmin({
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <a
                     className="underline"
-                    href={`?manual=1&entry=${draftId.current}`}
+                    href={`/hpoi/admin?manual=1&entry=${draftId.current}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
