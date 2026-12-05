@@ -58,20 +58,24 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
   const [files, setFiles] = useState<File[]>([]);
   const draftId = useRef('');
   const saving = useRef(false);
+  const [pendingSave, setPendingSave] = useState<FormData | null>(null);
+  const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [feedback, setFeedback] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
-  const open = useCallback((entry: ManualEntry | null) => {
+  const open = useCallback((entry: ManualEntry | null, restoredId?: string) => {
     setCurrent(entry);
-    draftId.current = entry?.id ?? crypto.randomUUID();
+    setPendingSave(null);
+    setConflict(false);
+    draftId.current = entry?.id ?? restoredId ?? crypto.randomUUID();
     setFields(entry ? manualFields.parse(entry) : freshManualFields());
     setKeep(entry?.photos.map((p) => p.key) ?? []);
     setFiles([]);
     setDirty(false);
     setFeedback('');
     const url = new URL(location.href);
-    if (entry) url.searchParams.set('entry', entry.id);
+    if (entry || restoredId) url.searchParams.set('entry', draftId.current);
     else url.searchParams.delete('entry');
     history.replaceState(history.state, '', url);
   }, []);
@@ -85,7 +89,7 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
         if (controller.signal.aborted) return;
         setEntries(items);
         const target = items.find((e) => e.id === initialId) ?? null;
-        open(target);
+        open(target, initialId);
         setLoaded(true);
         if (initialId && !target) setFeedback('未找到指定藏品，可从已录入列表中选择。');
       })
@@ -109,7 +113,7 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
     setFeedback('');
   }
   function add(incoming: File[]) {
-    if (!incoming.length || saving.current) return;
+    if (!incoming.length || saving.current || pendingSave || conflict) return;
     if (
       incoming.some((f) => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > maxPhotoBytes || !f.size)
     ) {
@@ -129,25 +133,59 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
   }
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (saving.current || !loaded) return;
+    if (saving.current || !loaded || conflict) return;
     saving.current = true;
     setBusy(true);
     setFeedback('');
-    try {
-      const data = new FormData();
+    const data = pendingSave ?? new FormData();
+    if (!pendingSave) {
       data.set('entry', JSON.stringify({ ...fields, id: draftId.current, baseRevision: current?.revision ?? null, keep }));
-      for (const f of files) data.append('photos', f);
-      const r = await fetch(endpoint, { method: 'POST', body: data });
-      if (!r.ok) {
-        const body = await r.json().catch(() => null);
-        throw new Error(body?.error || '保存失败，请重试。');
+      for (const file of files) data.append('photos', file);
+      const url = new URL(location.href);
+      url.searchParams.set('entry', draftId.current);
+      history.replaceState(history.state, '', url);
+    }
+    try {
+      const response = await fetch(endpoint, { method: 'POST', body: data });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        if (response.status >= 500) throw new Error();
+        if (response.status === 400 || response.status === 413) setPendingSave(null);
+        if (response.status === 409) {
+          setPendingSave(null);
+          setConflict(true);
+        }
+        setFeedback(body?.error || '未能保存，请检查登录状态或表单后重试。');
+        return;
       }
-      const { item } = (await r.json()) as { item: ManualEntry };
+      const { item } = (await response.json()) as { item: ManualEntry };
       setEntries((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
       open(item);
       setFeedback(item.published ? '已保存，商品资料和照片已展示到收藏页。' : '已保存，仅本人可见。');
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : '保存失败，请重试。');
+    } catch {
+      // A lost acknowledgement may already have committed. Replay exactly the same ID, fields and files first.
+      setPendingSave(data);
+      setFeedback('尚未收到保存回执，已保留本次提交。重新确认后可继续编辑。');
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+  async function loadSavedVersion() {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const response = await fetch(`${endpoint}?manage=1`, { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const { items } = (await response.json()) as { items: ManualEntry[] };
+      const saved = items.find((entry) => entry.id === draftId.current);
+      if (!saved) throw new Error();
+      setEntries(items);
+      open(saved);
+      setFeedback('已载入服务器上最新保存的版本。');
+    } catch {
+      setFeedback('暂时无法读取已保存版本，本页内容已保留。');
     } finally {
       saving.current = false;
       setBusy(false);
@@ -188,7 +226,7 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
         </div>
       ) : (
         <form onSubmit={save} className="space-y-5">
-          <fieldset disabled={busy} className="min-w-0 space-y-5">
+          <fieldset disabled={busy || Boolean(pendingSave) || conflict} className="min-w-0 space-y-5">
             <div className="flex flex-wrap items-end gap-3">
               <label htmlFor="manual-entries" className="grid min-w-0 flex-1 gap-1 text-sm">
                 已录入的藏品
@@ -394,6 +432,22 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
                 <small className="block text-muted-foreground">入手记录和订单链接始终仅本人可见。</small>
               </span>
             </label>
+          </fieldset>
+          {conflict ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <a
+                className="underline"
+                href={`/hpoi/admin?manual=1&entry=${draftId.current}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                在新标签查看已保存版本
+              </a>
+              <button type="button" disabled={busy} onClick={loadSavedVersion} className="min-h-11 rounded-lg border px-3">
+                放弃本页修改，载入已保存版本
+              </button>
+            </div>
+          ) : (
             <button
               type="submit"
               disabled={busy || !dirty}
@@ -403,9 +457,9 @@ export default function ManualFigureAdmin({ initialId }: { initialId?: string })
                 icon={busy ? 'ri:loader-4-line' : 'ri:save-line'}
                 className={busy ? 'animate-spin motion-reduce:animate-none' : ''}
               />
-              {busy ? '正在保存…' : '保存藏品'}
+              {busy ? '正在保存…' : pendingSave ? '重新确认这次保存' : '保存藏品'}
             </button>
-          </fieldset>
+          )}
           <output className="block text-sm" aria-live="polite">
             {feedback}
           </output>

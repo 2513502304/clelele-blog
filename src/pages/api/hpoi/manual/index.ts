@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { manualSubmission, maxImportBytes, maxPhotoBytes, maxPhotos, publicManualFigure } from '@/lib/hpoi/manual-schema';
 import {
-  createManualStore,
+  getManualStore,
   ManualConflict,
   ManualInputError,
   type PreparedPhoto,
@@ -20,7 +20,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
   if (manage && !isSiteAdmin(cookies)) return reply(null, 404);
   if (!process.env.HPOI_PURCHASES_BUCKET?.trim()) return manage ? reply(null, 503) : reply({ items: [] });
   try {
-    const { items } = await createManualStore().read();
+    const { items } = await getManualStore().read();
     return reply({ items: manage ? items : items.filter((item) => item.published).map(publicManualFigure) });
   } catch {
     return reply(null, 503);
@@ -50,11 +50,11 @@ export const POST: APIRoute = async ({ request, url, cookies }) => {
       if (typeof file === 'string' || !file.size || file.size > maxPhotoBytes) throw new RequestTooLargeError();
       photos.push(await prepareManualPhoto(file));
     }
-    return reply({ item: await createManualStore().save(input, photos) });
+    return reply({ item: await getManualStore().save(input, photos) });
   } catch (error) {
     if (error instanceof RequestTooLargeError) return reply({ error: '每张照片最多 8 MiB，整次上传最多 24 MiB。' }, 413);
     if (error instanceof ManualConflict)
-      return reply({ error: '这件藏品已在其他页面修改，请刷新页面后依最新记录重新编辑。' }, 409);
+      return reply({ error: '这件藏品已在其他页面修改，请核对已保存版本，本页修改已保留。' }, 409);
     if (error instanceof ManualInputError || error instanceof z.ZodError)
       return reply({ error: error instanceof ManualInputError ? error.message : '商品信息无效。' }, 400);
     return reply({ error: '暂时无法保存，请保留当前表单并重试。' }, 503);

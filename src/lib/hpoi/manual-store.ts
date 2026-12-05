@@ -10,15 +10,46 @@ const maxIndexBytes = 8_000_000;
 export class ManualConflict extends Error {}
 export class ManualInputError extends Error {}
 
-type Storage = Pick<ReturnType<typeof hpoiPurchaseStorage>, 'get' | 'put'>;
+type Storage = Pick<ReturnType<typeof hpoiPurchaseStorage>, 'head' | 'get' | 'put'>;
 export type PreparedPhoto = { bytes: Uint8Array; width: number; height: number; key: string };
 
-export function createManualStore(storage: Storage = hpoiPurchaseStorage()) {
-  async function read() {
+type Snapshot = { items: ManualEntry[]; etag: string | null };
+let sharedStore: ReturnType<typeof createManualStore> | undefined;
+
+/** A container may reuse parsed metadata. Each photo request still validates its revision at the private origin. */
+export function getManualStore() {
+  sharedStore ??= createManualStore(hpoiPurchaseStorage());
+  return sharedStore;
+}
+
+export function createManualStore(storage: Storage) {
+  let cached: Snapshot | undefined;
+  let loading: { etag: string; snapshot: Promise<Snapshot> } | undefined;
+  async function read(): Promise<Snapshot> {
     const object = await storage.get(indexKey);
-    if (!object) return { items: [] as ManualEntry[], etag: null };
+    if (!object) return { items: [], etag: null };
     if (!object.etag || object.bytes.length > maxIndexBytes) throw new Error('Invalid manual catalog');
-    return { items: catalog.parse(JSON.parse(new TextDecoder().decode(object.bytes))).items, etag: object.etag };
+    const snapshot = { items: catalog.parse(JSON.parse(new TextDecoder().decode(object.bytes))).items, etag: object.etag };
+    cached = snapshot;
+    return snapshot;
+  }
+  async function readForPhoto() {
+    const head = await storage.head(indexKey);
+    if (!head.exists) return null;
+    if (!head.etag) throw new Error('Missing manual catalog revision');
+    if (cached?.etag === head.etag) return cached;
+    // Coalesce cold misses for the same revision without letting an older read authorize a newer one.
+    const request = loading?.etag === head.etag ? loading : { etag: head.etag, snapshot: read() };
+    loading = request;
+    try {
+      const snapshot = await request.snapshot;
+      if (snapshot.etag === head.etag) return snapshot;
+      // A save can finish between HEAD and GET. Verify that the retrieved version is now current.
+      const latest = await storage.head(indexKey);
+      return latest.exists && latest.etag && latest.etag === snapshot.etag ? snapshot : null;
+    } finally {
+      if (loading === request) loading = undefined;
+    }
   }
   function imageKey(id: string, key: string) {
     return `manual-figures/photos/${id}/${key}.webp`;
@@ -26,7 +57,7 @@ export function createManualStore(storage: Storage = hpoiPurchaseStorage()) {
   return {
     read,
     async photo(id: string, key: string, owner: boolean) {
-      const entry = (await read()).items.find((x) => x.id === id && (x.published || owner));
+      const entry = (await readForPhoto())?.items.find((x) => x.id === id && (x.published || owner));
       if (!entry?.photos.some((photo) => photo.key === key)) return null;
       return storage.get(imageKey(id, key));
     },

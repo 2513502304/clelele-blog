@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import { photoKey } from '@/lib/hpoi/manual-schema';
-import { createManualStore } from '@/lib/hpoi/manual-store';
+import { getManualStore } from '@/lib/hpoi/manual-store';
 import { isSiteAdmin } from '@/lib/site-admin-auth';
 
 export const prerender = false;
@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ params, cookies }) => {
     key = photoKey.safeParse(params.key);
   if (!id.success || !key.success) return new Response(null, { status: 404, headers });
   try {
-    const photo = await createManualStore().photo(id.data, key.data, isSiteAdmin(cookies));
+    const photo = await getManualStore().photo(id.data, key.data, isSiteAdmin(cookies));
     return photo
       ? new Response(new Uint8Array(photo.bytes), { headers: { ...headers, 'Content-Type': 'image/webp' } })
       : new Response(null, { status: 404, headers });

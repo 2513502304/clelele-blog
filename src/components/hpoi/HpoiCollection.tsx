@@ -59,11 +59,13 @@ export function HpoiCollection() {
   const purchases = useHpoiOwnerPurchases(owner);
   const externalMembership = useHpoiMembership();
   const [manual, setManual] = useState<ManualFigure[]>([]);
+  const [manualLoading, setManualLoading] = useState(true);
   const [manualError, setManualError] = useState(false);
   const [manualAttempt, setManualAttempt] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: An explicit retry refetches public manual entries.
   useEffect(() => {
     const controller = new AbortController();
+    setManualLoading(true);
     fetch('/api/hpoi/manual', { signal: controller.signal, cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) throw new Error();
@@ -76,6 +78,9 @@ export function HpoiCollection() {
       })
       .catch(() => {
         if (!controller.signal.aborted) setManualError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setManualLoading(false);
       });
     return () => controller.abort();
   }, [manualAttempt]);
@@ -135,6 +140,11 @@ export function HpoiCollection() {
   const ratings = useHpoiRatings(upstreamDetails);
   const data = collection.meta?.profile ? { ...collection.meta, profile: collection.meta.profile } : null;
   const error = collection.error;
+  const combinedComplete = collection.complete && !manualLoading && !manualError;
+  function retrySources() {
+    if (error) collection.loadMore();
+    if (manualError) setManualAttempt((n) => n + 1);
+  }
   const waitingForComplete =
     ((sortKey !== 'default' || sortDirection !== 'asc') && !collection.complete && !error) ||
     (sortKey === 'score' && filtered.some((item) => !item.score && ratings.pendingIds.has(item.id)));
@@ -168,7 +178,7 @@ export function HpoiCollection() {
     setVisibleCount(24);
   }
 
-  if (!data && !error && !manual.length) return <HpoiCollectionSkeleton />;
+  if (!data && (!error || manualLoading) && !manual.length) return <HpoiCollectionSkeleton />;
 
   if (!data && error && !manual.length) {
     return (
@@ -182,10 +192,7 @@ export function HpoiCollection() {
         )}
         <button
           type="button"
-          onClick={() => {
-            collection.loadMore();
-            if (manualError) setManualAttempt((n) => n + 1);
-          }}
+          onClick={retrySources}
           className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/90"
         >
           <Icon icon="ri:refresh-line" className="size-4" />
@@ -319,7 +326,7 @@ export function HpoiCollection() {
                 />
               )}
               {t(STATE_LABELS[state])}
-              {state === activeState && collection.complete && (
+              {state === activeState && combinedComplete && (
                 <span className="text-xs tabular-nums opacity-60">{activeItems.length}</span>
               )}
               {activeState === state && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary" />}
@@ -391,12 +398,12 @@ export function HpoiCollection() {
             setRelease(value);
             setVisibleCount(24);
           }}
-          failed={error}
-          retry={collection.loadMore}
+          failed={error || manualError}
+          retry={retrySources}
           items={matches}
           state={activeState}
           membership={membership}
-          complete={collection.complete}
+          complete={combinedComplete}
         />
       )}
       {waitingForComplete && (
@@ -429,7 +436,8 @@ export function HpoiCollection() {
           ),
         )}
       </StyleGalleryGrid>
-      {collection.complete && activeItems.length === 0 && (
+      {manualLoading && !activeItems.length && <output>{t('common.loading')}</output>}
+      {combinedComplete && activeItems.length === 0 && (
         <p className="py-8 text-center text-muted-foreground">{t(query.trim() ? 'hpoi.noMatches' : 'hpoi.noItems')}</p>
       )}
       <CollectionLoadMore

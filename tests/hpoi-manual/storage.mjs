@@ -16,7 +16,7 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response(null, { headers: { etag } });
   }
   if (!current) return new Response(null, { status: 404 });
-  return new Response(current.bytes, {
+  return new Response(init.method === 'HEAD' ? null : current.bytes, {
     headers: { etag: current.etag, 'content-type': current.type, 'content-length': String(current.bytes.byteLength) },
   });
 };

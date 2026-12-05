@@ -58,8 +58,20 @@ test('private purchase with photo can be edited, published, found and withdrawn'
       },
     }),
   );
-  await page.goto('/hpoi');
+  const gate = Promise.withResolvers<void>();
+  await page.route('**/api/hpoi/manual', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto('/hpoi', { waitUntil: 'domcontentloaded' });
   const agenda = page.locator('.hpoi-agenda');
+  try {
+    await expect(agenda).toBeVisible();
+    await expect(page.getByText('这个分类暂时没有收藏', { exact: true })).toHaveCount(0);
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
   await agenda.getByRole('button', { name: /日期待定/ }).click();
   await agenda.getByText(title, { exact: true }).click();
   await expect(agenda.getByText('3D 打印', { exact: true })).toBeVisible();
@@ -76,4 +88,37 @@ test('private purchase with photo can be edited, published, found and withdrawn'
   await page.goto('/hpoi/admin#purchases');
   await expect(page.getByRole('button', { name: '收起本人购买信息' })).toBeVisible();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
+});
+
+test('an uncertain save replays the same draft and a stale editor can inspect the saved version', async ({ page }) => {
+  await login(page, 1001, 'http://127.0.0.1:4348');
+  await page.goto('/hpoi/admin?manual=1');
+  const title = `中断回执 ${randomUUID()}`;
+  await page.getByLabel('商品名称（必填）').fill(title);
+  await page.route(
+    '**/api/hpoi/manual',
+    async (route) => {
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: '保存藏品' }).click();
+  await expect(page.getByLabel('商品名称（必填）')).toBeDisabled();
+  await expect(page.getByRole('button', { name: '撤回未保存修改' })).toBeDisabled();
+  await page.getByRole('button', { name: '重新确认这次保存' }).click();
+  await expect(page.getByText('已保存，仅本人可见。')).toBeVisible();
+  const saved = (await (await page.request.get('/api/hpoi/manual?manage=1')).json()).items;
+  expect(saved.filter((e: { title: string }) => e.title === title)).toHaveLength(1);
+  const second = await page.context().newPage();
+  await second.goto(page.url());
+  await second.getByLabel('私人备注').fill('当前页面的备注');
+  await page.getByLabel('私人备注').fill('已存入的备注');
+  await page.getByRole('button', { name: '保存藏品' }).click();
+  await expect(page.getByText('已保存，仅本人可见。')).toBeVisible();
+  await second.getByRole('button', { name: '保存藏品' }).click();
+  await expect(second.getByRole('link', { name: '在新标签查看已保存版本' })).toHaveAttribute('href', /entry=/);
+  await expect(second.getByLabel('私人备注')).toHaveValue('当前页面的备注');
+  await second.getByRole('button', { name: '放弃本页修改，载入已保存版本' }).click();
+  await expect(second.getByLabel('私人备注')).toHaveValue('已存入的备注');
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 import type { ManualEntry } from '@/lib/hpoi/manual-schema';
 import {
   isAcquisition,
@@ -21,6 +22,7 @@ const endpoint = '/api/hpoi/purchases';
 
 /** Mounted only after the owner explicitly opens this panel; no private data enters browser storage. */
 export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<PurchaseView | null>(null);
   const [manualRows, setManualRows] = useState<HpoiPurchase[]>([]);
   const [manualError, setManualError] = useState(false);
@@ -200,7 +202,7 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="font-semibold text-lg">本人购买信息</h2>
-          <p className="text-muted-foreground text-sm">汇总 Hpoi 收藏与手录藏品的入手记录，仅本人可见。</p>
+          <p className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesIntro')}</p>
         </div>
         {view?.configured && (
           <button
@@ -313,14 +315,14 @@ export default function HpoiPurchasesAdmin({ figureId }: { figureId?: string }) 
           </button>
         </div>
       )}
-      {manualLoading && <output className="text-muted-foreground text-sm">正在读取手录藏品，小计将在载入后更新…</output>}
-      {manualError && <p className="text-muted-foreground text-sm">手录藏品读取失败，当前小计仅含 Hpoi 记录。</p>}
+      {manualLoading && <output className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesLoading')}</output>}
+      {manualError && <p className="text-muted-foreground text-sm">{t('hpoi.manualPurchasesError')}</p>}
       {view?.snapshot || manualRows.length ? (
         <>
           <p className="text-muted-foreground text-xs">
             {view?.snapshot
               ? `${view.snapshot.partial ? '单条补取起始时间' : '上次完整更新'}：${new Date(view.snapshot.fetchedAt).toLocaleString()}`
-              : '手录藏品'}{' '}
+              : t('hpoi.manualPurchasesSource')}{' '}
             · {all.length} 条入手记录
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm">

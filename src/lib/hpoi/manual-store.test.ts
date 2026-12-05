@@ -11,8 +11,14 @@ function fixture() {
   const objects = new Map<string, { bytes: Uint8Array; etag: string; contentType: string }>();
   let loseAck = false;
   let failPhotos = false;
-  const store = createManualStore({
+  let indexReads = 0;
+  const storage: Parameters<typeof createManualStore>[0] = {
+    async head(key) {
+      const object = objects.get(key);
+      return { exists: Boolean(object), etag: object?.etag ?? null, size: object?.bytes.length ?? null };
+    },
     async get(key) {
+      if (key.endsWith('.json')) indexReads++;
       const value = objects.get(key);
       return value ? { ...value, contentLength: value.bytes.length } : null;
     },
@@ -27,9 +33,12 @@ function fixture() {
         throw new Error('Response interrupted');
       }
     },
-  });
+  };
+  const store = createManualStore(storage);
   return {
     store,
+    secondStore: () => createManualStore(storage),
+    indexReads: () => indexReads,
     loseAck: () => {
       loseAck = true;
     },
@@ -52,7 +61,7 @@ it('preserves independent concurrent imports, recovers an interrupted response a
   await assert.rejects(store.save({ ...first, title: '旧版本修改', baseRevision: a.revision }, []), ManualConflict);
 });
 it('checks raster contents, strips metadata and grants photo access only while its entry is published or owner-authorized', async () => {
-  const { store, failPhotos } = fixture();
+  const { store, failPhotos, secondStore } = fixture();
   const input = await sharp({ create: { width: 19, height: 11, channels: 3, background: '#ccc' } })
     .jpeg()
     .withMetadata()
@@ -74,13 +83,15 @@ it('checks raster contents, strips metadata and grants photo access only while i
   assert.ok(await store.photo(saved.id, photo.key, true));
   const update = { ...entry, baseRevision: saved.revision, keep: [photo.key], published: true };
   const visible = await store.save(update, []);
-  assert.ok(await store.photo(saved.id, photo.key, false));
+  const viewer = secondStore();
+  assert.ok(await viewer.photo(saved.id, photo.key, false));
   assert.deepEqual(
     Object.keys(publicManualFigure(visible)).sort(),
     ['id', 'title', 'kind', 'state', 'maker', 'scale', 'description', 'photos'].sort(),
   );
   const hidden = await store.save({ ...update, published: false, baseRevision: visible.revision }, []);
   assert.equal(await store.photo(saved.id, photo.key, false), null);
+  assert.equal(await viewer.photo(saved.id, photo.key, false), null);
   failPhotos();
   await assert.rejects(store.save({ ...update, title: '失败更新', baseRevision: hidden.revision }, [photo]));
   assert.deepEqual((await store.read()).items, [hidden]);
@@ -88,4 +99,21 @@ it('checks raster contents, strips metadata and grants photo access only while i
   assert.equal(row.orderMoney, '12.50');
   assert.equal(monthlyPurchases([row, { ...row, figureId: '7', orderMoneyCurrency: 'rmb' }]).length, 1);
   assert.equal(manualSubmission.safeParse({ ...entry, orderUrl: 'javascript:alert(1)' }).success, false);
+});
+
+it('validates each cover against the origin but reads the catalog only once for 24 different entries', async () => {
+  const { store, secondStore, indexReads } = fixture();
+  const photo = { key: 'f'.repeat(64), width: 12, height: 10, bytes: new Uint8Array([1, 2, 3]) };
+  const ids: string[] = [];
+  for (let i = 0; i < 24; i++) {
+    const entry = await store.save({ ...draft(), published: true }, [photo]);
+    ids.push(entry.id);
+  }
+  const viewer = secondStore();
+  const before = indexReads();
+  const results = await Promise.all(ids.map((id) => viewer.photo(id, photo.key, false)));
+  assert.ok(results.every(Boolean));
+  assert.equal(indexReads() - before, 1);
+  assert.ok(await viewer.photo(ids[0], photo.key, false));
+  assert.equal(indexReads() - before, 1);
 });
