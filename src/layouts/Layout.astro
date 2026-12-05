@@ -14,6 +14,7 @@ interface Props {
   /** Override canonical URL (e.g., for fallback pages pointing to default-locale version) */
   canonical?: string;
   keywords?: string[];
+  social?: { title: string; image: { src: string; alt: string; width?: number; height?: number; type?: string } };
 }
 
 import { ClientRouter } from 'astro:transitions';
@@ -56,6 +57,7 @@ const {
   post,
   canonical: canonicalOverride,
   keywords: keywordsOverride,
+  social,
 } = Astro.props;
 
 // TODO: siderType should be custom in router file, not in layout
@@ -67,8 +69,7 @@ const htmlLang = getHtmlLang(locale);
 // Detect if current page is a post page for mobile header (locale-prefix safe)
 const isPostPage = stripLocaleFromPath(Astro.url.pathname).startsWith('/post/');
 
-// OGP image: use post cover if available, otherwise use default from config, fallback to avatar
-const ogImage = getOgImageUrl(post?.data.cover, Astro.site);
+const ogImage = getOgImageUrl(social?.image.src ?? post?.data.cover, Astro.site);
 
 // Pre-compute i18n URLs for <head> links
 const rssHref = new URL(localizedPath('/rss.xml', locale), Astro.site).href;
@@ -114,11 +115,12 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
       canonical={canonicalHref}
       openGraph={{
         basic: {
-          title: title,
+          title: social?.title ?? title,
           type: 'website',
           image: ogImage || '',
-          url: Astro.url.href,
+          url: social ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.href,
         },
+        ...(social && { image: { alt: social.image.alt, type: social.image.type, width: social.image.width, height: social.image.height } }),
         optional: {
           siteName: siteConfig.name,
           description: description,
@@ -126,9 +128,10 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
       }}
       twitter={{
         card: ogImage ? 'summary_large_image' : 'summary',
-        title: title,
+        title: social?.title ?? title,
         description: description,
         ...(ogImage && { image: ogImage }),
+        ...(social && { imageAlt: social.image.alt }),
       }}
       extend={{
         meta: [{ name: 'author', content: siteConfig.author || '' }],

@@ -10,7 +10,9 @@ import { CONTENT_PADDING } from '@constants/layout';
 import { siteConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
+import { galleryShareImage } from '@lib/seo/gallery-share';
 import { getStyleGalleryItemBySlug } from '@lib/style-gallery';
+import { getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
 import { getStyleGalleryItemCacheTag, setStyleGalleryPublicCacheHeaders } from '@lib/style-gallery-public-cache';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, t } from '@/i18n';
@@ -37,10 +39,14 @@ const referenceImages = data.images?.length
         imageHash: data.imageHash,
       },
     ];
+const shareTitle = /^Style Prompt [a-f0-9]+$/i.test(data.title)
+  ? `${t(locale, 'gallery.title')} · ${getStyleGalleryDateKey(data.date)}`
+  : data.title;
+const social = { title: shareTitle, image: galleryShareImage(referenceImages[0], shareTitle) };
 setStyleGalleryPublicCacheHeaders(Astro.response.headers, [getStyleGalleryItemCacheTag(item.slug)]);
 ---
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} social={social}>
   <StyleGalleryStorageHints slot="head" />
   <TwoColumnLayout>
     <Cover slot="cover" title={data.title} />
