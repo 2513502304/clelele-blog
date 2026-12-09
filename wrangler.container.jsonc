@@ -7,7 +7,8 @@
   "assets": { "directory": "./dist/client", "binding": "ASSETS", "run_worker_first": true },
   "ratelimits": [
     { "name": "CRAWL_PAGES", "namespace_id": "136701", "simple": { "limit": 240, "period": 60 } },
-    { "name": "CRAWL_DATA", "namespace_id": "136702", "simple": { "limit": 600, "period": 60 } }
+    { "name": "CRAWL_DATA", "namespace_id": "136702", "simple": { "limit": 600, "period": 60 } },
+    { "name": "CRAWL_HOSTED_TOOLS", "namespace_id": "136703", "simple": { "limit": 60, "period": 60 } }
   ],
   "triggers": { "crons": ["17 * * * *"] },
   "observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.1 } },

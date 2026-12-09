@@ -3,6 +3,19 @@ const bulkCrawlers = ['Bytespider', 'CCBot', 'ClaudeBot', 'GPTBot', 'meta-extern
 const robotsOnly = ['Applebot-Extended', 'Google-Extended'];
 const declaredCrawler = new RegExp(`(?:^|[^a-z0-9_-])(?:${bulkCrawlers.join('|')})(?=$|[^a-z0-9_-])`, 'i');
 
+// Match clients that identify themselves as tools. Embedded browsers and generic mobile HTTP stacks
+// can belong to interactive apps, so they keep the ordinary reader budget.
+const toolAgent = /^(?:curl|wget|python-requests|python-httpx|scrapy|go-http-client)\//i;
+// Narrow, non-exhaustive list of hosting networks. Cloudflare supplies the ASN for the connection.
+// Unknown ASNs stay on the standard budget, and a known ASN alone never classifies a browser.
+const hostingAsns = new Set([
+  14061, // DigitalOcean
+  16276, // OVHcloud
+  24940, // Hetzner
+  16509,
+  14618, // Amazon
+]);
+
 /** Publish the same bulk-crawler policy that the edge applies to public reads. */
 export function withCrawlPolicy(config = {}) {
   return {
@@ -55,17 +68,21 @@ export async function checkCrawlRequest(request, env, pathname) {
   if (path === '/robots.txt' || !['GET', 'HEAD', 'POST'].includes(method)) return null;
   const binding = budget(path, method);
   if (method === 'POST' && !binding) return null;
-  if (declaredCrawler.test(request.headers.get('user-agent') ?? '')) return denied(method, 403);
+  const agent = (request.headers.get('user-agent') ?? '').trim();
+  if (declaredCrawler.test(agent) || (binding && !agent)) return denied(method, 403);
   if (!binding || request.cf?.botManagement?.verifiedBot === true) return null;
   // Cloudflare assigns one shared placeholder to cross-zone Worker subrequests.
   // Missing client identity must never collapse unrelated readers into one quota.
   const ip = request.headers.get('cf-connecting-ip');
   if (!ip || ip === '2a06:98c0:3600::103') return null;
+  // Separate tool traffic so a script behind the same office or VPN exit cannot use a browser's quota.
+  const tool = toolAgent.test(agent);
+  const limiter = tool && hostingAsns.has(request.cf?.asn) ? 'CRAWL_HOSTED_TOOLS' : binding;
   try {
-    const { success } = await env[binding].limit({ key: ip });
+    const { success } = await env[limiter].limit({ key: tool ? `tool:${ip}` : ip });
     return success ? null : denied(method, 429);
   } catch {
-    console.warn(JSON.stringify({ event: 'blog_crawl_limit_unavailable', binding }));
+    console.warn(JSON.stringify({ event: 'blog_crawl_limit_unavailable', binding: limiter }));
     return null;
   }
 }
