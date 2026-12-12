@@ -22,7 +22,7 @@ for (const [path, width, scale, columns] of [
   ['/ja/', 320, 130, 1],
   ['/en/', 390, 100, 1],
   ['/', 768, 100, 2],
-  ['/en/', 993, 130, 1],
+  ['/en/', 993, 130, 'responsive'],
   ['/', 1440, 100, 2],
 ] as const) {
   test(`layouts preserve links and reserve room for metadata on ${path} at ${width}px and ${scale}%`, async ({ page }) => {
@@ -72,7 +72,16 @@ for (const [path, width, scale, columns] of [
       await expect(first.locator('.post-title a')).toBeVisible();
       expect(await links()).toEqual(initial);
       const grouping = await articles.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
-      expect(grouping.filter((top) => top === grouping[0])).toHaveLength(layout === 'album' ? columns : 1);
+      // At the sidebar breakpoint the available rail can differ between engines.
+      const expected =
+        columns === 'responsive'
+          ? await list.evaluate((node) => {
+              const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+              const gap = Number.parseFloat(getComputedStyle(node).columnGap);
+              return node.clientWidth >= 39 * rem + gap ? 2 : 1;
+            })
+          : columns;
+      expect(grouping.filter((top) => top === grouping[0])).toHaveLength(layout === 'album' ? expected : 1);
       const faults = await page.locator('[data-post-list] .post-item-card').evaluateAll((items) => {
         const faulty: string[] = [];
         for (const [index, item] of items.entries()) {
@@ -98,19 +107,29 @@ for (const [path, width, scale, columns] of [
   });
 }
 
-test('text mode skips lazy covers, survives navigation and leaves simple weekly lists intact', async ({ page }) => {
+test('starting in text mode skips lazy post covers while keeping category illustrations', async ({ page }) => {
+  // Use a fresh page. WebKit can revalidate images it previously showed in another layout.
+  await page.goto('/robots.txt');
+  await page.evaluate(() => localStorage.setItem('appearance-reading', JSON.stringify({ cards: 'text', scaleVersion: 2 })));
   const covers = new Set<string>();
   page.on('request', (request) => {
     if (request.url().includes('/img/cover/')) covers.add(request.url());
   });
   await page.goto('/');
-  const panel = await openInterface(page);
-  await panel.locator('[data-card-layout="text"]').click();
+  await expect(page.locator('.post-item-card .post-cover').first()).toBeHidden();
+  await page.locator('.flip-card').first().scrollIntoViewIfNeeded();
+  await expect(page.locator('.flip-card img').first()).toBeVisible();
   // Featured categories reuse the default image pool and stay illustrated.
   const categoryImages = await page
     .locator('.flip-card img')
     .evaluateAll((nodes) => nodes.map((img) => (img as HTMLImageElement).src));
-  covers.clear();
+  expect([...covers].filter((src) => !categoryImages.includes(src))).toEqual([]);
+});
+
+test('text mode survives navigation and leaves simple weekly lists intact', async ({ page }) => {
+  await page.goto('/');
+  const panel = await openInterface(page);
+  await panel.locator('[data-card-layout="text"]').click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-reading-cards', 'text');
   const first = page.locator('.post-item-card').first();
@@ -122,7 +141,6 @@ test('text mode skips lazy covers, survives navigation and leaves simple weekly 
   await page.goBack();
   await expect(article).toBeVisible();
   await expect(first.locator('.post-cover')).toBeHidden();
-  expect([...covers].filter((src) => !categoryImages.includes(src))).toEqual([]);
   await page.goto('/weekly');
   await expect(page.locator('.post-item-card').first()).toBeVisible();
   await expect(page.locator('[data-post-list]')).toHaveCount(0);
@@ -170,6 +188,10 @@ test('folding settings keep the panel open, return focus and follow phone breakp
   await page.setViewportSize({ width: 768, height: 720 });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await page.setViewportSize({ width: 769, height: 720 });
+  // Some engines deduct the scrollbar from the media query viewport.
+  const narrow = await page.evaluate(() => matchMedia('(max-width: 768px)').matches);
+  await expect(toggle).toHaveAttribute('aria-expanded', String(!narrow));
+  await page.setViewportSize({ width: 810, height: 720 });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await openInterface(page);
   await panel.getByRole('combobox', { name: 'Toolbar', exact: true }).selectOption('compact');
