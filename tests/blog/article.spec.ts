@@ -87,3 +87,58 @@ test('a spoiler toggles once per tap or key even after in-place content refresh'
   await page.keyboard.press('Enter');
   await expect(spoiler).toHaveClass(/revealed/);
 });
+
+test('code tools stay visible offline, announce clipboard failures and copy the original source', async ({ page }) => {
+  const icons: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname.includes('iconify')) icons.push(request.url());
+  });
+  await page.addInitScript(() => {
+    let denied = true;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text: string) {
+          if (denied) {
+            denied = false;
+            throw new DOMException('Denied', 'NotAllowedError');
+          }
+          Reflect.set(window, 'copiedText', text);
+        },
+      },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/en/post/getting-started');
+  const block = page.locator('.code-block-wrapper').first();
+  const full = block.getByRole('button', { name: 'Full screen' });
+  const copy = block.getByRole('button', { name: 'Copy' });
+  await expect(full).toHaveCount(2);
+  await expect(full.first().locator('svg')).toBeAttached();
+  await expect(full.last().locator('svg')).toBeVisible();
+  await expect(copy.locator('svg')).toBeVisible();
+  const source = await block.locator('pre code').textContent();
+  expect(source?.length).toBeGreaterThan(0);
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect(block.getByRole('status')).toContainText('Copy failed');
+  await expect(block.getByRole('status')).toBeInViewport();
+  await page.keyboard.press('Space');
+  await expect(block.getByRole('status')).toHaveText('Copied');
+  expect(await page.evaluate(() => Reflect.get(window, 'copiedText'))).toBe(source);
+  await full.first().focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Full screen' });
+  await expect(dialog.locator('pre code')).toHaveText(source ?? '');
+  const close = dialog.getByRole('button', { name: 'Close' });
+  await expect(close.locator('svg')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const target = await close.boundingBox();
+      return Math.min(target?.width ?? 0, target?.height ?? 0);
+    })
+    .toBeGreaterThanOrEqual(24);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(full.first()).toBeFocused();
+  expect(icons).toEqual([]);
+});

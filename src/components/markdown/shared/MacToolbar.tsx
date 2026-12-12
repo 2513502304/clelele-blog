@@ -28,11 +28,13 @@ export function MacToolbar({ language, title, url, linkText, className, children
       )}
     >
       <div className="flex flex-wrap items-center justify-between pr-2 pl-4">
-        <div className="flex items-center gap-3 py-2">
+        <div className="flex min-w-0 items-center gap-3 py-2">
           <TrafficLights onClose={onClose} onFullscreen={onFullscreen} />
-          <span className="font-medium font-mono text-muted-foreground text-xs uppercase tracking-wider">{language}</span>
+          <span className="min-w-0 font-medium font-mono text-muted-foreground text-xs uppercase tracking-wider [overflow-wrap:anywhere]">
+            {language}
+          </span>
         </div>
-        {children && <div className="ml-auto flex items-center py-1">{children}</div>}
+        {children && <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end py-1">{children}</div>}
       </div>
       {(title || url) && (
         <div className="code-block-title">

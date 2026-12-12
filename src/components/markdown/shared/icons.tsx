@@ -1,10 +1,4 @@
-/**
- * Shared SVG icons for markdown content toolbars.
- *
- * Most icons have been migrated to @iconify/react (ri:* prefix).
- * Only CheckIcon remains hand-written due to its SMIL stroke animation.
- */
-
+/** The animated copy confirmation uses an independent mask for each button. */
 import { useId } from 'react';
 
 interface IconProps {
@@ -14,8 +8,7 @@ interface IconProps {
 export function CheckIcon({ className }: IconProps) {
   const maskId = useId();
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" className={className}>
-      <title>Copied</title>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" className={className} aria-hidden="true">
       <mask id={maskId}>
         <g
           fill="none"
