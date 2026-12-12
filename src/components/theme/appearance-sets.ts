@@ -2,13 +2,13 @@ import type { Appearance } from './appearance';
 import type { ReadingPreferences } from './reading-preferences';
 import { READING_PRESETS, type ReadingLayout, readingLayout } from './reading-presets';
 
-type PageStyle = Pick<ReadingPreferences, 'cards' | 'texture' | 'density' | 'corners'>;
+type PageStyle = Pick<ReadingPreferences, 'cards' | 'texture' | 'density' | 'corners' | 'chapter'>;
 export type AppearanceSet = { palette: Appearance; reading: ReadingLayout & PageStyle };
 
 /** A set changes the printed page. Toolbar, motion, contrast and scenery stay independent. */
 export function captureSet(palette: Appearance, reading: ReadingPreferences): AppearanceSet {
-  const { cards, texture, density, corners } = reading;
-  return { palette, reading: { ...readingLayout(reading), cards, texture, density, corners } };
+  const { cards, texture, density, corners, chapter } = reading;
+  return { palette, reading: { ...readingLayout(reading), cards, texture, density, corners, chapter } };
 }
 
 /** Derive selection from the live controls, including manual edits and changes in another tab. */
@@ -19,10 +19,14 @@ export function matchesSet(a: AppearanceSet, b: AppearanceSet) {
   );
 }
 
-function compose(palette: Appearance, type: (typeof READING_PRESETS)[number]['id'], style: PageStyle): AppearanceSet {
+function compose(
+  palette: Appearance,
+  type: (typeof READING_PRESETS)[number]['id'],
+  style: Omit<PageStyle, 'chapter'> & { chapter?: PageStyle['chapter'] },
+): AppearanceSet {
   const preset = READING_PRESETS.find(({ id }) => type === id);
   if (!preset) throw new Error(`Unknown reading layout: ${type}`);
-  return { palette, reading: { ...preset.layout, ...style } };
+  return { palette, reading: { ...preset.layout, chapter: 'theme', ...style } };
 }
 
 export const APPEARANCE_SETS = [

@@ -79,6 +79,7 @@ test('undo restores a custom palette and layout without touching independent or 
         font: 'mono',
         fontSize: 117,
         measure: 'book',
+        chapter: 'press',
         texture: 'dots',
         cards: 'theme',
         corners: 'square',
@@ -110,6 +111,7 @@ test('undo restores a custom palette and layout without touching independent or 
     appearance: 'camellia',
     readingFont: 'serif',
     readingCards: 'album',
+    readingChapter: 'theme',
     readingMotion: 'reduced',
     readingTransparency: 'solid',
   });
@@ -191,6 +193,7 @@ test('a personal set survives reset and restores only the saved page choices', a
       JSON.stringify({
         scaleVersion: 2,
         fontSize: 123,
+        chapter: 'bookmark',
         cards: 'text',
         corners: 'soft',
         lineHeight: 2.1,
@@ -219,6 +222,8 @@ test('a personal set survives reset and restores only the saved page choices', a
   await expect(item).toHaveAttribute('aria-pressed', 'true');
   await expect(add).toBeDisabled();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('appearance-saved-sets') ?? '{}'));
+  expect(stored.version).toBe(2);
+  expect(stored.items[0].set.reading.chapter).toBe('bookmark');
   expect(stored.items).toHaveLength(1);
   expect(stored.items[0].set.reading).not.toHaveProperty('motion');
   expect(stored.items[0].set.reading).not.toHaveProperty('transparency');
@@ -231,6 +236,7 @@ test('a personal set survives reset and restores only the saved page choices', a
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-appearance', 'ocean');
   await expect(root).toHaveAttribute('data-reading-font-size', '123');
+  await expect(root).toHaveAttribute('data-reading-chapter', 'bookmark');
   await expect(root).toHaveAttribute('data-reading-cards', 'text');
   await expect(root).toHaveAttribute('data-reading-line-height', '2.1');
   await expect(root).toHaveAttribute('data-reading-texture', 'dots');
@@ -292,7 +298,7 @@ for (const failure of ['quota', 'unknown'] as const) {
   test(`personal sets keep existing data and stay honest about ${failure} storage`, async ({ page }) => {
     await page.addInitScript((mode) => {
       if (mode === 'unknown') {
-        localStorage.setItem('appearance-saved-sets', '{"version":2}');
+        localStorage.setItem('appearance-saved-sets', '{"version":3,"items":[]}');
         return;
       }
       const put = Storage.prototype.setItem;
@@ -317,7 +323,43 @@ for (const failure of ['quota', 'unknown'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-appearance', 'harbor');
     await expect(panel.locator('[data-saved-set]')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('appearance-saved-sets'))).toBe(
-      failure === 'quota' ? null : '{"version":2}',
+      failure === 'quota' ? null : '{"version":3,"items":[]}',
     );
   });
 }
+
+test('an old shelf is usable without writing a migration until the reader saves a different chapter style', async ({
+  page,
+}) => {
+  const { palette, reading } = APPEARANCE_SETS[0].set;
+  const legacy = { palette, reading: { ...reading, chapter: undefined } };
+  const raw = JSON.stringify({ version: 1, items: [{ name: 'Library', set: legacy }] });
+  await page.goto('/robots.txt');
+  await page.evaluate((data) => localStorage.setItem('appearance-saved-sets', data), raw);
+  await page.goto('/en/');
+  const panel = await openSets(page);
+  const current = panel.locator('[data-saved-set="Library"]');
+  const save = panel.locator('[data-save-set]');
+  await current.click();
+  await expect(save).toBeDisabled();
+  await expect(page.locator('html')).toHaveAttribute('data-reading-chapter', 'theme');
+  await panel.locator('.appearance-tabs button').nth(1).click();
+  await panel.locator('[data-chapter-style="folio"]').click();
+  await panel.locator('.appearance-tabs button').last().click();
+  await expect(current).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.locator('.appearance-undo')).toBeDisabled();
+  await save.click();
+  const shelf = () => page.evaluate(() => localStorage.getItem('appearance-saved-sets'));
+  expect(await shelf()).toBe(raw);
+  const input = panel.locator('.set-confirm input');
+  await input.fill('Folio');
+  await input.press('Enter');
+  await expect(panel.locator('[data-saved-set="Folio"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(JSON.parse((await shelf()) ?? 'null')).toEqual({
+    version: 2,
+    items: [
+      { name: 'Library', set: { palette, reading } },
+      { name: 'Folio', set: { palette, reading: { ...reading, chapter: 'folio' } } },
+    ],
+  });
+});
