@@ -204,6 +204,9 @@ function createScrollStore(options: UseScrollTriggerOptions = {}) {
   };
 }
 
+/** Header and floating controls share one throttled listener for the current page. */
+export const pageScroll = createScrollStore();
+
 export function useScrollTrigger(options: UseScrollTriggerOptions = {}): ScrollTriggerState {
   const { triggerDistance, isPixels, throttleMs, skipFirstScroll } = options;
 

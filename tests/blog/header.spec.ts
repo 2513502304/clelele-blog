@@ -18,8 +18,17 @@ for (const lang of ['/', '/en/', '/ja/']) {
 
     for (const size of [100, 130]) {
       await page.evaluate((scale) => document.documentElement.style.setProperty('--reading-size', `${scale}%`), size);
-      for (const width of [993, 1171, 1220, 1440]) {
+      for (const width of [993, 1024, 1171, 1220, 1440]) {
         await page.setViewportSize({ width, height: 900 });
+        // WebKit can subtract a scrollbar from the media-query viewport. Cover
+        // that mobile layout too, then retest the first actual desktop width.
+        if (width === 993 && (await page.evaluate(() => matchMedia('(max-width: 992px)').matches))) {
+          await expect(nav).toBeHidden();
+          await expect(page.locator('#mobile-menu-container button')).toBeVisible();
+          const scrollbar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth);
+          await page.setViewportSize({ width: width + scrollbar, height: 900 });
+        }
+        await expect(nav).toBeVisible();
         const fits = await nav.evaluate((el) => {
           const links = Array.from(el.querySelectorAll('a,button'));
           return (
