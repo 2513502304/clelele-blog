@@ -1,6 +1,6 @@
 /** Explanations describe the rendered result, including bounds and safeguards that override a control. */
 const zh = {
-  sets: '整套搭配会更换配色、阅读排版、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配。',
+  sets: '整套搭配会更换配色、阅读排版、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
   palette: '改变全站底色、卡片与强调色。图片保持原色；明暗模式仍由日月按钮控制，独立阅读设置不会被覆盖。',
   looks: '一次调整横幅的遮罩、色调与图片滤镜。取景、标题、环境光和页面特效保持当前设置；选中后仍可逐项微调。',
   ambientLooks: '同时调整环境光的强度、柔化、扩散、颜色和底衬。仅改变页面投影，不修改横幅图片或主题预设。',
@@ -69,7 +69,7 @@ const zh = {
 export type HelpKey = keyof typeof zh;
 export type HelpLanguage = 'zh' | 'en' | 'ja';
 const en: Record<HelpKey, string> = {
-  sets: 'A set changes the palette, typography, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set.',
+  sets: 'A set changes the palette, typography, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set. Save up to six personal sets in this browser.',
   palette:
     'Changes page, card and accent colors, keeping artwork intact. The sun/moon controls light and dark; independent reading choices remain unchanged.',
   looks:
@@ -165,7 +165,7 @@ const en: Record<HelpKey, string> = {
     'Particle visibility. Higher is stronger, lower subtler. Ambient light, banner and content images are unaffected.',
 };
 const ja: Record<HelpKey, string> = {
-  sets: '配色、文字組み、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。',
+  sets: '配色、文字組み、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。このブラウザーに六つまで保存できます。',
   palette: 'ページ・カード・アクセントの色を変更します。画像と個別の文字設定は維持され、明暗は日月ボタンで変更します。',
   looks:
     'バナーのマスク・色調・画像フィルターをまとめて変更します。構図・タイトル・環境光・粒子は維持され、後から微調整できます。',

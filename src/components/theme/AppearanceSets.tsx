@@ -2,10 +2,9 @@ import { RiCheckboxCircleFill } from 'react-icons/ri';
 import { APPEARANCE_SETS, type AppearanceSet, matchesSet } from './appearance-sets';
 import { CardLayoutSample } from './CardLayoutSample';
 import { PaletteIllustration } from './PaletteIllustration';
-import { PresetUndo } from './PresetUndo';
 import { cardLayoutLabel } from './ReadingControls';
 import { matchesLayout, READING_PRESETS } from './reading-presets';
-import { SettingHelp } from './SettingHelp';
+import { SavedSets } from './SavedSets';
 import type { HelpLanguage } from './setting-help-copy';
 import './appearance-sets.css';
 
@@ -27,13 +26,7 @@ export function AppearanceSets({ lang, current, onApply, onUndo }: Props) {
   const [title, hint] = captions[lang];
   return (
     <>
-      <div className="appearance-section-label set-header">
-        <span className="setting-label">
-          {title}
-          <SettingHelp label={title} setting="sets" lang={lang} />
-        </span>
-        <PresetUndo lang={lang} undo={onUndo} />
-      </div>
+      <SavedSets title={title} lang={lang} current={current} onApply={onApply} onUndo={onUndo} />
       <p className="set-hint">{hint}</p>
       <fieldset className="set-grid" aria-label={title}>
         {APPEARANCE_SETS.map(({ set, ...name }) => {

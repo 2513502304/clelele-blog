@@ -178,3 +178,144 @@ test('a late palette snapshot cannot replace a set applied by keyboard', async (
   await expect(root).toHaveAttribute('data-appearance', 'lavender');
   await expect(root).toHaveAttribute('data-reading-cards', 'theme');
 });
+
+test('a personal set survives reset and restores only the saved page choices', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/robots.txt');
+  await page.evaluate(() => {
+    localStorage.setItem('appearance', 'ocean');
+    localStorage.setItem(
+      'appearance-reading',
+      JSON.stringify({
+        scaleVersion: 2,
+        fontSize: 123,
+        cards: 'text',
+        corners: 'soft',
+        lineHeight: 2.1,
+        motion: 'reduced',
+        transparency: 'solid',
+        texture: 'dots',
+      }),
+    );
+  });
+  await page.goto('/');
+  const panel = await openSets(page);
+  const add = panel.locator('[data-save-set]');
+  const name = panel.getByRole('textbox', { name: '搭配名称' });
+  const item = panel.locator('[data-saved-set]');
+  await add.click();
+  await expect(name).toBeFocused();
+  await name.fill('小夜曲');
+  await name.press('Escape');
+  await expect(name).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await expect(item).toHaveCount(0);
+  await add.click();
+  await name.fill('  读完这一章  ');
+  await name.press('Enter');
+  await expect(item).toHaveAttribute('data-saved-set', '读完这一章');
+  await expect(item).toHaveAttribute('aria-pressed', 'true');
+  await expect(add).toBeDisabled();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('appearance-saved-sets') ?? '{}'));
+  expect(stored.items).toHaveLength(1);
+  expect(stored.items[0].set.reading).not.toHaveProperty('motion');
+  expect(stored.items[0].set.reading).not.toHaveProperty('transparency');
+  expect(stored.items[0].set.reading).not.toHaveProperty('toolbar');
+  await panel.locator('.appearance-footer button').click();
+  await expect(item).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await openSets(page);
+  await item.click();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-appearance', 'ocean');
+  await expect(root).toHaveAttribute('data-reading-font-size', '123');
+  await expect(root).toHaveAttribute('data-reading-cards', 'text');
+  await expect(root).toHaveAttribute('data-reading-line-height', '2.1');
+  await expect(root).toHaveAttribute('data-reading-texture', 'dots');
+  await expect(root).toHaveAttribute('data-reading-corners', 'soft');
+  await expect(root).toHaveAttribute('data-reading-motion', 'full');
+  await expect(root).toHaveAttribute('data-reading-transparency', 'glass');
+  await panel.locator('.appearance-undo').click();
+  await expect(root).toHaveAttribute('data-appearance', 'original');
+  await item.click();
+  const remove = panel.getByRole('button', { name: '移除 · 读完这一章' });
+  await remove.click();
+  await expect(panel.getByRole('button', { name: '取消' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+  await expect(item).toBeVisible();
+  await remove.click();
+  await panel.locator('.set-confirm [type=submit]').click();
+  await expect(item).toHaveCount(0);
+  await expect(root).toHaveAttribute('data-appearance', 'ocean');
+  await expect(add).toBeFocused();
+  await page.reload();
+  await openSets(page);
+  await expect(item).toHaveCount(0);
+});
+
+test('a full shelf and a concurrent removal keep other saved sets intact', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/robots.txt');
+  const shelf = { version: 1, items: APPEARANCE_SETS.map(({ set }, i) => ({ name: `PersonalSet${i}LongCaption`, set })) };
+  await page.evaluate((data) => localStorage.setItem('appearance-saved-sets', JSON.stringify(data)), shelf);
+  await page.goto('/en/');
+  const panel = await openSets(page);
+  const buttons = panel.locator('[data-saved-set]');
+  await expect(buttons).toHaveCount(6);
+  await expect(panel.locator('[data-save-set]')).toBeDisabled();
+  await expect(panel.locator('.saved-message')).toContainText('Remove a set');
+  expect(await panel.locator('.appearance-scroll').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await panel.getByRole('button', { name: 'Remove · PersonalSet5LongCaption' }).click();
+  const other = await context.newPage();
+  try {
+    await other.goto('/robots.txt');
+    await other.evaluate((data) => localStorage.setItem('appearance-saved-sets', JSON.stringify(data)), {
+      version: 1,
+      items: shelf.items.slice(1),
+    });
+    await expect(buttons).toHaveCount(5);
+    await expect(panel.locator('.set-confirm')).toHaveCount(0);
+    await expect(panel.locator('.saved-message')).toContainText('list changed');
+    await expect(buttons.last()).toHaveAttribute('data-saved-set', 'PersonalSet5LongCaption');
+    await expect(panel.locator('[data-save-set]')).toBeEnabled();
+    await other.evaluate(() => localStorage.removeItem('appearance-saved-sets'));
+    await expect(buttons).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
+
+for (const failure of ['quota', 'unknown'] as const) {
+  test(`personal sets keep existing data and stay honest about ${failure} storage`, async ({ page }) => {
+    await page.addInitScript((mode) => {
+      if (mode === 'unknown') {
+        localStorage.setItem('appearance-saved-sets', '{"version":2}');
+        return;
+      }
+      const put = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'appearance-saved-sets') throw new DOMException('Storage full', 'QuotaExceededError');
+        return put.call(this, key, value);
+      };
+    }, failure);
+    await page.goto('/ja/');
+    const panel = await openSets(page);
+    const add = panel.locator('[data-save-set]');
+    if (failure === 'quota') {
+      await add.click();
+      await panel.locator('.set-confirm [type=submit]').click();
+      await expect(panel.locator('.saved-message')).toContainText('保存できません');
+      await panel.getByRole('button', { name: 'キャンセル' }).click();
+    } else {
+      await expect(add).toBeDisabled();
+      await expect(panel.locator('.saved-message')).toContainText('データは保持');
+    }
+    await panel.locator('[data-appearance-set="harbor"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'harbor');
+    await expect(panel.locator('[data-saved-set]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('appearance-saved-sets'))).toBe(
+      failure === 'quota' ? null : '{"version":2}',
+    );
+  });
+}
