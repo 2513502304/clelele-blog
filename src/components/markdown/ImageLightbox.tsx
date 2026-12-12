@@ -508,9 +508,13 @@ export default function ImageLightbox() {
   }, []);
 
   useEffect(() => {
-    const stored = Number.parseFloat(localStorage.getItem(ZOOM_SENSITIVITY_STORAGE_KEY) ?? '');
-    if (Number.isFinite(stored)) {
-      setZoomSensitivity(Math.min(MAX_ZOOM_SENSITIVITY, Math.max(MIN_ZOOM_SENSITIVITY, stored)));
+    try {
+      const stored = Number.parseFloat(localStorage.getItem(ZOOM_SENSITIVITY_STORAGE_KEY) ?? '');
+      if (Number.isFinite(stored)) {
+        setZoomSensitivity(Math.min(MAX_ZOOM_SENSITIVITY, Math.max(MIN_ZOOM_SENSITIVITY, stored)));
+      }
+    } catch {
+      // Even reading localStorage can throw in a restricted browser. Keep the usable default.
     }
   }, []);
 
