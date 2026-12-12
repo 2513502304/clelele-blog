@@ -97,6 +97,7 @@ test('failed refresh retains a complete snapshot until a later successful crawl 
   await setup(page);
   await page.addInitScript(
     ({ meta, items, states }) => {
+      if (window !== window.top) return;
       if (!localStorage.getItem('hpoi-snapshots-v4'))
         localStorage.setItem(
           'hpoi-snapshots-v4',
@@ -160,6 +161,8 @@ test('owner invalidation rejects an older in-flight crawl before it can repopula
   await setup(page);
   await page.addInitScript(
     ({ meta, states }) => {
+      // A late child frame can otherwise recreate the fixture just after invalidation.
+      if (window !== window.top) return;
       localStorage.setItem(
         'hpoi-snapshots-v4',
         JSON.stringify(
@@ -265,6 +268,7 @@ test('old thumbnail snapshots cannot survive the original-image cache version up
   await setup(page);
   await page.addInitScript(
     ({ meta, item }) => {
+      if (window !== window.top) return;
       localStorage.setItem(
         'hpoi-snapshots-v3',
         JSON.stringify({

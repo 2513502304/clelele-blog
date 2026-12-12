@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { APPEARANCES } from '../../src/components/theme/appearance';
 
 const links = ['GitHub', 'Bilibili', 'YouTube', 'X', 'PixAI', 'Pixiv', 'LinkedIn', 'Email', 'RSS'];
@@ -149,11 +149,13 @@ test('sidebar collapse handles delayed copies and page navigation without rebind
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('rating batches settle independently and stop spinning for absent or failed scores', async ({ page }) => {
+async function stubFigures(page: Page, count = 25) {
+  await page.route('**/api/hpoi/manual', (route) => route.fulfill({ json: { items: [] } }));
   await page.route('**/api/hpoi?**', (route) =>
     route.fulfill({
+      headers: { 'x-hpoi-image-policy': 'original-v2' },
       json: {
-        items: Array.from({ length: 25 }, (_, i) => ({
+        items: Array.from({ length: count }, (_, i) => ({
           id: String(i + 1),
           title: `Figure ${i + 1}`,
           imageUrl: null,
@@ -169,16 +171,32 @@ test('rating batches settle independently and stop spinning for absent or failed
       },
     }),
   );
+}
+
+test('rating batches settle independently and stop spinning for absent or failed scores', async ({ page }) => {
+  await stubFigures(page);
+  // Six IDs per serialized batch, with the last card loaded by scrolling.
+  const batches: string[][] = [];
   const releases: (() => void)[] = [];
   await page.route('**/api/hpoi/ratings?**', async (route) => {
-    const first = !releases.length;
-    await new Promise<void>((resolve) => {
-      releases.push(resolve);
-    });
-    await route.fulfill(first ? { json: { '1': '4.77', '2': null } } : { status: 503, json: {} });
+    const url = new URL(route.request().url());
+    const ids = url.searchParams.get('ids')?.split(',') ?? [];
+    batches.push(ids);
+    const initial = batches.length === 1;
+    if (batches.length < 3 || ids.includes('25')) {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+    }
+    if (ids.length === 1 && ids[0] === '12') {
+      return route.fulfill({ json: { '12': { score: '4.22', specs: {} } } });
+    }
+    await route.fulfill(
+      initial ? { json: { '1': { score: '4.77', specs: {} }, '2': { score: null, specs: {} } } } : { status: 503, json: {} },
+    );
   });
   await page.goto('/hpoi', { waitUntil: 'domcontentloaded' });
-  const cards = page.locator('[data-gallery-layout] > a');
+  const cards = page.locator('[data-gallery-layout] [data-hpoi-category]');
   await expect(cards.first().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
   await expect.poll(() => releases.length).toBe(1);
   releases[0]();
@@ -186,12 +204,91 @@ test('rating batches settle independently and stop spinning for absent or failed
   await expect(cards.first()).toContainText('4.77');
   await expect(cards.nth(1).locator('[data-hpoi-rating]')).toHaveText('—');
   await expect(cards.nth(2).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
+  await expect(cards.nth(6).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
+  releases[1]();
+  await expect(cards.nth(23).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
+  expect(batches.map((ids) => ids.length)).toEqual([6, 6, 6, 6]);
+  // Observe the original cards before the first render of the next batch.
+  const observe = await page.evaluateHandle(() => {
+    let restarted = false;
+    const observer = new MutationObserver((changes) => {
+      if (changes.some((change) => change.oldValue === 'false')) restarted = true;
+    });
+    for (const node of document.querySelectorAll('[data-hpoi-rating]')) {
+      observer.observe(node, { attributeOldValue: true, attributeFilter: ['aria-busy'] });
+    }
+    return () => {
+      observer.disconnect();
+      return restarted;
+    };
+  });
   await cards.nth(23).scrollIntoViewIfNeeded();
   await expect(cards).toHaveCount(25);
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
-  releases[1]();
+  await expect.poll(() => releases.length).toBe(3);
+  releases[2]();
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveText('—');
+  expect(batches.slice(4)).toEqual([['25']]);
+  expect(await observe.evaluate((stop) => stop())).toBe(false);
+  // An explicit search starts a different result set. Failed lookups can recover.
+  await page.locator('main input[type="search"]').fill('Figure 12');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('[data-hpoi-rating]')).toHaveText('4.22');
+});
+
+test('a scroll shares a partial rating batch even when the session cache cannot be written', async ({ page }) => {
+  await stubFigures(page, 49);
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    for (let id = 1; id <= 4; id++) {
+      sessionStorage.setItem(
+        `hpoi-detail-v4:${id}`,
+        JSON.stringify({ detail: { score: '4.11', specs: {} }, expires: Date.now() + 60000 }),
+      );
+    }
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('hpoi-detail-v4:')) throw new DOMException('Quota', 'QuotaExceededError');
+      return set.call(this, key, value);
+    };
+  });
+  let release = () => {};
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const batches: string[][] = [];
+  await page.route('**/api/hpoi/ratings?**', async (route) => {
+    const ids = new URL(route.request().url()).searchParams.get('ids')?.split(',') ?? [];
+    batches.push(ids);
+    if (ids.includes('24')) await hold;
+    await route.fulfill({ json: Object.fromEntries(ids.map((id) => [id, { score: '4.58', specs: {} }])) });
+  });
+  await page.goto('/hpoi/', { waitUntil: 'domcontentloaded' });
+  const cards = page.locator('[data-gallery-layout] [data-hpoi-category]');
+  const score = (index: number) => cards.nth(index).locator('[data-hpoi-rating]');
+  try {
+    await expect.poll(() => batches.at(-1)).toEqual(['23', '24']);
+    await expect(score(0)).toHaveText('4.11');
+    await expect(score(21)).toHaveText('4.58');
+    // The search leaves the same 24 visible IDs. It must not reschedule them.
+    await page.locator('main input[type="search"]').fill('Figure');
+    await cards.nth(23).scrollIntoViewIfNeeded();
+    await expect(cards).toHaveCount(48);
+    // Extend the queue again while the two-card request is still running.
+    await cards.nth(47).scrollIntoViewIfNeeded();
+    await expect(cards).toHaveCount(49);
+    await expect(score(48)).toHaveAttribute('aria-busy', 'true');
+    await expect(score(24)).toHaveAttribute('aria-busy', 'true');
+    await expect(score(21)).toHaveText('4.58');
+  } finally {
+    release();
+  }
+  await expect(score(23)).toHaveText('4.58');
+  await expect(score(24)).toHaveText('4.58');
+  await expect(score(48)).toHaveText('4.58');
+  expect(batches.map((ids) => ids.length)).toEqual([6, 6, 6, 2, 6, 6, 6, 6, 1]);
+  expect(batches.at(-1)).toEqual(['49']);
 });
 
 test('on-demand prompt search shows pending state until success or failure', async ({ page }) => {
