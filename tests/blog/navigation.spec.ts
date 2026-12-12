@@ -37,7 +37,7 @@ test('the initial language survives hydration and an in-page language change', a
   await expect(logo).toHaveAttribute('href', '/ja/');
   await expect(summary).toContainText('概要');
   await summary.click();
-  await expect(summary).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('details[open] > #summary-panel-content')).toBeVisible();
   await logo.click();
   await expect(page).toHaveURL(/\/ja\/?$/);
   await expect(header.getByRole('button', { name: /日本語/ })).toBeVisible();
