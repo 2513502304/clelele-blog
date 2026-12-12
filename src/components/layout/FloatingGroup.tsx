@@ -17,7 +17,7 @@ import { $bgmPanelOpen, toggleBgmPanel } from '@store/bgm';
 import { christmasEnabled, disableChristmasCompletely, enableChristmas, initChristmasState } from '@store/christmas';
 import { $isDrawerOpen } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import {
   RiArrowDownSLine,
   RiArrowUpSLine,
@@ -80,8 +80,18 @@ export default function FloatingGroup() {
   const [editing, setEditing] = useState(false);
   // The panel must stay usable when the reader selects a folded toolbar.
   const isExpanded = expanded || editing;
+  // A resize or a preference in another tab can fold the group without a
+  // click. Move focus before the tools become inert, leaving the page and
+  // the open settings portal alone. Editing itself must not reset manual toggles.
+  const beforeFold = useEffectEvent(() => {
+    if (!editing && document.getElementById('floating-tools')?.contains(document.activeElement)) {
+      document.querySelector<HTMLButtonElement>('[data-toolbar-toggle]')?.focus({ preventScroll: true });
+    }
+  });
   useEffect(() => {
-    setExpanded(toolbar !== 'compact' && !foldOnPhone);
+    const expand = toolbar !== 'compact' && !foldOnPhone;
+    if (!expand) beforeFold();
+    setExpanded(expand);
   }, [toolbar, foldOnPhone]);
   const isDrawerOpen = useStore($isDrawerOpen);
   const isChristmasEnabled = useStore(christmasEnabled);

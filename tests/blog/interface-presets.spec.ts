@@ -241,3 +241,39 @@ test('a second tab can fold the toolbar and update a layout without stranding an
     await other.close();
   }
 });
+
+test('automatic folds move focus only when a focused tool would disappear', async ({ page, context }) => {
+  await page.goto('/en/');
+  const trigger = page.locator('[data-appearance-toggle]');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  const elsewhere = page.locator('#site-header [data-search-trigger]');
+  const other = await context.newPage();
+  try {
+    await other.goto('/robots.txt');
+    const change = (toolbar: string) =>
+      other.evaluate(
+        (toolbar) => localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, toolbar })),
+        toolbar,
+      );
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await change('compact');
+    await expect(trigger).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await change('expanded');
+    await expect(trigger).toBeVisible();
+    await elsewhere.focus();
+    await change('compact');
+    await expect(trigger).toBeHidden();
+    await expect(elsewhere).toBeFocused();
+
+    await change('mobile');
+    await expect(trigger).toBeVisible();
+    await trigger.focus();
+    await page.setViewportSize({ width: 390, height: 720 });
+    await expect(trigger).toBeHidden();
+    await expect(toggle).toBeFocused();
+  } finally {
+    await other.close();
+  }
+});
