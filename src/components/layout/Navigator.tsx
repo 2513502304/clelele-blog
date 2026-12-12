@@ -142,7 +142,7 @@ const Navigator = memo(function Navigator({ currentPath, locale = defaultLocale 
         <div className="tablet:hidden flex-center">
           <LanguageSwitcher initialPath={currentPath} />
         </div>
-        <ThemeToggle />
+        <ThemeToggle locale={locale} />
       </div>
     </div>
   );
