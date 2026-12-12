@@ -1,6 +1,7 @@
 import type { Appearance } from './appearance';
+import { PaletteMark } from './PaletteMark';
 
-/** Miniature two-ink prints use the same accent colors as the selected page. */
+/** Use the palette's own ink and reserve full-bleed prints for the two-color themes. */
 export function PaletteIllustration({ id }: { id: Appearance }) {
   const accent = 'hsl(var(--print-accent))';
   const art = (() => {
@@ -111,5 +112,7 @@ export function PaletteIllustration({ id }: { id: Appearance }) {
     >
       {art}
     </svg>
-  ) : null;
+  ) : (
+    <PaletteMark id={id} />
+  );
 }

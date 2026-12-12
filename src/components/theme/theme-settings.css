@@ -175,13 +175,21 @@ html.dark .appearance-swatch[data-appearance="original"] {
 .appearance-swatch i {
   display: block;
   height: 2px;
-  width: 68%;
+  width: 36%;
   background: currentColor;
   opacity: 0.3;
   border-radius: 2px;
 }
 .appearance-swatch i + i {
-  width: 42%;
+  width: 22%;
+}
+.palette-mark {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  width: 54%;
+  height: 63%;
+  opacity: 0.88;
 }
 .palette-check {
   position: absolute;
