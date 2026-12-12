@@ -36,6 +36,8 @@ export const uiStrings: UIStrings = {
   'common.toc': '目次',
   'common.expand': '展開する',
   'common.collapse': '折りたたむ',
+  'common.scrollLeft': '左へスクロール',
+  'common.scrollRight': '右へスクロール',
   'common.menuLabel': '{name}メニュー',
 
   // ── 投稿 ────────────────────────────────────────────────────
@@ -62,6 +64,7 @@ export const uiStrings: UIStrings = {
 
   // ── カテゴリーとタグ ───────────────────────────────────────
   'category.allCategories': 'すべてのカテゴリー',
+  'category.viewAll': 'すべて表示',
   'category.postsInCategory': '{name}の投稿',
   'category.totalCategories': '{count}件のカテゴリー',
   'category.categoryLabel': 'カテゴリー',
@@ -501,6 +504,8 @@ export const uiStrings: UIStrings = {
   'notFound.message': 'んにゃー? ページは食べられちゃったよ〜',
 
   // ── カテゴリーの統計 ────────────────────────────────────────
+  'category.onePost': '{count}件の投稿',
+  'category.oneSubCategory': '{count}件のサブカテゴリー',
   'category.subCategoryCount': '{count}件のサブカテゴリー',
   'category.postCount': '{count}件の投稿',
 

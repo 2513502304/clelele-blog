@@ -1,0 +1,70 @@
+---
+import { buttonVariants } from '@components/ui/button';
+import { cn } from '@lib/utils';
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  href: string;
+  label: string;
+  title: string;
+}
+
+const { href, label, title } = Astro.props;
+---
+
+<a
+  href={href}
+  class={cn(buttonVariants({ variant: 'gradient-shoka', size: 'sm' }), 'post-more gap-1.5 rounded-none font-semibold')}
+  aria-label={`${label} · ${title}`}
+>
+  <span>{label}</span>
+  <Icon name="ri:arrow-right-line" class="size-4" aria-hidden="true" />
+</a>
+
+<style>
+  .post-more {
+    --corner: max(0.875rem, var(--reading-radius));
+    border-radius: var(--corner) 0;
+    min-width: 42px;
+    min-height: 34px;
+    letter-spacing: normal;
+    background-color: hsl(var(--primary));
+  }
+  /* Retain the original coral ribbon, deepened for small white labels. */
+  :global(html[data-appearance="original"]:not(.christmas)) .post-more {
+    background-image: linear-gradient(110deg, #b72d63, #ba4538);
+    color: white;
+  }
+  :global(html.dark[data-appearance="original"]:not(.christmas)) .post-more {
+    background-image: linear-gradient(110deg, #f28ead, #f7ad87);
+    color: #381421;
+  }
+  @media (width > 768px) {
+    :global(.post-card-body[data-action-start="true"]) .post-more {
+      border-radius: 0 var(--corner);
+    }
+  }
+  @media (width <= 768px) {
+    .post-more {
+      padding-inline: 0.625rem;
+      font-size: 0.8125rem;
+    }
+  }
+  @container card-copy (width < 15rem) {
+    .post-more span {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reading-motion="reduced"])) .post-more :global(svg) {
+      transition: transform 180ms ease;
+    }
+    :global(html:not([data-reading-motion="reduced"])) .post-more:is(:hover, :focus-visible) :global(svg) {
+      transform: translateX(3px);
+    }
+  }
+</style>

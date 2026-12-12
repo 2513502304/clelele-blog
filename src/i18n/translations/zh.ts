@@ -35,6 +35,8 @@ export const uiStrings = {
   'common.toc': '目录',
   'common.expand': '展开',
   'common.collapse': '收起',
+  'common.scrollLeft': '向左滚动',
+  'common.scrollRight': '向右滚动',
   'common.menuLabel': '{name}菜单',
 
   // ── Post ────────────────────────────────────────────────────
@@ -61,6 +63,7 @@ export const uiStrings = {
 
   // ── Categories & Tags ───────────────────────────────────────
   'category.allCategories': '所有分类',
+  'category.viewAll': '查看全部',
   'category.postsInCategory': '{name} 分类下的文章',
   'category.totalCategories': '共 {count} 个分类',
   'category.categoryLabel': '分类',
@@ -496,6 +499,8 @@ export const uiStrings = {
   'notFound.message': '喵？页面被吃掉了~',
 
   // ── Category Stats ────────────────────────────────────────
+  'category.onePost': '{count} 篇文章',
+  'category.oneSubCategory': '{count} 个子分类',
   'category.subCategoryCount': '{count} 个子分类',
   'category.postCount': '{count} 篇文章',
 

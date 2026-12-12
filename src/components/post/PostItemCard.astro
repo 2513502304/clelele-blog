@@ -1,8 +1,7 @@
 ---
 // 导入所需的库和类型
 import { Badge } from '@components/ui/badge';
-import { Button } from '@components/ui/button';
-import { ScrollableRow } from '@components/ui/ScrollableRow';
+import ScrollableRow from '@components/ui/ScrollableRow.astro';
 import { Routes } from '@constants/router';
 import { createArticleStatsConfig, defaultCoverList } from '@constants/site-config';
 import { buildCategoryPath, buildTagPath, getCategoryArr, translateCategoryName } from '@lib/content';
@@ -14,6 +13,7 @@ import { Icon } from 'astro-icon/components';
 import UmamiPVSpan from '@/components/umami/UmamiPVSpan';
 import { defaultLocale, getLocaleFromUrl, getLocaleLabel, localizedPath, t } from '@/i18n';
 import type { PostCardData } from '@/types/blog';
+import CardLink from './CardLink.astro';
 
 export interface PostItemCardProps {
   data: PostCardData;
@@ -83,41 +83,40 @@ const pageStatsConfig = createArticleStatsConfig(href);
   {
     !hideCover && (
       <a
-        aria-label="post-link"
         href={href}
         style={lqipProps.style}
         class={cn(
-          'md:clip-path-none relative h-46.5 max-h-46.5 w-[calc(50%-2rem)] overflow-hidden md:w-auto',
+          'post-cover relative min-h-46.5 w-[calc(50%-2rem)] overflow-hidden md:w-auto',
           leftClip ? 'rounded-s-lg clip-path-post-img-left order-1' : 'rounded-e-lg clip-path-post-img-right order-2',
-          'md:clip-path-none md:order-0',
+          'md:clip-path-none md:order-0 md:rounded-t-lg md:rounded-b-none',
           lqipProps.class,
         )}
       >
         <img
           src={finalCover}
           loading="lazy"
-          alt="post cover"
-          class="h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-110 group-hover:rotate-3"
+          alt={title}
+          decoding="async"
+          class="absolute inset-0 h-full w-full cursor-pointer object-cover transition duration-500 group-hover:scale-110 group-hover:rotate-3"
         />
       </a>
     )
   }
   <div
     class={cn(
-      'flex flex-col gap-2 pb-2 md:pb-4 pt-4 md:pt-1',
-      'px-4 md:px-4',
+      'post-card-body min-w-0 px-4 pt-4 md:pt-3',
       // Reduce margin on the side adjacent to image diagonal when uniform left position
-      isUniformPosition && !hideCover && leftClip && '-ml-3',
+      isUniformPosition && !hideCover && leftClip && '-ml-3 md:ml-0',
       hideCover ? 'w-full' : 'w-[calc(50%+2rem)] md:w-full',
       !hideCover && (leftClip ? 'order-2' : 'order-1'),
       'md:order-0',
     )}
+    data-action-start={!hideCover && !leftClip}
+    data-simple={isSimple}
   >
     <ScrollableRow
-      client:visible
-      className={cn('w-full', { 'order-2 pb-3 md:pb-0': isSimple }, getStaggerPadding(0), 'md:pl-0 md:pr-0')}
-      innerClassName="items-center justify-between gap-4 w-full"
-      fadeWidth={20}
+      className={cn('post-meta', !isSimple && 'col-span-full', getStaggerPadding(0), 'md:pl-0 md:pr-0')}
+      innerClassName="items-center justify-between gap-4"
     >
       {
         categoryStr && (
@@ -140,14 +139,14 @@ const pageStatsConfig = createArticleStatsConfig(href);
           <Icon name="fa6-solid:pen-nib" />
           {t(locale, 'post.wordCount', { count: wordCount })}
         </p>
-        <button
+        <span
           class="flex-center gap-1 whitespace-nowrap md:hidden"
           title={t(locale, 'post.readingTimeTooltip', { time: readingTime })}
           data-tooltip-placement="top"
         >
           <Icon name="fa6-solid:clock" />
           {readingTime}
-        </button>
+        </span>
 
         {pageStatsConfig && (
           <span class="flex-center gap-1 whitespace-nowrap">
@@ -159,35 +158,33 @@ const pageStatsConfig = createArticleStatsConfig(href);
 
       </div>
     </ScrollableRow>
-    <div class={cn('mt-1 flex flex-col space-y-1.5 p-0', getStaggerPadding(1), 'md:pl-0 md:pr-0')}>
-      <div class="flex items-center gap-2">
-        <a href={href} aria-label="post-link" class="min-w-0 flex-1"
-          ><h2 class="text-primary hover:text-blue line-clamp-1 truncate text-xl font-bold transition-colors duration-300">
-            {title}
-          </h2>
-        </a>
-        {
-          isDraft && (
-            <Badge className="bg-yellow-700 border border-yellow-600/20 gap-1 text-white shrink-0 hover:bg-yellow-500 whitespace-nowrap transition-colors duration-300 ">
-              <Icon name="fa6-solid:file-pen" class="h-3 w-3" />
-              {t(locale, 'post.draft')}
-            </Badge>
-          )
-        }
-        {
-          isFallback && (
-            <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 gap-1 shrink-0 whitespace-nowrap transition-colors duration-300">
-              <Icon name="ri:translate-2" class="h-3 w-3" />
-              {getLocaleLabel(postLocale ?? defaultLocale)}
-            </Badge>
-          )
-        }
-      </div>
+    <div class={cn('post-title col-span-full flex min-w-0 items-center gap-2', getStaggerPadding(1), 'md:pl-0 md:pr-0')}>
+      <a href={href} class="min-w-0 flex-1">
+        <h2 class="text-primary hover:text-blue line-clamp-2 text-xl font-bold transition-colors duration-300">
+          {title}
+        </h2>
+      </a>
+      {
+        isDraft && (
+          <Badge className="bg-yellow-700 border border-yellow-600/20 gap-1 text-white shrink-0 hover:bg-yellow-500 whitespace-nowrap transition-colors duration-300 ">
+            <Icon name="fa6-solid:file-pen" class="h-3 w-3" />
+            {t(locale, 'post.draft')}
+          </Badge>
+        )
+      }
+      {
+        isFallback && (
+          <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 gap-1 shrink-0 whitespace-nowrap transition-colors duration-300">
+            <Icon name="ri:translate-2" class="h-3 w-3" />
+            {getLocaleLabel(postLocale ?? defaultLocale)}
+          </Badge>
+        )
+      }
     </div>
     <p
       class={cn(
-        'text-muted-foreground line-clamp-3 h-15 text-sm md:h-auto md:max-h-15',
-        { 'line-clamp-2 h-10 md:max-h-10': isSimple },
+        'post-description col-span-full self-start text-muted-foreground text-sm',
+        isSimple ? 'line-clamp-2' : 'line-clamp-3',
         getStaggerPadding(2),
         'md:pl-0 md:pr-0',
       )}
@@ -195,18 +192,14 @@ const pageStatsConfig = createArticleStatsConfig(href);
       {postDescription}
     </p>
     {
-      showTags && tags?.length && (
+      showTags && !!tags?.length && (
         <ScrollableRow
-          client:visible
           className={cn(
-            'pt-1 pb-1',
-            leftClip ? 'mr-18' : 'ml-18',
-            'md:mx-0',
+            'post-tags self-center py-1',
             getStaggerPadding(3),
             'md:pl-0 md:pr-0',
           )}
           innerClassName="gap-2"
-          fadeWidth={16}
         >
           {tags.map((tag: string) => (
             <a href={localizedPath(buildTagPath(tag), locale)}>
@@ -221,29 +214,53 @@ const pageStatsConfig = createArticleStatsConfig(href);
         </ScrollableRow>
       )
     }
-    <a
-      href={href}
-      aria-label="more info"
-      class={cn('absolute -bottom-1', hideCover ? '-right-1' : leftClip ? '-right-1' : '-left-1', 'md:left-auto md:-right-1')}
-    >
-      <Button
-        className={cn(
-          'bg-gradient-shoka-button rounded-2xl transition-all hover:translate-y-1 hover:scale-105 md:h-7 md:px-2 md:py-1 md:text-xs',
-          hideCover
-            ? 'rounded-se-none rounded-es-none hover:translate-x-1'
-            : leftClip
-              ? 'rounded-se-none rounded-es-none hover:translate-x-1'
-              : 'rounded-ss-none rounded-ee-none hover:-translate-x-1',
-          'md:rounded-ss-2xl md:rounded-se-none md:rounded-ee-2xl md:rounded-es-none md:hover:translate-x-1',
-        )}
-      >
-        more...
-      </Button>
-    </a>
+    <CardLink href={href} label={t(locale, 'post.readMore')} title={title} />
   </div>
 </div>
 
 <style>
+  .post-card-body {
+    display: grid;
+    container: card-copy / inline-size;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr auto;
+    gap: calc(0.5rem * var(--reading-density)) 0.625rem;
+  }
+  .post-card-body[data-simple="true"] {
+    grid-template-rows: auto 1fr auto;
+  }
+  .post-title h2,
+  .post-description {
+    overflow-wrap: anywhere;
+  }
+  /* The action owns a column. Long labels and independent text scaling can
+     no longer overlap links at either end of the tag strip. */
+  .post-card-body :global(.post-tags),
+  .post-card-body[data-simple="true"] :global(.post-meta) {
+    grid-column: 1;
+    grid-row: -2;
+    align-self: center;
+  }
+  .post-card-body :global(.post-more) {
+    grid-column: 2;
+    grid-row: -2;
+    align-self: end;
+    margin-inline-end: -1.25rem;
+    margin-block-end: -0.25rem;
+  }
+  @media (width > 768px) {
+    .post-card-body[data-action-start="true"] {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .post-card-body[data-action-start="true"] :global(.post-tags) {
+      grid-column: 2;
+    }
+    .post-card-body[data-action-start="true"] :global(.post-more) {
+      grid-column: 1;
+      margin-inline: -1.25rem 0;
+    }
+  }
+
   /* 圣诞特效开启时的卡片样式 */
   :global(html.christmas) .post-item-card {
     position: relative;

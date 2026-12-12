@@ -32,6 +32,11 @@ export function getPostReadingTime(post: CollectionEntry<'blog'>): { words: numb
   return cached;
 }
 
+/** Localize at render time so a fallback article follows the current page's language. */
+export function formatReadingTime(post: CollectionEntry<'blog'>, locale: string): string {
+  return t(locale, 'post.readingTime', { time: Math.ceil(getPostReadingTime(post).minutes) });
+}
+
 /** AI 摘要数据类型 */
 type SummariesData = Record<string, { title: string; summary: string }>;
 

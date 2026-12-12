@@ -8,7 +8,7 @@
 import { defaultLocale } from '@/i18n/config';
 import type { BlogPost } from '@/types/blog';
 import { getPostLocale, getPostSlug } from './locale';
-import { getPostDescriptionWithSummary, getPostLastCategory, getPostReadingTime } from './posts';
+import { formatReadingTime, getPostDescriptionWithSummary, getPostLastCategory, getPostReadingTime } from './posts';
 
 /**
  * BlogPost 可提取的字段映射
@@ -51,7 +51,7 @@ const fieldExtractors: { [K in keyof PostFieldMap]: (post: BlogPost, locale: str
   categoryName: (p) => getPostLastCategory(p).name || undefined,
   description: (p, locale) => getPostDescriptionWithSummary(p, locale),
   wordCount: (p) => getPostReadingTime(p).words,
-  readingTime: (p) => getPostReadingTime(p).text,
+  readingTime: (p, locale) => formatReadingTime(p, locale),
   postLocale: (p) => getPostLocale(p),
 };
 
