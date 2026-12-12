@@ -1,0 +1,106 @@
+/* Keep author markup, IDs and the outline intact. Nested headings inside tabs,
+   callouts or examples have their own typography. */
+html[data-reading-chapter]:where(:not([data-reading-chapter="theme"])) article.prose > .custom-content {
+  > :is(h2, h3) {
+    line-height: 1.45;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    /* Hang the link in the reserved space. An absolutely positioned link can
+       jump below a balanced last line in narrow columns. */
+    padding-inline-end: 1.45em;
+    > a.anchor-link {
+      width: 1.45em;
+      height: 1.45em;
+      margin-inline-end: -1.45em;
+      vertical-align: top;
+      > span::before {
+        margin-inline-start: 0.35em;
+      }
+    }
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+  > h2 {
+    font-size: 1.55em;
+    margin-block: 1.65em 0.72em;
+  }
+  > h3 {
+    font-size: 1.22em;
+    margin-block: 1.5em 0.55em;
+  }
+  > :is(h2, h3):first-child {
+    margin-block-start: 0;
+  }
+  > h2 + h3 {
+    margin-block-start: 0.9em;
+  }
+}
+
+/* The picker renders the same decorations at text scale, including the
+   current palette's ink in both color modes. */
+html[data-reading-chapter="bookmark"] article.prose > .custom-content > h2,
+.chapter-sample[data-style="bookmark"] {
+  padding-inline-start: 0.94em;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0.18em auto auto 0;
+    width: 0.58em;
+    height: 1.1em;
+    font-size: inherit;
+    border-radius: 0.08em 0.08em 0 0;
+    background: radial-gradient(circle at 50% 26%, hsl(var(--card)) 0.085em, transparent 0.1em) hsl(var(--primary));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    opacity: 1;
+  }
+}
+html[data-reading-chapter="bookmark"] article.prose > .custom-content > h3 {
+  padding-inline-start: 0.58em;
+  border-inline-start: 0.16em solid hsl(var(--primary) / 65%);
+}
+
+/* Native decoration follows wrapped lines without adding a span to every post. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-reading-chapter="marker"] article.prose > .custom-content > :is(h2, h3),
+  .chapter-sample[data-style="marker"] {
+    text-decoration: underline 0.38em hsl(var(--primary) / 25%);
+    text-decoration-skip-ink: none;
+    text-underline-offset: -0.24em;
+  }
+  html[data-reading-chapter="marker"] article.prose > .custom-content > h3 {
+    text-decoration-thickness: 0.16em;
+    text-underline-offset: 0.04em;
+  }
+}
+
+html[data-reading-chapter="folio"] article.prose > .custom-content > h2 {
+  padding-inline-start: 1.45em;
+  padding-block-end: 0.65em;
+  text-align: center;
+  letter-spacing: 0.065em;
+}
+html[data-reading-chapter="folio"] article.prose > .custom-content > h2,
+.chapter-sample[data-style="folio"] {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto auto var(--ornament-offset, 0) 50%;
+    transform: translateX(-50%);
+    width: 4em;
+    height: 0.5em;
+    font-size: inherit;
+    opacity: 1;
+    background: hsl(var(--primary));
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 12'%3E%3Cpath d='M0 6l35-1v2zm96 0L61 5v2zM48 0Q49 5 54 6Q49 7 48 12Q47 7 42 6Q47 5 48 0'/%3E%3Ccircle cx='39' cy='6' r='1.5'/%3E%3Ccircle cx='57' cy='6' r='1.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+}
+html[data-reading-chapter="press"] article.prose > .custom-content > h2,
+.chapter-sample[data-style="press"] {
+  border-block-start: 0.16em solid currentColor;
+  border-block-end: 1px solid currentColor;
+  padding-block: 0.14em;
+}

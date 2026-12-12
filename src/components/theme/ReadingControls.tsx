@@ -11,6 +11,8 @@ const readingLabels = {
   zh: {
     presets: '阅读排版',
     interface: '界面',
+    chapter: ['章节标题', '跟随主题', '素排', '书签', '荧光笔', '扉页', '报刊'],
+    title: '春日',
     cards: ['文章列表', '交错', '画册', '小图', '纯文'],
     fontSize: '字号',
     lineHeight: '正文行距',
@@ -32,6 +34,8 @@ const readingLabels = {
   en: {
     presets: 'Reading layouts',
     interface: 'Interface',
+    chapter: ['Section headings', 'Theme', 'Plain', 'Ribbon', 'Marker', 'Folio', 'Press'],
+    title: 'Notes',
     cards: ['Post layout', 'Classic', 'Album', 'List', 'Text'],
     fontSize: 'Text size',
     lineHeight: 'Reading line height',
@@ -53,6 +57,8 @@ const readingLabels = {
   ja: {
     presets: '組み方',
     interface: '表示設定',
+    chapter: ['見出し', 'テーマ', 'シンプル', 'しおり', 'マーカー', '中扉', '新聞'],
+    title: '春風',
     cards: ['記事一覧', '標準', '写真帳', '小画像', '文字'],
     fontSize: '文字サイズ',
     lineHeight: '本文の行間',
@@ -187,6 +193,28 @@ export function ReadingControls({
       {choice('paragraphs')}
       {choice('sheet')}
       {choice('texture')}
+      <div className="appearance-section-label">
+        <span className="setting-label">
+          {copy.chapter[0]}
+          <SettingHelp setting="chapter" lang={lang} label={copy.chapter[0]} />
+        </span>
+      </div>
+      <fieldset className="chapter-presets" aria-label={copy.chapter[0]}>
+        {READING_RULES.chapter.values.map((chapter, index) => (
+          <button
+            type="button"
+            key={chapter}
+            data-chapter-style={chapter}
+            aria-pressed={chapter === value.chapter}
+            onClick={() => onChange('chapter', chapter)}
+          >
+            <span aria-hidden="true" className="chapter-sample" data-style={chapter}>
+              {copy.title}
+            </span>
+            {copy.chapter[index + 1]}
+          </button>
+        ))}
+      </fieldset>
       <h3>{copy.interface}</h3>
       <div className="appearance-section-label">
         <span className="setting-label">

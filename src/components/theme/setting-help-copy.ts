@@ -1,6 +1,6 @@
 /** Explanations describe the rendered result, including bounds and safeguards that override a control. */
 const zh = {
-  sets: '整套搭配会更换配色、阅读排版、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
+  sets: '整套搭配会更换配色、阅读排版、章节标题、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
   palette: '改变全站底色、卡片与强调色。图片保持原色；明暗模式仍由日月按钮控制，独立阅读设置不会被覆盖。',
   looks: '一次调整横幅的遮罩、色调与图片滤镜。取景、标题、环境光和页面特效保持当前设置；选中后仍可逐项微调。',
   ambientLooks: '同时调整环境光的强度、柔化、扩散、颜色和底衬。仅改变页面投影，不修改横幅图片或主题预设。',
@@ -13,6 +13,7 @@ const zh = {
   paragraphs: '调整文章正文的段间留白。行距决定同一段内的疏密。',
   sheet: '为文章加一张纸。半透纸面隐约透出环境光，实色纸面适合长时间阅读。其他页面保持原样。',
   texture: '为页面底色添加细纹，也可以选素面。主题预览卡始终展示原有纹理。高对比度模式下隐藏纹理。',
+  chapter: '装饰文章正文的二、三级标题。切换阅读排版时保留，保存搭配时一并收藏。选「跟随主题」可恢复原来的层级标记。',
   font: '选择全站文字风格。跟随主题使用预设字体；其他选项保留你的选择。实际字形取决于设备安装的字体。',
   cards:
     '交错沿用站点的图文布局。画册在空间足够时并排显示两篇，小图保留封面缩略图，纯文只显示文字与标签。周刊等简洁列表维持原样。',
@@ -69,7 +70,7 @@ const zh = {
 export type HelpKey = keyof typeof zh;
 export type HelpLanguage = 'zh' | 'en' | 'ja';
 const en: Record<HelpKey, string> = {
-  sets: 'A set changes the palette, typography, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set. Save up to six personal sets in this browser.',
+  sets: 'A set changes the palette, typography, headings, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set. Save up to six personal sets in this browser.',
   palette:
     'Changes page, card and accent colors, keeping artwork intact. The sun/moon controls light and dark; independent reading choices remain unchanged.',
   looks:
@@ -88,6 +89,8 @@ const en: Record<HelpKey, string> = {
     'Place a sheet behind article text. Translucent lets ambient light show through. Paper gives a solid background for long reads.',
   texture:
     'Add a subtle pattern or keep the page plain. Color swatches show the original texture. High contrast mode hides patterns.',
+  chapter:
+    'Style the main sections and subsections of a post. Reading layouts keep this choice. Saved sets include it. Theme restores the original heading labels.',
   font: 'Site typeface. Theme follows the palette; other choices remain independent. Exact glyphs depend on installed fonts.',
   cards:
     'Classic follows the site layout. Album puts two posts side by side when space allows. List uses thumbnails. Text hides covers. Simple lists such as weekly editions keep their own layout.',
@@ -165,7 +168,7 @@ const en: Record<HelpKey, string> = {
     'Particle visibility. Higher is stronger, lower subtler. Ambient light, banner and content images are unaffected.',
 };
 const ja: Record<HelpKey, string> = {
-  sets: '配色、文字組み、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。このブラウザーに六つまで保存できます。',
+  sets: '配色、文字組み、見出し、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。このブラウザーに六つまで保存できます。',
   palette: 'ページ・カード・アクセントの色を変更します。画像と個別の文字設定は維持され、明暗は日月ボタンで変更します。',
   looks:
     'バナーのマスク・色調・画像フィルターをまとめて変更します。構図・タイトル・環境光・粒子は維持され、後から微調整できます。',
@@ -181,6 +184,8 @@ const ja: Record<HelpKey, string> = {
   paragraphs: '記事本文の段落間の余白を調節します。段落内の行間は別に設定できます。',
   sheet: '本文の下に紙を敷きます。半透明なら環境光が透けて見え、不透明なら落ち着いて読めます。',
   texture: '背景に薄い模様をつけたり、無地にしたりできます。色見本は元の模様です。高コントラスト時には模様を隠します。',
+  chapter:
+    '記事本文の大見出しと小見出しを飾ります。組み方を変えても維持され、セットにも保存されます。「テーマ」で元の階層表示に戻せます。',
   font: '全体の字体です。テーマに従う以外の選択はテーマ変更後も維持します。実際の字形は端末のフォントによります。',
   cards:
     '標準はサイトの設定に従います。写真帳は幅に余裕があれば2列、小画像はサムネイル付き、文字は表紙なしです。週刊などの簡易一覧はそのままです。',
