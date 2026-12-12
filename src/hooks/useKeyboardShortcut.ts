@@ -70,9 +70,9 @@ export interface KeyboardShortcutOptions {
 /**
  * Check if the current platform is Mac
  */
-function isMac(): boolean {
+export function isMac(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.userAgent);
 }
 
 /**
