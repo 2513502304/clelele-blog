@@ -60,7 +60,7 @@ export function MultiChoiceQuiz({ quiz }: { quiz: ParsedQuiz }) {
           onClick={handleSubmit}
           disabled={selected.size === 0}
           className={cn(
-            'rounded-lg px-4 py-2 font-medium text-sm transition-all',
+            'rounded-lg px-4 py-2 font-medium text-sm transition',
             selected.size > 0
               ? 'bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98]'
               : 'cursor-not-allowed bg-muted text-muted-foreground',

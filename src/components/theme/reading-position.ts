@@ -1,0 +1,33 @@
+/**
+ * Text reflow can move a paragraph by several screens. Sample a block at the
+ * reading line, including content behind the open panel. This only runs during
+ * a user edit; it never scans all headings or listens to ordinary scrolling.
+ */
+export function rememberReadingPosition() {
+  if (window.scrollY < 1) return;
+  const content = document.querySelector('article.prose > .custom-content');
+  if (!content) return;
+  const rect = content.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const line = Math.min(128, window.innerHeight / 3);
+  if (rect.top > line || rect.bottom < line) return;
+
+  // Try a second point for gaps between blocks. Prefer a list item, row or
+  // highlighted code line over the top of a potentially very long container.
+  for (const y of [line, line + 48]) {
+    const block = document
+      .elementsFromPoint(x, y)
+      .find(
+        (el) => content.contains(el) && el.matches('p, li, tr, pre .line, pre, h1, h2, h3, h4, h5, h6, .custom-content > *'),
+      );
+    if (!block) continue;
+    const top = block.getBoundingClientRect().top;
+    return () => {
+      if (!block.isConnected) return;
+      // Measure the residual displacement after any native scroll anchoring.
+      // Some engines truncate fractional deltas, accumulating a drift across slider steps.
+      const delta = Math.round(block.getBoundingClientRect().top - top);
+      if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+    };
+  }
+}

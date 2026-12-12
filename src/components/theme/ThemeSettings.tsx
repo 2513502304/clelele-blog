@@ -1,12 +1,14 @@
-import { Icon } from '@iconify/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RiPaletteLine } from 'react-icons/ri';
+import { RiCheckboxCircleFill, RiCloseLine, RiDragMove2Line, RiPaletteLine } from 'react-icons/ri';
 import { useDraggablePanel } from '@/hooks/useDraggablePanel';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APPEARANCES, type Appearance, resetAppearance, setAppearance } from './appearance';
+import { PaletteIllustration } from './PaletteIllustration';
+import { PresetUndo } from './PresetUndo';
 import { ReadingControls } from './ReadingControls';
 import { DEFAULT_READING, getReadingPreferences, type ReadingPreferences, setReadingPreferences } from './reading-preferences';
+import { type ReadingLayout, readingLayout } from './reading-presets';
 import { SceneryControls } from './SceneryControls';
 import { SettingHelp } from './SettingHelp';
 
@@ -15,6 +17,9 @@ const labels = {
     title: '主题与阅读',
     subtitle: '换一种心情，继续阅读',
     palette: '外观预设',
+    reading: '阅读与界面',
+    banner: '横幅',
+    effects: '氛围',
     close: '关闭主题设置',
     fold: '折叠主题设置',
     unfold: '展开主题设置',
@@ -28,6 +33,9 @@ const labels = {
     title: 'Appearance',
     subtitle: 'A different mood, the same place',
     palette: 'Color palette',
+    reading: 'Reading & layout',
+    banner: 'Banner',
+    effects: 'Effects',
     close: 'Close appearance settings',
     fold: 'Collapse appearance settings',
     unfold: 'Expand appearance settings',
@@ -41,6 +49,9 @@ const labels = {
     title: 'テーマと文字',
     subtitle: '気分を変えて、読みつづける',
     palette: 'カラーテーマ',
+    reading: '文字と表示',
+    banner: 'バナー',
+    effects: '効果',
     close: 'テーマ設定を閉じる',
     fold: 'テーマ設定を折りたたむ',
     unfold: 'テーマ設定を開く',
@@ -59,19 +70,35 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
   const text = labels[lang];
   const [appearance, select] = useState<Appearance>('original');
   const [reading, updateReading] = useState(DEFAULT_READING);
+  const [previousColor, rememberColor] = useState<Appearance>();
+  const [previousLayout, rememberLayout] = useState<ReadingLayout>();
   const [temporary, setTemporary] = useState(false);
   const [tab, setTab] = useState<'palette' | 'reading' | 'banner' | 'effects'>('palette');
   const [expanded, expand] = useState(true);
   const heading = useRef<HTMLButtonElement>(null);
   const drag = useDraggablePanel();
-  function choose(next: Appearance) {
+  function choose(next: Appearance, undo = false) {
+    if (next === appearance) return;
+    rememberColor(undo ? undefined : appearance);
     select(next);
     setAppearance(next);
   }
   function configure<K extends keyof ReadingPreferences>(key: K, value: ReadingPreferences[K]) {
-    const next = { ...getReadingPreferences(), [key]: value };
-    updateReading(next);
-    setReadingPreferences(next);
+    const current = getReadingPreferences();
+    if (current[key] === value) return;
+    if (key in readingLayout(current)) rememberLayout(undefined);
+    setReadingPreferences({ ...current, [key]: value });
+  }
+  function applyLayout(layout: ReadingLayout, undo = false) {
+    // Read at click time so undo cannot overwrite a later change to an unrelated setting.
+    const current = getReadingPreferences();
+    rememberLayout(undo ? undefined : readingLayout(current));
+    setReadingPreferences({ ...current, ...layout });
+  }
+  function reset() {
+    rememberColor(undefined);
+    rememberLayout(undefined);
+    resetAppearance();
   }
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -85,11 +112,17 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
       select((root.dataset.appearance ?? 'original') as Appearance);
       syncReading();
     };
+    const invalidateUndo = ({ key }: StorageEvent) => {
+      if (key === null || key === 'appearance') rememberColor(undefined);
+      if (key === null || key === 'appearance-reading' || key === 'appearance-text-size') rememberLayout(undefined);
+    };
     sync();
+    window.addEventListener('storage', invalidateUndo);
     window.addEventListener('scenery-change', syncStatus);
     window.addEventListener('appearance-change', sync);
     window.addEventListener('reading-change', syncReading);
     return () => {
+      window.removeEventListener('storage', invalidateUndo);
       window.removeEventListener('scenery-change', syncStatus);
       window.removeEventListener('appearance-change', sync);
       window.removeEventListener('reading-change', syncReading);
@@ -126,70 +159,80 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
           <span>{text.subtitle}</span>
         </button>
         <button type="button" className="appearance-icon" onClick={onClose} aria-label={text.close}>
-          <Icon icon="ri:close-line" />
+          <RiCloseLine aria-hidden="true" />
         </button>
       </header>
       <div className="appearance-reveal" id="appearance-options" inert={!expanded} aria-hidden={!expanded}>
         <div className="appearance-content">
           <fieldset className="appearance-tabs" aria-label={text.title}>
-            <button type="button" aria-pressed={tab === 'palette'} onClick={() => setTab('palette')}>
-              {text.palette}
-            </button>
-            <button type="button" aria-pressed={tab === 'reading'} onClick={() => setTab('reading')}>
-              {lang === 'zh' ? '阅读与界面' : lang === 'ja' ? '文字と表示' : 'Reading & layout'}
-            </button>
-            <button type="button" aria-pressed={tab === 'banner'} onClick={() => setTab('banner')}>
-              {lang === 'zh' ? '横幅' : lang === 'ja' ? 'バナー' : 'Banner'}
-            </button>
-            <button type="button" aria-pressed={tab === 'effects'} onClick={() => setTab('effects')}>
-              {lang === 'zh' ? '氛围' : lang === 'ja' ? '効果' : 'Effects'}
-            </button>
+            {(['palette', 'reading', 'banner', 'effects'] as const).map((key) => (
+              <button key={key} type="button" aria-label={text[key]} aria-pressed={tab === key} onClick={() => setTab(key)}>
+                {lang === 'en' && key === 'palette' ? 'Color' : lang === 'en' && key === 'reading' ? 'Reading' : text[key]}
+              </button>
+            ))}
           </fieldset>
-          <section className="appearance-scroll" data-panel-scroll tabIndex={expanded ? 0 : -1} aria-label={text.palette}>
-            <div hidden={tab !== 'palette'}>
-              <p className="appearance-section-label">
-                <span className="setting-label">
-                  {text.palette}
-                  <SettingHelp label={text.palette} setting="palette" lang={lang} />
-                </span>
-                <span>01 — {APPEARANCES.length}</span>
-              </p>
-              <fieldset className="appearance-presets" aria-label={text.palette}>
-                {APPEARANCES.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className="appearance-preset"
-                    aria-pressed={appearance === preset.id}
-                    onClick={() => choose(preset.id)}
-                  >
-                    <span
-                      className="appearance-swatch"
-                      style={{ backgroundColor: preset.color, color: preset.ink }}
-                      aria-hidden
+          <section
+            key={tab}
+            className="appearance-scroll"
+            data-panel-scroll
+            tabIndex={expanded ? 0 : -1}
+            aria-label={text[tab]}
+          >
+            {tab === 'palette' && (
+              <>
+                <p className="appearance-section-label">
+                  <span className="setting-label">
+                    {text.palette}
+                    <SettingHelp label={text.palette} setting="palette" lang={lang} />
+                  </span>
+                  <span className="appearance-presets-info">
+                    01 — {APPEARANCES.length}
+                    <PresetUndo lang={lang} undo={previousColor ? () => choose(previousColor, true) : undefined} />
+                  </span>
+                </p>
+                <fieldset className="appearance-presets" aria-label={text.palette}>
+                  {APPEARANCES.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="appearance-preset"
+                      data-palette-id={preset.id}
+                      aria-pressed={appearance === preset.id}
+                      onClick={() => choose(preset.id)}
                     >
-                      <span className={['paper', 'graphite'].includes(preset.id) ? 'serif' : ''}>Aa</span>
-                      <i />
-                      <i />
-                      <Icon icon={appearance === preset.id ? 'ri:checkbox-circle-fill' : 'ri:circle-line'} />
-                    </span>
-                    <span>{preset[lang]}</span>
-                  </button>
-                ))}
-              </fieldset>
-            </div>
-            <div hidden={tab !== 'reading'}>
-              <ReadingControls value={reading} onChange={configure} lang={lang} />
-            </div>
+                      <span className="appearance-swatch" data-appearance={preset.id} aria-hidden>
+                        <span className={['paper', 'graphite', 'camellia', 'porcelain'].includes(preset.id) ? 'serif' : ''}>
+                          Aa
+                        </span>
+                        <i />
+                        <i />
+                        <PaletteIllustration id={preset.id} />
+                        {appearance === preset.id && <RiCheckboxCircleFill className="palette-check" aria-hidden="true" />}
+                      </span>
+                      <span>{preset[lang]}</span>
+                    </button>
+                  ))}
+                </fieldset>
+              </>
+            )}
+            {tab === 'reading' && (
+              <ReadingControls
+                value={reading}
+                onChange={configure}
+                lang={lang}
+                onApply={applyLayout}
+                onUndo={previousLayout ? () => applyLayout(previousLayout, true) : undefined}
+              />
+            )}
             {(tab === 'banner' || tab === 'effects') && <SceneryControls tab={tab} lang={lang} />}
             {tab === 'reading' && <p className="appearance-caption">{text.light}</p>}
           </section>
           <footer className="appearance-footer">
             <span title={text.hint}>
-              <Icon icon="ri:drag-move-2-line" />
+              <RiDragMove2Line aria-hidden="true" />
               {temporary ? text.temporary : text.saved}
             </span>
-            <button type="button" onClick={resetAppearance}>
+            <button type="button" onClick={reset}>
               {text.reset}
             </button>
           </footer>

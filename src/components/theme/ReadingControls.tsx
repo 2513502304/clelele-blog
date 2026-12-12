@@ -1,78 +1,158 @@
 import { NumericSetting } from './NumericSetting';
+import { PresetUndo } from './PresetUndo';
 import { READING_RULES, type ReadingPreferences } from './reading-preferences';
+import { matchesLayout, READING_PRESETS, type ReadingLayout } from './reading-presets';
 import { SettingHelp } from './SettingHelp';
+import type { HelpLanguage } from './setting-help-copy';
 import './theme-settings.css';
 
 const readingLabels = {
   zh: {
+    presets: '阅读排版',
+    interface: '界面',
     fontSize: '字号',
     lineHeight: '正文行距',
-    font: '字体',
-    density: '界面密度',
-    corners: '卡片圆角',
-    transparency: '控制面板',
-    motion: '主题动效',
-    sample: '把喜欢的事物，收进日常。',
-    choices: [
-      ['跟随主题', '系统黑体', '宋体 / 衬线', '等宽'],
-      ['紧凑', '常规', '宽松'],
-      ['利落', '圆润', '柔和'],
-      ['毛玻璃', '实色'],
-      ['对角线展开', '立即切换'],
-    ],
+    sample: ['把喜欢的事物，', '收进日常。'],
+    choices: {
+      font: ['字体', '跟随主题', '系统黑体', '宋体 / 衬线', '等宽'],
+      measure: ['正文宽度', '自适应', '书页', '窄栏'],
+      tracking: ['正文字距', '常规', '舒展', '疏朗'],
+      paragraphs: ['段落间距', '紧凑', '常规', '宽松'],
+      sheet: ['阅读底色', '透出背景', '半透纸面', '实色纸面'],
+      texture: ['纸张纹理', '跟随主题', '素面', '横线', '方格', '点阵'],
+      density: ['界面密度', '紧凑', '常规', '宽松'],
+      corners: ['卡片圆角', '利落', '圆润', '柔和'],
+      transparency: ['控制面板', '毛玻璃', '实色'],
+      motion: ['主题动效', '对角线展开', '立即切换'],
+    },
   },
   en: {
+    presets: 'Reading layouts',
+    interface: 'Interface',
     fontSize: 'Text size',
     lineHeight: 'Reading line height',
-    font: 'Typeface',
-    density: 'Density',
-    corners: 'Card corners',
-    transparency: 'Control surfaces',
-    motion: 'Theme motion',
-    sample: 'Keep the things you love close.',
-    choices: [
-      ['Theme', 'System sans', 'Serif', 'Monospace'],
-      ['Compact', 'Normal', 'Spacious'],
-      ['Square', 'Rounded', 'Soft'],
-      ['Glass', 'Solid'],
-      ['Diagonal reveal', 'Instant'],
-    ],
+    sample: ['Keep the things', 'you love close.'],
+    choices: {
+      font: ['Typeface', 'Theme', 'System sans', 'Serif', 'Monospace'],
+      measure: ['Text width', 'Auto', 'Book', 'Narrow'],
+      tracking: ['Letter spacing', 'Normal', 'Relaxed', 'Wide'],
+      paragraphs: ['Paragraph gap', 'Tight', 'Normal', 'Open'],
+      sheet: ['Reading surface', 'Transparent', 'Translucent', 'Paper'],
+      texture: ['Paper texture', 'Theme', 'Plain', 'Ruled', 'Grid', 'Dots'],
+      density: ['Density', 'Compact', 'Normal', 'Spacious'],
+      corners: ['Card corners', 'Square', 'Rounded', 'Soft'],
+      transparency: ['Control surfaces', 'Glass', 'Solid'],
+      motion: ['Theme motion', 'Diagonal reveal', 'Instant'],
+    },
   },
   ja: {
+    presets: '組み方',
+    interface: '表示設定',
     fontSize: '文字サイズ',
     lineHeight: '本文の行間',
-    font: '書体',
-    density: '表示密度',
-    corners: 'カードの角',
-    transparency: 'パネル',
-    motion: 'テーマの動き',
-    sample: '好きなものを、日常に。',
-    choices: [
-      ['テーマに従う', 'ゴシック', '明朝', '等幅'],
-      ['コンパクト', '標準', 'ゆったり'],
-      ['角形', '丸み', '柔らか'],
-      ['すりガラス', '不透明'],
-      ['斜めに展開', '即時切替'],
-    ],
+    sample: ['好きなものを、', '日常に。'],
+    choices: {
+      font: ['書体', 'テーマに従う', 'ゴシック', '明朝', '等幅'],
+      measure: ['本文の幅', '自動', '書籍', '狭め'],
+      tracking: ['文字間隔', '標準', 'やや広め', '広め'],
+      paragraphs: ['段落の間隔', '狭め', '標準', '広め'],
+      sheet: ['本文の背景', '透明', '半透明の紙', '不透明な紙'],
+      texture: ['紙の模様', 'テーマに従う', '無地', '横罫', '方眼', 'ドット'],
+      density: ['表示密度', 'コンパクト', '標準', 'ゆったり'],
+      corners: ['カードの角', '角形', '丸み', '柔らか'],
+      transparency: ['パネル', 'すりガラス', '不透明'],
+      motion: ['テーマの動き', '斜めに展開', '即時切替'],
+    },
   },
 };
 
-/** Present independently persisted reading choices using the same bounds as the pre-paint bootstrap. */
+/** Presets only set their own typography fields. Each setting remains independently editable. */
 export function ReadingControls({
   value,
   onChange,
   lang,
+  onApply,
+  onUndo,
 }: {
   value: ReadingPreferences;
   onChange: <K extends keyof ReadingPreferences>(key: K, value: ReadingPreferences[K]) => void;
-  lang: 'zh' | 'en' | 'ja';
+  lang: HelpLanguage;
+  onApply: (layout: ReadingLayout) => void;
+  onUndo?: () => void;
 }) {
   const copy = readingLabels[lang];
+  function choice(key: keyof typeof copy.choices) {
+    const [name, ...options] = copy.choices[key];
+    return (
+      <div key={key} className="appearance-choice">
+        <span className="setting-label">
+          {name}
+          <SettingHelp label={name} setting={key === 'density' ? 'readingDensity' : key} lang={lang} />
+        </span>
+        <select
+          aria-label={name}
+          value={value[key]}
+          onChange={(event) => onChange(key, event.currentTarget.value as ReadingPreferences[typeof key])}
+        >
+          {READING_RULES[key].values.map((option, i) => (
+            <option key={option} value={option}>
+              {options[i]}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
   return (
     <div className="appearance-reading">
+      <div className="appearance-section-label">
+        <span className="setting-label">
+          {copy.presets}
+          <SettingHelp label={copy.presets} setting="readingPresets" lang={lang} />
+        </span>
+        <PresetUndo lang={lang} undo={onUndo} />
+      </div>
+      <fieldset className="reading-presets" aria-label={copy.presets}>
+        {READING_PRESETS.map(({ id, layout, ...label }) => {
+          const active = matchesLayout(value, layout);
+          return (
+            <button
+              key={id}
+              type="button"
+              data-reading-preset={id}
+              aria-pressed={active}
+              onClick={() => {
+                if (!active) onApply(layout);
+              }}
+            >
+              <span
+                className="reading-sample"
+                aria-hidden="true"
+                data-reading-font={layout.font}
+                data-measure={layout.measure}
+                style={{ fontSize: layout.fontSize * 0.18, gap: layout.lineHeight * 2 }}
+              >
+                Aa
+                <i style={{ gap: (layout.lineHeight - 1) * 4 }}>
+                  <b />
+                  <b />
+                  <b />
+                </i>
+              </span>
+              {label[lang]}
+            </button>
+          );
+        })}
+      </fieldset>
       <div className="appearance-specimen" aria-hidden="true">
-        <span>Aa / あ / 字</span>
-        <p>{copy.sample}</p>
+        <p>
+          {copy.sample[0]}
+          <br />
+          {copy.sample[1]}
+        </p>
+        <span>
+          {value.fontSize}% · {value.lineHeight.toFixed(1)}
+        </span>
       </div>
       <NumericSetting
         name={copy.fontSize}
@@ -89,25 +169,17 @@ export function ReadingControls({
         {...READING_RULES.lineHeight}
         onChange={(v) => onChange('lineHeight', v)}
       />
-      {(['font', 'density', 'corners', 'transparency', 'motion'] as const).map((key, index) => (
-        <div key={key} className="appearance-choice">
-          <span className="setting-label">
-            {copy[key]}
-            <SettingHelp label={copy[key]} setting={key === 'density' ? 'readingDensity' : key} lang={lang} />
-          </span>
-          <select
-            aria-label={copy[key]}
-            value={value[key]}
-            onChange={(event) => onChange(key, event.currentTarget.value as ReadingPreferences[typeof key])}
-          >
-            {READING_RULES[key].values.map((option, i) => (
-              <option key={option} value={option}>
-                {copy.choices[index][i]}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
+      {choice('font')}
+      {choice('measure')}
+      {choice('tracking')}
+      {choice('paragraphs')}
+      {choice('sheet')}
+      {choice('texture')}
+      <h3>{copy.interface}</h3>
+      {choice('density')}
+      {choice('corners')}
+      {choice('transparency')}
+      {choice('motion')}
     </div>
   );
 }

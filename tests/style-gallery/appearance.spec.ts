@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { APPEARANCES } from '../../src/components/theme/appearance';
 
 test.beforeEach(async ({ page }) => {
   // Theme checks need decoded images, not signed fixture URLs that intentionally cannot reach HF.
@@ -37,7 +38,7 @@ test('appearance palettes persist, preserve layout and support a draggable foldi
   const panel = page.locator('.appearance-panel');
   await expect(panel).toBeVisible();
   const presets = panel.locator('.appearance-preset');
-  await expect(presets).toHaveCount(18);
+  await expect(presets).toHaveCount(APPEARANCES.length);
   for (const name of [
     '花间手记',
     '纸上画廊',
@@ -186,46 +187,31 @@ test('snapshot startup failure still applies and persists the selected palette',
 
 test('primary foreground meets normal-text contrast in every light and dark palette', async ({ page }) => {
   await page.goto('/image-style-prompt-gallery/examples', { waitUntil: 'domcontentloaded' });
-  const results = await page.evaluate(() => {
-    const root = document.documentElement;
-    const probe = document.createElement('span');
-    probe.style.cssText = 'background: hsl(var(--primary)); color: hsl(var(--primary-foreground));';
-    document.body.append(probe);
-    const luminance = (rgb: string) => {
-      const channels = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
-        const c = Number(value) / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const results = await page.evaluate(
+    (ids) => {
+      const root = document.documentElement;
+      const probe = document.createElement('span');
+      probe.style.cssText = 'background: hsl(var(--primary)); color: hsl(var(--primary-foreground));';
+      document.body.append(probe);
+      const luminance = (rgb: string) => {
+        const channels = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => {
+          const c = Number(value) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+      };
+      return [false, true].flatMap((dark) => {
+        root.classList.toggle('dark', dark);
+        return ids.map((palette) => {
+          root.dataset.appearance = palette;
+          const style = getComputedStyle(probe);
+          const values = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => a - b);
+          return { palette, dark, contrast: (values[1] + 0.05) / (values[0] + 0.05) };
+        });
       });
-      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-    };
-    return [false, true].flatMap((dark) => {
-      root.classList.toggle('dark', dark);
-      return [
-        'sakura',
-        'paper',
-        'sage',
-        'ocean',
-        'lavender',
-        'amber',
-        'rosewood',
-        'graphite',
-        'blueprint',
-        'mint',
-        'lemon',
-        'peach',
-        'ice',
-        'mulberry',
-        'sand',
-        'pistachio',
-        'moonlight',
-      ].map((palette) => {
-        root.dataset.appearance = palette;
-        const style = getComputedStyle(probe);
-        const values = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => a - b);
-        return { palette, dark, contrast: (values[1] + 0.05) / (values[0] + 0.05) };
-      });
-    });
-  });
+    },
+    APPEARANCES.filter(({ id }) => id !== 'original').map(({ id }) => id),
+  );
   for (const result of results) expect(result.contrast, JSON.stringify(result)).toBeGreaterThanOrEqual(4.5);
 });
 

@@ -1,23 +1,23 @@
 import { saveAppearancePreference } from './preference-storage';
+import { rememberReadingPosition } from './reading-position';
 /** Shared validation rules for the pre-paint bootstrap and the hydrated controls. No external font requests. */
 export const READING_RULES = {
   fontSize: { default: 100, min: 85, max: 130, step: 1, css: '--reading-size', unit: '%' },
   lineHeight: { default: 1.8, min: 1.4, max: 2.2, step: 0.1, css: '--reading-leading', unit: '' },
   font: { default: 'theme', values: ['theme', 'sans', 'serif', 'mono'] },
+  measure: { default: 'full', values: ['full', 'book', 'narrow'] },
+  tracking: { default: 'normal', values: ['normal', 'relaxed', 'wide'] },
+  paragraphs: { default: 'normal', values: ['tight', 'normal', 'open'] },
+  sheet: { default: 'clear', values: ['clear', 'soft', 'paper'] },
+  texture: { default: 'theme', values: ['theme', 'plain', 'ruled', 'grid', 'dots'] },
   density: { default: 'normal', values: ['compact', 'normal', 'spacious'] },
   corners: { default: 'rounded', values: ['square', 'rounded', 'soft'] },
   transparency: { default: 'glass', values: ['glass', 'solid'] },
   motion: { default: 'full', values: ['full', 'reduced'] },
 } as const;
-export interface ReadingPreferences {
-  fontSize: number;
-  lineHeight: number;
-  font: 'theme' | 'sans' | 'serif' | 'mono';
-  density: 'compact' | 'normal' | 'spacious';
-  corners: 'square' | 'rounded' | 'soft';
-  transparency: 'glass' | 'solid';
-  motion: 'full' | 'reduced';
-}
+export type ReadingPreferences = {
+  [K in keyof typeof READING_RULES]: (typeof READING_RULES)[K] extends { values: readonly (infer V)[] } ? V : number;
+};
 /** Accept stored data only through the shared finite-number bounds and enum allowlists. */
 export function normalizeReadingPreferences(input: unknown): ReadingPreferences {
   const value = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
@@ -51,11 +51,13 @@ export function getReadingPreferences(): ReadingPreferences {
 /** Apply immediately, persist when available, and notify layout consumers without replaying a palette change. */
 export function setReadingPreferences(input: ReadingPreferences) {
   const values = normalizeReadingPreferences(input);
+  const restore = rememberReadingPosition();
   for (const [key, rule] of Object.entries(READING_RULES)) {
     const value = values[key as keyof ReadingPreferences];
     document.documentElement.dataset[`reading${key[0].toUpperCase()}${key.slice(1)}`] = String(value);
     if ('css' in rule) document.documentElement.style.setProperty(rule.css, `${value}${rule.unit}`);
   }
+  restore?.();
   saveAppearancePreference('appearance-reading', JSON.stringify({ ...values, scaleVersion: 2 }));
   window.dispatchEvent(new Event('reading-change'));
 }

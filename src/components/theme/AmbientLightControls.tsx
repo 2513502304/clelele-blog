@@ -1,4 +1,4 @@
-import { Icon } from '@iconify/react';
+import { RiAddLine, RiRainbowLine } from 'react-icons/ri';
 import { NumericSetting } from './NumericSetting';
 import { SettingHelp } from './SettingHelp';
 import { sceneryCopy } from './scenery-copy';
@@ -50,7 +50,7 @@ export function AmbientLightControls({
   return (
     <section className="scenery-group scenery-light-group">
       <h3>
-        <Icon icon="ri:rainbow-line" />
+        <RiRainbowLine aria-hidden="true" />
         {copy.ambientHeading}
         <SettingHelp label={copy.ambientLight} setting="ambientLight" lang={lang} />
       </h3>
@@ -115,7 +115,7 @@ export function AmbientLightControls({
           <details className="scenery-group">
             <summary>
               {copy.ambientProjection}
-              <Icon icon="ri:add-line" />
+              <RiAddLine aria-hidden="true" />
             </summary>
             <div className="scenery-group-body">
               {numeric('lightSpread')}
@@ -146,7 +146,7 @@ export function AmbientLightControls({
           <details className="scenery-group">
             <summary>
               {copy.ambientSurfaces}
-              <Icon icon="ri:add-line" />
+              <RiAddLine aria-hidden="true" />
             </summary>
             <div className="scenery-group-body">
               <p className="appearance-caption">{copy.ambientSurfaceHint}</p>

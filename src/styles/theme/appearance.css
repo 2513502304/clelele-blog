@@ -1,88 +1,159 @@
-html[data-appearance="mint"] {
+/* The picker and the page share real palette values, including the dark ink.
+   Set defaults locally so a preview never inherits a different palette's accent. */
+:where(html, .appearance-swatch)[data-appearance] {
+  --day-ink: var(--palette-hue) var(--palette-saturation) 26%;
+  --night-ink: var(--palette-hue) var(--palette-saturation) 74%;
+  --print-accent: var(--day-ink);
+  --print-pattern: none;
+  --print-size: auto;
+}
+:where(html, .appearance-swatch)[data-appearance="mint"] {
   --palette-hue: 158;
   --palette-saturation: 53%;
   --paper-lightness: 82%;
 }
-html[data-appearance="lemon"] {
+:where(html, .appearance-swatch)[data-appearance="lemon"] {
   --palette-hue: 53;
   --palette-saturation: 72%;
   --paper-lightness: 81%;
 }
-html[data-appearance="peach"] {
+:where(html, .appearance-swatch)[data-appearance="peach"] {
   --palette-hue: 21;
   --palette-saturation: 81%;
   --paper-lightness: 82%;
 }
-html[data-appearance="ice"] {
+:where(html, .appearance-swatch)[data-appearance="ice"] {
   --palette-hue: 184;
   --palette-saturation: 61%;
   --paper-lightness: 82%;
 }
-html[data-appearance="mulberry"] {
+:where(html, .appearance-swatch)[data-appearance="mulberry"] {
   --palette-hue: 326;
   --palette-saturation: 46%;
   --paper-lightness: 80%;
 }
-html[data-appearance="sand"] {
+:where(html, .appearance-swatch)[data-appearance="sand"] {
   --palette-hue: 35;
   --palette-saturation: 40%;
   --paper-lightness: 75%;
 }
-html[data-appearance="pistachio"] {
+:where(html, .appearance-swatch)[data-appearance="pistachio"] {
   --palette-hue: 70;
   --palette-saturation: 50%;
   --paper-lightness: 79%;
 }
-html[data-appearance="moonlight"] {
+:where(html, .appearance-swatch)[data-appearance="moonlight"] {
   --palette-hue: 226;
   --palette-saturation: 30%;
   --paper-lightness: 80%;
 }
 /* Only design tokens change: no filters on artwork, grid overrides, hidden navigation or forced dark mode. */
-html[data-appearance="sakura"] {
+:where(html, .appearance-swatch)[data-appearance="sakura"] {
   --palette-hue: 337;
   --palette-saturation: 60%;
   --paper-lightness: 88%;
 }
-html[data-appearance="paper"] {
+:where(html, .appearance-swatch)[data-appearance="paper"] {
   --palette-hue: 40;
   --palette-saturation: 42%;
   --paper-lightness: 86%;
 }
-html[data-appearance="sage"] {
+:where(html, .appearance-swatch)[data-appearance="sage"] {
   --palette-hue: 105;
   --palette-saturation: 30%;
   --paper-lightness: 84%;
 }
-html[data-appearance="ocean"] {
+:where(html, .appearance-swatch)[data-appearance="ocean"] {
   --palette-hue: 198;
   --palette-saturation: 60%;
   --paper-lightness: 84%;
 }
-html[data-appearance="lavender"] {
+:where(html, .appearance-swatch)[data-appearance="lavender"] {
   --palette-hue: 271;
   --palette-saturation: 50%;
   --paper-lightness: 86%;
 }
-html[data-appearance="amber"] {
+:where(html, .appearance-swatch)[data-appearance="amber"] {
   --palette-hue: 39;
   --palette-saturation: 75%;
   --paper-lightness: 82%;
 }
-html[data-appearance="rosewood"] {
+:where(html, .appearance-swatch)[data-appearance="rosewood"] {
   --palette-hue: 16;
   --palette-saturation: 32%;
   --paper-lightness: 79%;
 }
-html[data-appearance="graphite"] {
+:where(html, .appearance-swatch)[data-appearance="graphite"] {
   --palette-hue: 100;
   --palette-saturation: 2%;
   --paper-lightness: 84%;
 }
-html[data-appearance="blueprint"] {
+:where(html, .appearance-swatch)[data-appearance="blueprint"] {
   --palette-hue: 219;
   --palette-saturation: 55%;
   --paper-lightness: 78%;
+}
+:where(html, .appearance-swatch)[data-appearance="porcelain"] {
+  --palette-hue: 200;
+  --palette-saturation: 36%;
+  --paper-lightness: 87%;
+  --day-ink: 222 66% 34%;
+  --night-ink: 204 88% 77%;
+  --print-accent: 24 69% 58%;
+  --print-pattern: radial-gradient(circle at 50% 100%, transparent 7px, var(--paper-line) 7px 8px, transparent 8px);
+  --print-size: 16px 8px;
+}
+:where(html, .appearance-swatch)[data-appearance="camellia"] {
+  --palette-hue: 28;
+  --palette-saturation: 54%;
+  --paper-lightness: 87%;
+  --day-ink: 351 58% 34%;
+  --night-ink: 353 85% 79%;
+  --print-accent: 154 28% 45%;
+  --print-pattern: linear-gradient(var(--paper-line) 1px, transparent 1px);
+  --print-size: 100% 27px;
+}
+:where(html, .appearance-swatch)[data-appearance="harbor"] {
+  --palette-hue: 217;
+  --palette-saturation: 34%;
+  --paper-lightness: 82%;
+  --day-ink: 202 64% 26%;
+  --night-ink: 34 96% 75%;
+  --print-accent: 20 82% 62%;
+  --print-pattern: repeating-linear-gradient(165deg, transparent 0 10px, var(--paper-line) 10px 11px);
+}
+:where(html, .appearance-swatch)[data-appearance="grove"] {
+  --palette-hue: 85;
+  --palette-saturation: 32%;
+  --paper-lightness: 84%;
+  --day-ink: 159 46% 24%;
+  --night-ink: 159 46% 72%;
+  --print-accent: 40 67% 53%;
+  --print-pattern: radial-gradient(var(--paper-line) 1px, transparent 1.5px);
+  --print-size: 12px 12px;
+}
+:where(html, .appearance-swatch)[data-appearance="citrus"] {
+  --palette-hue: 44;
+  --palette-saturation: 68%;
+  --paper-lightness: 85%;
+  --day-ink: 17 79% 31%;
+  --night-ink: 36 93% 72%;
+  --print-accent: 175 41% 47%;
+  --print-pattern:
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px), linear-gradient(var(--paper-line) 1px, transparent 1px);
+  --print-size: 18px 18px, 18px 18px;
+}
+:where(html, .appearance-swatch)[data-appearance="orbit"] {
+  --palette-hue: 243;
+  --palette-saturation: 31%;
+  --paper-lightness: 83%;
+  --day-ink: 256 44% 33%;
+  --night-ink: 263 85% 83%;
+  --print-accent: 334 77% 71%;
+  --print-pattern:
+    radial-gradient(var(--paper-line) 1px, transparent 1.5px),
+    radial-gradient(at 25% 77%, var(--paper-line) 1px, transparent 1.5px);
+  --print-size: 21px 21px, 37px 37px;
 }
 html[data-appearance]:not([data-appearance="original"]) {
   --background: var(--palette-hue) var(--palette-saturation) var(--paper-lightness);
@@ -92,7 +163,7 @@ html[data-appearance]:not([data-appearance="original"]) {
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: var(--palette-hue) var(--palette-saturation) 26%;
+  --primary: var(--day-ink);
   --primary-foreground: var(--palette-hue) 15% 98%;
   --muted: var(--palette-hue) calc(var(--palette-saturation) * 0.4) calc(var(--paper-lightness) + 4%);
   --muted-foreground: var(--palette-hue) 10% 38%;
@@ -119,7 +190,7 @@ html.dark[data-appearance]:not([data-appearance="original"]) {
   --foreground: var(--palette-hue) 16% 92%;
   --card: var(--palette-hue) 23% 19%;
   --control: var(--palette-hue) 20% 23%;
-  --primary: var(--palette-hue) var(--palette-saturation) 74%;
+  --primary: var(--night-ink);
   --primary-foreground: var(--palette-hue) 14% 12%;
   --muted: var(--palette-hue) 12% 22%;
   --muted-foreground: var(--palette-hue) 14% 72%;
@@ -131,6 +202,10 @@ html[data-appearance]:not([data-appearance="original"]):not(.dark) :is(.bg-white
 }
 html.dark[data-appearance]:not([data-appearance="original"]) :is(.dark\:bg-gray-950, .dark\:bg-gray-900) {
   background-color: hsl(var(--card));
+}
+html:is([data-appearance="porcelain"], [data-appearance="camellia"])[data-reading-font="theme"]
+  :is(body, article.prose h1, article.prose h2, article.prose h3, article.prose h4) {
+  font-family: Georgia, "Noto Serif CJK SC", "Songti SC", "Yu Mincho", serif;
 }
 html[data-appearance="paper"] body,
 html[data-appearance="graphite"] body {
@@ -217,16 +292,65 @@ html {
   --reading-density: 1;
   --reading-radius: 0.5rem;
 }
-html[data-reading-font="sans"] {
+:is(html, .reading-sample)[data-reading-font="sans"] {
   --reading-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft Yahei", sans-serif;
 }
-html[data-reading-font="serif"] {
+:is(html, .reading-sample)[data-reading-font="serif"] {
   --reading-font: "Noto Serif CJK SC", "Songti SC", "Yu Mincho", Georgia, serif;
 }
-html[data-reading-font="mono"] {
+:is(html, .reading-sample)[data-reading-font="mono"] {
   --reading-font: "SFMono-Regular", Consolas, "Noto Sans Mono CJK SC", monospace;
 }
+:is(html, .reading-sample):lang(ja)[data-reading-font="serif"] {
+  --reading-font: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", Georgia, serif;
+}
+:is(html, .reading-sample):lang(ja)[data-reading-font="sans"] {
+  --reading-font: -apple-system, BlinkMacSystemFont, "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+}
+:is(html, .reading-sample):lang(ja)[data-reading-font="mono"] {
+  --reading-font: "SFMono-Regular", Consolas, "Noto Sans Mono CJK JP", monospace;
+}
 html[data-reading-font]:not([data-reading-font="theme"]) :is(body, h1, h2, h3, h4) {
+  font-family: var(--reading-font);
+}
+/* The base :lang(ja) face is applied directly to each element. Honor a reader's
+   explicit face on prose runs without styling code, formulas, or embedded UI. */
+html:lang(ja)[data-reading-font]:not([data-reading-font="theme"]) article.prose
+  > .custom-content
+  :is(
+    p,
+    ul,
+    ol,
+    li,
+    blockquote,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    th,
+    td,
+    dt,
+    dd,
+    a,
+    strong,
+    b,
+    em,
+    i,
+    s,
+    del,
+    mark,
+    small,
+    sub,
+    sup,
+    span:not([class])
+  ):not(
+    .not-prose,
+    .katex,
+    [role="button"],
+    :where(.not-prose, .katex, math, svg, pre, code, kbd, samp, astro-island, button, select, [role="button"]) *
+  ) {
   font-family: var(--reading-font);
 }
 html :is(article, .prose, .markdown-body) :is(p, li) {
@@ -319,6 +443,42 @@ html[data-appearance]:not([data-appearance="original"]) input::placeholder,
 html[data-appearance]:not([data-appearance="original"]) textarea::placeholder {
   color: hsl(var(--muted-foreground));
   opacity: 1;
+}
+
+/* Print across the whole spread so the outer edge of a narrow column stays invisible. */
+html[data-appearance] {
+  --paper-line: hsl(var(--primary) / 2.5%);
+}
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  .page-reading-stage {
+    background-image: var(--print-pattern);
+    background-size: var(--print-size);
+  }
+}
+html:is(
+    [data-appearance="porcelain"],
+    [data-appearance="camellia"],
+    [data-appearance="harbor"],
+    [data-appearance="grove"],
+    [data-appearance="citrus"],
+    [data-appearance="orbit"]
+  )
+  article.prose
+  > .custom-content {
+  /* A short two-tone rule leaves the heading level and its copy-link anchor intact. */
+  > h2::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -0.45em;
+    width: 2.8em;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, hsl(var(--primary)) 68%, transparent 68% 74%, hsl(var(--print-accent)) 74%);
+  }
+  > blockquote {
+    border-inline-start-color: hsl(var(--print-accent));
+  }
 }
 
 /* Light belongs to the shared canvas, not the perimeter of a rectangular content

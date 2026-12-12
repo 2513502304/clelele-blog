@@ -5,6 +5,13 @@ const zh = {
   ambientLooks: '同时调整环境光的强度、柔化、扩散、颜色和底衬。仅改变页面投影，不修改横幅图片或主题预设。',
   fontSize: '调整全站字号及以文字为基准的尺寸。越大越易阅读、占用空间越多；100% 是站点默认基准，设置面板自身保持稳定大小。',
   lineHeight: '调整正文每行之间的距离。越大越疏朗，越小越紧凑；不改变字形大小。',
+  readingPresets:
+    '一键设置字体、字号、行距、正文宽度、字距、段距和阅读底色。可用「撤销」回到上一套排版。配色、纸纹和界面设置保留。',
+  measure: '限制文章每行的长度。书页最多约 42 个汉字，窄栏约 34 个。屏幕较窄时自动收窄，目录和评论保持原宽。',
+  tracking: '加大文章段落和列表里的字间留白。代码和公式保留原有的间隔。',
+  paragraphs: '调整文章正文的段间留白。行距决定同一段内的疏密。',
+  sheet: '为文章加一张纸。半透纸面隐约透出环境光，实色纸面适合长时间阅读。其他页面保持原样。',
+  texture: '为页面底色添加细纹，也可以选素面。主题预览卡始终展示原有纹理。高对比度模式下隐藏纹理。',
   font: '选择全站文字风格。跟随主题使用预设字体；其他选项保留你的选择。实际字形取决于设备安装的字体。',
   readingDensity: '同时调整内容卡片内部、卡片之间和区块之间的留白。紧凑容纳更多内容，宽松更舒展。',
   corners: '改变主要内容卡片的圆角。利落更方正、柔和更圆润；圆形头像保持不变。',
@@ -66,6 +73,15 @@ const en: Record<HelpKey, string> = {
   fontSize:
     'Scales site text and rem-based sizes. Higher is larger and uses more space; 100% is the site baseline. This settings panel keeps its own size.',
   lineHeight: 'Space between body-text lines. Higher is airier; lower is denser. Glyph size stays the same.',
+  readingPresets:
+    'Set typeface, size, line height, width, spacing and paper in one step. Undo restores the last layout. Colors, texture and interface choices stay as they are.',
+  measure: 'Limit line length in articles. Book and Narrow adapt to small screens. The outline and comments keep their width.',
+  tracking: 'Add space between letters in article paragraphs and lists. Code and formulas keep their spacing.',
+  paragraphs: 'Adjust the gap between body paragraphs. Line height controls the space between lines.',
+  sheet:
+    'Place a sheet behind article text. Translucent lets ambient light show through. Paper gives a solid background for long reads.',
+  texture:
+    'Add a subtle pattern or keep the page plain. Color swatches show the original texture. High contrast mode hides patterns.',
   font: 'Site typeface. Theme follows the palette; other choices remain independent. Exact glyphs depend on installed fonts.',
   readingDensity:
     'Changes padding inside cards and gaps between cards and sections. Compact fits more; spacious adds breathing room.',
@@ -112,7 +128,8 @@ const en: Record<HelpKey, string> = {
     'Shared backing behind sidebar and content on every page. Higher is more opaque, lower more transparent. For stronger reading contrast, choose 88% or solid mode. Minimum card opacity is adjustable; solid mode takes priority.',
   lightThumbnailOpacity:
     'Thumbnail opacity while the pointer is away. Hover, keyboard focus and touch browsing show the full image.',
-  lightCardFloor: 'Tint cards and the gallery search bar. At zero the page veil shows through. Solid reading mode takes priority.',
+  lightCardFloor:
+    'Tint cards and the gallery search bar. At zero the page veil shows through. Solid reading mode takes priority.',
   lightShadowRadius: 'Spread of the halo behind text, in pixels. Set its intensity separately.',
   idleSeconds:
     'Freeze decoration and idle character frames after this many seconds. Interact to resume. Zero keeps them moving.',
@@ -145,6 +162,14 @@ const ja: Record<HelpKey, string> = {
   fontSize:
     '全体の文字と rem 基準のサイズを変更します。大きいほど読みやすく、広い領域を使います。100% が標準で、設定パネルは拡大しません。',
   lineHeight: '本文の行間です。大きいほどゆったり、小さいほどコンパクトになります。文字そのものの大きさは変わりません。',
+  readingPresets:
+    '書体、文字サイズ、行間、幅、字間、段落間隔、本文の背景をまとめて設定します。「元に戻す」で直前の組み方に戻せます。配色や紙の模様、表示設定はそのままです。',
+  measure:
+    '記事の一行の長さを制限します。書籍は全角約42字、狭めは約34字です。小さな画面では自動で縮まり、目次とコメントの幅は変わりません。',
+  tracking: '本文とリストの文字間隔を広げます。コードや数式はそのままです。',
+  paragraphs: '記事本文の段落間の余白を調節します。段落内の行間は別に設定できます。',
+  sheet: '本文の下に紙を敷きます。半透明なら環境光が透けて見え、不透明なら落ち着いて読めます。',
+  texture: '背景に薄い模様をつけたり、無地にしたりできます。色見本は元の模様です。高コントラスト時には模様を隠します。',
   font: '全体の字体です。テーマに従う以外の選択はテーマ変更後も維持します。実際の字形は端末のフォントによります。',
   readingDensity:
     'カード内の余白、カード間、セクション間の間隔を調整します。コンパクトは情報量を増やし、ゆったりは余白を増やします。',

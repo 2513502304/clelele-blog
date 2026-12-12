@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { READING_RULES } from '../../src/components/theme/reading-preferences';
 import { SCENERY_RULES } from '../../src/components/theme/scenery-preferences';
 
 test.beforeEach(async ({ page }) => {
@@ -35,13 +36,8 @@ test('every setting has contextual help; hover and Escape do not change preferen
     'palette',
     'looks',
     'ambientLooks',
-    'fontSize',
-    'lineHeight',
-    'font',
-    'readingDensity',
-    'corners',
-    'transparency',
-    'motion',
+    'readingPresets',
+    ...Object.keys(READING_RULES).map((key) => (key === 'density' ? 'readingDensity' : key)),
   ])
     expect(keys.has(key), key).toBe(true);
   await panel.getByRole('button', { name: '横幅', exact: true }).click();
