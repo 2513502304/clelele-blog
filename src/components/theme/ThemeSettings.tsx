@@ -1,6 +1,7 @@
 import { Icon } from '@iconify/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { RiPaletteLine } from 'react-icons/ri';
 import { useDraggablePanel } from '@/hooks/useDraggablePanel';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APPEARANCES, type Appearance, resetAppearance, setAppearance } from './appearance';
@@ -100,7 +101,7 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
     >
       <header className="appearance-header">
         <span className="appearance-emblem" aria-hidden>
-          <Icon icon="ri:palette-line" />
+          <RiPaletteLine aria-hidden="true" />
         </span>
         <button
           ref={heading}
@@ -204,7 +205,7 @@ export default function ThemeSettings() {
         onClick={() => setOpen(!open)}
         data-appearance-toggle
       >
-        <Icon icon="ri:palette-line" className="h-5 w-5" />
+        <RiPaletteLine aria-hidden="true" className="h-5 w-5" />
       </button>
       {open &&
         createPortal(

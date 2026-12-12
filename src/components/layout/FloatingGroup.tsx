@@ -10,7 +10,6 @@
 import { bgmConfig, christmasConfig } from '@constants/site-config';
 import { useIsMounted } from '@hooks/useIsMounted';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
 import { $bgmPanelOpen, toggleBgmPanel } from '@store/bgm';
@@ -18,6 +17,16 @@ import { christmasEnabled, disableChristmasCompletely, enableChristmas, initChri
 import { $isDrawerOpen } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import {
+  RiArrowDownSLine,
+  RiArrowUpSLine,
+  RiCloseLargeFill,
+  RiMagicFill,
+  RiMusic2Fill,
+  RiMusic2Line,
+  RiSnowyFill,
+  RiSnowyLine,
+} from 'react-icons/ri';
 import ThemeSettings from '../theme/ThemeSettings';
 
 interface FloatingButtonProps {
@@ -53,6 +62,10 @@ export default function FloatingGroup() {
   const isDrawerOpen = useStore($isDrawerOpen);
   const isChristmasEnabled = useStore(christmasEnabled);
   const isBgmPanelOpen = useStore($bgmPanelOpen);
+
+  const SnowIcon = isChristmasEnabled ? RiSnowyFill : RiSnowyLine;
+  const MusicIcon = isBgmPanelOpen ? RiMusic2Fill : RiMusic2Line;
+  const ToggleIcon = isExpanded ? RiCloseLargeFill : RiMagicFill;
 
   // Initialize christmas state on mount
   useEffect(() => {
@@ -99,23 +112,23 @@ export default function FloatingGroup() {
             <ThemeSettings />
             {christmasConfig.enabled && (
               <FloatingButton onClick={toggleChristmas} ariaLabel={t('floating.christmas')} title={t('floating.christmas')}>
-                <Icon icon={isChristmasEnabled ? 'ri:snowy-fill' : 'ri:snowy-line'} className="h-5 w-5" />
+                <SnowIcon aria-hidden="true" className="h-5 w-5" />
               </FloatingButton>
             )}
             {bgmConfig.enabled && bgmConfig.audio.length > 0 && (
               <FloatingButton onClick={toggleBgmPanel} ariaLabel={t('floating.bgm')} title={t('floating.bgm')} dataBgmToggle>
-                <Icon icon={isBgmPanelOpen ? 'ri:music-2-fill' : 'ri:music-2-line'} className="h-5 w-5" />
+                <MusicIcon aria-hidden="true" className="h-5 w-5" />
               </FloatingButton>
             )}
             <FloatingButton onClick={scrollToTop} ariaLabel={t('floating.backToTop')} title={t('floating.backToTop')}>
-              <Icon icon="ri:arrow-up-s-line" className="h-5 w-5" />
+              <RiArrowUpSLine aria-hidden="true" className="h-5 w-5" />
             </FloatingButton>
             <FloatingButton
               onClick={scrollToBottom}
               ariaLabel={t('floating.scrollToBottom')}
               title={t('floating.scrollToBottom')}
             >
-              <Icon icon="ri:arrow-down-s-line" className="h-5 w-5" />
+              <RiArrowDownSLine aria-hidden="true" className="h-5 w-5" />
             </FloatingButton>
           </motion.div>
         )}
@@ -127,7 +140,7 @@ export default function FloatingGroup() {
         title={t('floating.toggleToolbar')}
         className="size-9 flex-center"
       >
-        <Icon icon={isExpanded ? 'ri:close-large-fill' : 'ri:magic-fill'} className="size-4" />
+        <ToggleIcon aria-hidden="true" className="size-4" />
       </FloatingButton>
     </motion.div>
   );
