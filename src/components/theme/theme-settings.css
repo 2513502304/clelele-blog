@@ -1,10 +1,14 @@
 .appearance-panel {
   position: fixed;
   z-index: 60;
-  right: 68px;
+  /* Leave room for the toolbar where it fits, then use the available viewport. */
+  right: clamp(12px, 100vw - 392px, 68px);
   bottom: 28px;
   /* Keep controls stable while the page reading scale changes. */
-  width: min(380px, calc(100vw - 88px));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  width: min(380px, calc(100vw - 24px));
   overflow: hidden;
   border: 1px solid hsl(var(--foreground) / 12%);
   border-radius: 24px;
@@ -22,6 +26,7 @@
 }
 .appearance-header {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   padding: 18px 16px;
@@ -66,6 +71,7 @@
   background: hsl(var(--foreground) / 7%);
 }
 .appearance-reveal {
+  min-height: 0;
   display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
@@ -78,10 +84,13 @@
   opacity: 0;
 }
 .appearance-content {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 .appearance-scroll {
+  min-height: 0;
   max-height: min(55dvh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -167,6 +176,7 @@
 }
 .appearance-footer {
   display: flex;
+  flex: none;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -181,6 +191,7 @@
   gap: 6px;
 }
 .appearance-footer button {
+  flex: none;
   min-height: 32px;
   padding: 0 8px;
   border-radius: 8px;
@@ -224,7 +235,10 @@
 }
 
 .appearance-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: none;
+  min-width: 0;
   gap: 4px;
   margin: 0 16px 16px;
   padding: 4px;
@@ -232,7 +246,9 @@
   background: hsl(var(--foreground) / 5%);
 }
 .appearance-tabs button {
-  flex: 1;
+  line-height: 1.25;
+  text-wrap: balance;
+  min-width: 0;
   min-height: 34px;
   border-radius: 9px;
   font-size: 12px;
@@ -313,4 +329,36 @@
 .appearance-panel :is(input, select):focus-visible {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
+}
+
+@media (max-width: 409px) {
+  .appearance-panel {
+    bottom: 12px;
+  }
+  .appearance-tabs {
+    gap: 2px;
+    margin-inline: 12px;
+  }
+}
+/* Let only the active settings pane scroll in landscape. */
+@media (max-height: 610px) {
+  .appearance-panel {
+    max-height: calc(100dvh - 24px);
+    bottom: 12px;
+  }
+  .appearance-header {
+    padding-block: 6px;
+  }
+  .appearance-heading span {
+    display: none;
+  }
+  .appearance-tabs {
+    margin-bottom: 8px;
+  }
+  .appearance-footer {
+    padding-block: 6px;
+  }
+  .appearance-scroll {
+    max-height: calc(100dvh - 170px);
+  }
 }

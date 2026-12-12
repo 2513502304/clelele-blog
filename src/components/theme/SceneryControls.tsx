@@ -1,5 +1,5 @@
-import { Icon } from '@iconify/react';
 import { useEffect, useState } from 'react';
+import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { NumericSetting } from './NumericSetting';
 import { SettingHelp } from './SettingHelp';
@@ -172,7 +172,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
           </fieldset>
           <section className="scenery-group">
             <h3>
-              <Icon icon="ri:sun-line" />
+              <RiSunLine aria-hidden="true" />
               {copy.image}
             </h3>
             {numeric('imageOpacity')}
@@ -184,7 +184,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
           <details className="scenery-group">
             <summary>
               {copy.advanced}
-              <Icon icon="ri:add-line" />
+              <RiAddLine aria-hidden="true" />
             </summary>
             <div className="scenery-group-body">
               {choice('tone')}
@@ -214,7 +214,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
           <details className="scenery-group">
             <summary>
               {copy.text}
-              <Icon icon="ri:add-line" />
+              <RiAddLine aria-hidden="true" />
             </summary>
             <div className="scenery-group-body">
               {numeric('textOpacity')}
@@ -266,7 +266,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
           )}
           {value.effect !== 'none' && reduced && (
             <output className="scenery-notice">
-              <Icon icon="ri:pause-circle-line" />
+              <RiPauseCircleLine aria-hidden="true" />
               {copy.reduced}
             </output>
           )}
@@ -274,7 +274,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
         </>
       )}
       <button type="button" className="scenery-reset" onClick={reset}>
-        <Icon icon="ri:restart-line" />
+        <RiRestartLine aria-hidden="true" />
         {tab === 'banner' ? copy.resetBanner : copy.resetEffects}
       </button>
     </div>
