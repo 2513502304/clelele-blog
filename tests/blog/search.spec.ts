@@ -5,14 +5,17 @@ const engine = `
   export async function search(term) {
     const lang = document.documentElement.lang;
     if (term === 'late') await new Promise(resolve => window.finishLateSearch = resolve);
-    const length = term === 'nothing' ? 0 : term === 'results' ? 8 : 1;
+    const length = term === 'nothing' ? 0 : ['results', 'pending'].includes(term) ? 8 : 1;
     return { results: Array.from({ length }, (_, index) => ({
       id: term + index,
-      data: async () => ({
-        url: (lang === 'en' ? '/en' : lang === 'ja' ? '/ja' : '') + '/post/getting-started/#part-' + index,
-        meta: { title: term + ' ' + (index + 1) },
-        excerpt: 'A <mark>match</mark> with <em>literal text</em>'
-      })
+      data: async () => {
+        if (term === 'pending' && index === 5) await new Promise(resolve => window.finishNextPage = resolve);
+        return {
+          url: (lang === 'en' ? '/en' : lang === 'ja' ? '/ja' : '') + '/post/getting-started/#part-' + index,
+          meta: { title: term + ' ' + (index + 1) },
+          excerpt: 'A <mark>match</mark> with <em>literal text</em>'
+        };
+      }
     })) };
   }
 `;
@@ -101,6 +104,8 @@ test('a failed index leaves working destinations and can be retried without relo
   await dialog.getByRole('button', { name: '再試行' }).click();
   const result = dialog.locator('.search-article');
   await expect(result).toHaveAttribute('href', /\/ja\/post\/getting-started\/#part-0$/);
+  await field.fill('next question');
+  await expect(result).toContainText('next question 1');
   await result.click();
   await expect(page).toHaveURL(/\/ja\/post\/getting-started\/?#part-0$/);
   await expect(dialog).toBeHidden();
@@ -129,4 +134,16 @@ test('a short phone viewport scrolls results while the field and the page stay s
   await page.mouse.click(3, 90);
   await expect(dialog).toBeHidden();
   await expect(page.locator('html')).not.toHaveCSS('overflow', 'hidden');
+});
+
+test('late pagination keeps focus when the reader moves back to the field', async ({ page }) => {
+  const { dialog, field } = await openSearch(page);
+  await field.fill('pending');
+  const more = dialog.getByRole('button', { name: '加载更多结果' });
+  await more.press('Enter');
+  await page.waitForFunction(() => 'finishNextPage' in window);
+  await field.focus();
+  await page.evaluate(() => Reflect.get(window, 'finishNextPage')());
+  await expect(dialog.locator('.search-article')).toHaveCount(8);
+  await expect(field).toBeFocused();
 });

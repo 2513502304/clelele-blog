@@ -17,6 +17,7 @@ export default function SearchDialog() {
   const [query, setQuery] = useState('');
   const [composing, setComposing] = useState(false);
   const term = composing ? '' : query.trim();
+  const [indexVersion, setIndexVersion] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -147,7 +148,14 @@ export default function SearchDialog() {
         </div>
         <div key={term} ref={results} id="site-search-results" className="vertical-scrollbar search-results">
           <SearchDestinations term={term} />
-          {term && <PostSearchResults key={locale} term={term} />}
+          {term && (
+            <PostSearchResults
+              key={locale}
+              term={term}
+              indexVersion={indexVersion}
+              onRetry={() => setIndexVersion((version) => version + 1)}
+            />
+          )}
         </div>
         <div className="search-keyboard-hints" aria-hidden="true">
           <span>

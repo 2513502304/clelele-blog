@@ -33,14 +33,22 @@ function Excerpt({ text }: { text: string }) {
 }
 
 /** Mount one result list per language and term. A superseded search cannot publish into a new list. */
-export function PostSearchResults({ term }: { term: string }) {
+export function PostSearchResults({
+  term,
+  indexVersion,
+  onRetry,
+}: {
+  term: string;
+  indexVersion: number;
+  onRetry: () => void;
+}) {
   const { locale, t } = useTranslation();
   const [matches, setMatches] = useState<PagefindMatch[]>();
   const [items, setItems] = useState<Awaited<ReturnType<typeof readMatch>>[]>([]);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [limit, setLimit] = useState(pageSize);
   const list = useRef<HTMLUListElement>(null);
+  const focusNext = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +57,7 @@ export function PostSearchResults({ term }: { term: string }) {
         // Pagefind reads the document language on first use. Isolate it across Astro locale swaps,
         // and give an explicit retry a fresh URL if the browser cached a failed module request.
         const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-        const path = `${base}/pagefind/pagefind.js?lang=${encodeURIComponent(locale)}&retry=${attempt}`;
+        const path = `${base}/pagefind/pagefind.js?lang=${encodeURIComponent(locale)}&retry=${indexVersion}`;
         const index: PagefindIndex = await import(/* @vite-ignore */ path);
         if (cancelled) return;
         const result = await index.search(term);
@@ -63,7 +71,7 @@ export function PostSearchResults({ term }: { term: string }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [term, locale, attempt]);
+  }, [term, locale, indexVersion]);
 
   const total = matches?.length ?? 0;
   const loaded = items.length;
@@ -75,6 +83,8 @@ export function PostSearchResults({ term }: { term: string }) {
     Promise.all(matches.slice(loaded, limit).map(readMatch)).then(
       (next) => {
         if (cancelled) return;
+        // Do not steal focus if the reader moved elsewhere while the next page loaded.
+        if (focusNext.current !== document.activeElement) focusNext.current = null;
         setItems((current) => [...current, ...next]);
       },
       () => {
@@ -87,10 +97,9 @@ export function PostSearchResults({ term }: { term: string }) {
   }, [matches, limit, loaded]);
 
   // When the final page replaces the focused "load more" button, keep focus in the result list.
-  const focusNext = useRef(false);
   useEffect(() => {
     if (!focusNext.current || loading || failed) return;
-    focusNext.current = false;
+    focusNext.current = null;
     list.current?.querySelectorAll('a')[limit - pageSize]?.focus();
   }, [loading, limit, failed]);
 
@@ -128,8 +137,12 @@ export function PostSearchResults({ term }: { term: string }) {
           type="button"
           className="search-more"
           onClick={() => {
+            // Rebuild the current window together, as the index may have changed between deployments.
+            focusNext.current = null;
+            setMatches(undefined);
+            setItems([]);
             setFailed(false);
-            setAttempt((n) => n + 1);
+            onRetry();
           }}
         >
           <RiRefreshLine aria-hidden="true" />
@@ -142,7 +155,7 @@ export function PostSearchResults({ term }: { term: string }) {
           aria-disabled={loading}
           onClick={(event) => {
             if (loading) return;
-            focusNext.current = event.detail === 0;
+            focusNext.current = event.detail === 0 ? event.currentTarget : null;
             setLimit((n) => n + pageSize);
           }}
         >
