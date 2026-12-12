@@ -7,93 +7,93 @@
   --print-pattern: none;
   --print-size: auto;
 }
-:is(html, .appearance-swatch)[data-appearance="mint"] {
+:where(html, .appearance-swatch)[data-appearance="mint"] {
   --palette-hue: 158;
   --palette-saturation: 53%;
   --paper-lightness: 82%;
 }
-:is(html, .appearance-swatch)[data-appearance="lemon"] {
+:where(html, .appearance-swatch)[data-appearance="lemon"] {
   --palette-hue: 53;
   --palette-saturation: 72%;
   --paper-lightness: 81%;
 }
-:is(html, .appearance-swatch)[data-appearance="peach"] {
+:where(html, .appearance-swatch)[data-appearance="peach"] {
   --palette-hue: 21;
   --palette-saturation: 81%;
   --paper-lightness: 82%;
 }
-:is(html, .appearance-swatch)[data-appearance="ice"] {
+:where(html, .appearance-swatch)[data-appearance="ice"] {
   --palette-hue: 184;
   --palette-saturation: 61%;
   --paper-lightness: 82%;
 }
-:is(html, .appearance-swatch)[data-appearance="mulberry"] {
+:where(html, .appearance-swatch)[data-appearance="mulberry"] {
   --palette-hue: 326;
   --palette-saturation: 46%;
   --paper-lightness: 80%;
 }
-:is(html, .appearance-swatch)[data-appearance="sand"] {
+:where(html, .appearance-swatch)[data-appearance="sand"] {
   --palette-hue: 35;
   --palette-saturation: 40%;
   --paper-lightness: 75%;
 }
-:is(html, .appearance-swatch)[data-appearance="pistachio"] {
+:where(html, .appearance-swatch)[data-appearance="pistachio"] {
   --palette-hue: 70;
   --palette-saturation: 50%;
   --paper-lightness: 79%;
 }
-:is(html, .appearance-swatch)[data-appearance="moonlight"] {
+:where(html, .appearance-swatch)[data-appearance="moonlight"] {
   --palette-hue: 226;
   --palette-saturation: 30%;
   --paper-lightness: 80%;
 }
 /* Only design tokens change: no filters on artwork, grid overrides, hidden navigation or forced dark mode. */
-:is(html, .appearance-swatch)[data-appearance="sakura"] {
+:where(html, .appearance-swatch)[data-appearance="sakura"] {
   --palette-hue: 337;
   --palette-saturation: 60%;
   --paper-lightness: 88%;
 }
-:is(html, .appearance-swatch)[data-appearance="paper"] {
+:where(html, .appearance-swatch)[data-appearance="paper"] {
   --palette-hue: 40;
   --palette-saturation: 42%;
   --paper-lightness: 86%;
 }
-:is(html, .appearance-swatch)[data-appearance="sage"] {
+:where(html, .appearance-swatch)[data-appearance="sage"] {
   --palette-hue: 105;
   --palette-saturation: 30%;
   --paper-lightness: 84%;
 }
-:is(html, .appearance-swatch)[data-appearance="ocean"] {
+:where(html, .appearance-swatch)[data-appearance="ocean"] {
   --palette-hue: 198;
   --palette-saturation: 60%;
   --paper-lightness: 84%;
 }
-:is(html, .appearance-swatch)[data-appearance="lavender"] {
+:where(html, .appearance-swatch)[data-appearance="lavender"] {
   --palette-hue: 271;
   --palette-saturation: 50%;
   --paper-lightness: 86%;
 }
-:is(html, .appearance-swatch)[data-appearance="amber"] {
+:where(html, .appearance-swatch)[data-appearance="amber"] {
   --palette-hue: 39;
   --palette-saturation: 75%;
   --paper-lightness: 82%;
 }
-:is(html, .appearance-swatch)[data-appearance="rosewood"] {
+:where(html, .appearance-swatch)[data-appearance="rosewood"] {
   --palette-hue: 16;
   --palette-saturation: 32%;
   --paper-lightness: 79%;
 }
-:is(html, .appearance-swatch)[data-appearance="graphite"] {
+:where(html, .appearance-swatch)[data-appearance="graphite"] {
   --palette-hue: 100;
   --palette-saturation: 2%;
   --paper-lightness: 84%;
 }
-:is(html, .appearance-swatch)[data-appearance="blueprint"] {
+:where(html, .appearance-swatch)[data-appearance="blueprint"] {
   --palette-hue: 219;
   --palette-saturation: 55%;
   --paper-lightness: 78%;
 }
-:is(html, .appearance-swatch)[data-appearance="porcelain"] {
+:where(html, .appearance-swatch)[data-appearance="porcelain"] {
   --palette-hue: 200;
   --palette-saturation: 36%;
   --paper-lightness: 87%;
@@ -103,7 +103,7 @@
   --print-pattern: radial-gradient(circle at 50% 100%, transparent 7px, var(--paper-line) 7px 8px, transparent 8px);
   --print-size: 16px 8px;
 }
-:is(html, .appearance-swatch)[data-appearance="camellia"] {
+:where(html, .appearance-swatch)[data-appearance="camellia"] {
   --palette-hue: 28;
   --palette-saturation: 54%;
   --paper-lightness: 87%;
@@ -113,7 +113,7 @@
   --print-pattern: linear-gradient(var(--paper-line) 1px, transparent 1px);
   --print-size: 100% 27px;
 }
-:is(html, .appearance-swatch)[data-appearance="harbor"] {
+:where(html, .appearance-swatch)[data-appearance="harbor"] {
   --palette-hue: 217;
   --palette-saturation: 34%;
   --paper-lightness: 82%;
@@ -122,7 +122,7 @@
   --print-accent: 20 82% 62%;
   --print-pattern: repeating-linear-gradient(165deg, transparent 0 10px, var(--paper-line) 10px 11px);
 }
-:is(html, .appearance-swatch)[data-appearance="grove"] {
+:where(html, .appearance-swatch)[data-appearance="grove"] {
   --palette-hue: 85;
   --palette-saturation: 32%;
   --paper-lightness: 84%;
@@ -132,7 +132,7 @@
   --print-pattern: radial-gradient(var(--paper-line) 1px, transparent 1.5px);
   --print-size: 12px 12px;
 }
-:is(html, .appearance-swatch)[data-appearance="citrus"] {
+:where(html, .appearance-swatch)[data-appearance="citrus"] {
   --palette-hue: 44;
   --palette-saturation: 68%;
   --paper-lightness: 85%;
@@ -143,7 +143,7 @@
     linear-gradient(90deg, var(--paper-line) 1px, transparent 1px), linear-gradient(var(--paper-line) 1px, transparent 1px);
   --print-size: 18px 18px, 18px 18px;
 }
-:is(html, .appearance-swatch)[data-appearance="orbit"] {
+:where(html, .appearance-swatch)[data-appearance="orbit"] {
   --palette-hue: 243;
   --palette-saturation: 31%;
   --paper-lightness: 83%;
@@ -292,16 +292,37 @@ html {
   --reading-density: 1;
   --reading-radius: 0.5rem;
 }
-html[data-reading-font="sans"] {
+:is(html, .reading-sample)[data-reading-font="sans"] {
   --reading-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft Yahei", sans-serif;
 }
-html[data-reading-font="serif"] {
+:is(html, .reading-sample)[data-reading-font="serif"] {
   --reading-font: "Noto Serif CJK SC", "Songti SC", "Yu Mincho", Georgia, serif;
 }
-html[data-reading-font="mono"] {
+:is(html, .reading-sample)[data-reading-font="mono"] {
   --reading-font: "SFMono-Regular", Consolas, "Noto Sans Mono CJK SC", monospace;
 }
+:is(html, .reading-sample):lang(ja)[data-reading-font="serif"] {
+  --reading-font: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", Georgia, serif;
+}
+:is(html, .reading-sample):lang(ja)[data-reading-font="sans"] {
+  --reading-font: -apple-system, BlinkMacSystemFont, "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+}
+:is(html, .reading-sample):lang(ja)[data-reading-font="mono"] {
+  --reading-font: "SFMono-Regular", Consolas, "Noto Sans Mono CJK JP", monospace;
+}
 html[data-reading-font]:not([data-reading-font="theme"]) :is(body, h1, h2, h3, h4) {
+  font-family: var(--reading-font);
+}
+/* The base :lang(ja) face is applied directly to each element. Honor a reader's
+   explicit face on prose runs without styling code, formulas, or embedded UI. */
+html:lang(ja)[data-reading-font]:not([data-reading-font="theme"]) article.prose
+  > .custom-content
+  > :is(p, ul, ol, blockquote, h1, h2, h3, h4),
+html:lang(ja)[data-reading-font]:not([data-reading-font="theme"])
+  article.prose
+  > .custom-content
+  :is(p, li, blockquote, h1, h2, h3, h4)
+  :is(a, strong, em, del, li) {
   font-family: var(--reading-font);
 }
 html :is(article, .prose, .markdown-body) :is(p, li) {

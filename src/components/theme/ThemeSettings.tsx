@@ -5,8 +5,10 @@ import { useDraggablePanel } from '@/hooks/useDraggablePanel';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APPEARANCES, type Appearance, resetAppearance, setAppearance } from './appearance';
 import { PaletteIllustration } from './PaletteIllustration';
+import { PresetUndo } from './PresetUndo';
 import { ReadingControls } from './ReadingControls';
 import { DEFAULT_READING, getReadingPreferences, type ReadingPreferences, setReadingPreferences } from './reading-preferences';
+import { type ReadingLayout, readingLayout } from './reading-presets';
 import { SceneryControls } from './SceneryControls';
 import { SettingHelp } from './SettingHelp';
 
@@ -68,19 +70,35 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
   const text = labels[lang];
   const [appearance, select] = useState<Appearance>('original');
   const [reading, updateReading] = useState(DEFAULT_READING);
+  const [previousColor, rememberColor] = useState<Appearance>();
+  const [previousLayout, rememberLayout] = useState<ReadingLayout>();
   const [temporary, setTemporary] = useState(false);
   const [tab, setTab] = useState<'palette' | 'reading' | 'banner' | 'effects'>('palette');
   const [expanded, expand] = useState(true);
   const heading = useRef<HTMLButtonElement>(null);
   const drag = useDraggablePanel();
-  function choose(next: Appearance) {
+  function choose(next: Appearance, undo = false) {
+    if (next === appearance) return;
+    rememberColor(undo ? undefined : appearance);
     select(next);
     setAppearance(next);
   }
   function configure<K extends keyof ReadingPreferences>(key: K, value: ReadingPreferences[K]) {
-    const next = { ...getReadingPreferences(), [key]: value };
-    updateReading(next);
-    setReadingPreferences(next);
+    const current = getReadingPreferences();
+    if (current[key] === value) return;
+    if (key in readingLayout(current)) rememberLayout(undefined);
+    setReadingPreferences({ ...current, [key]: value });
+  }
+  function applyLayout(layout: ReadingLayout, undo = false) {
+    // Read at click time so undo cannot overwrite a later change to an unrelated setting.
+    const current = getReadingPreferences();
+    rememberLayout(undo ? undefined : readingLayout(current));
+    setReadingPreferences({ ...current, ...layout });
+  }
+  function reset() {
+    rememberColor(undefined);
+    rememberLayout(undefined);
+    resetAppearance();
   }
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -94,11 +112,17 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
       select((root.dataset.appearance ?? 'original') as Appearance);
       syncReading();
     };
+    const invalidateUndo = ({ key }: StorageEvent) => {
+      if (key === null || key === 'appearance') rememberColor(undefined);
+      if (key === null || key === 'appearance-reading' || key === 'appearance-text-size') rememberLayout(undefined);
+    };
     sync();
+    window.addEventListener('storage', invalidateUndo);
     window.addEventListener('scenery-change', syncStatus);
     window.addEventListener('appearance-change', sync);
     window.addEventListener('reading-change', syncReading);
     return () => {
+      window.removeEventListener('storage', invalidateUndo);
       window.removeEventListener('scenery-change', syncStatus);
       window.removeEventListener('appearance-change', sync);
       window.removeEventListener('reading-change', syncReading);
@@ -161,7 +185,10 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
                     {text.palette}
                     <SettingHelp label={text.palette} setting="palette" lang={lang} />
                   </span>
-                  <span>01 — {APPEARANCES.length}</span>
+                  <span className="appearance-presets-info">
+                    01 — {APPEARANCES.length}
+                    <PresetUndo lang={lang} undo={previousColor ? () => choose(previousColor, true) : undefined} />
+                  </span>
                 </p>
                 <fieldset className="appearance-presets" aria-label={text.palette}>
                   {APPEARANCES.map((preset) => (
@@ -188,7 +215,15 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
                 </fieldset>
               </>
             )}
-            {tab === 'reading' && <ReadingControls value={reading} onChange={configure} lang={lang} />}
+            {tab === 'reading' && (
+              <ReadingControls
+                value={reading}
+                onChange={configure}
+                lang={lang}
+                onApply={applyLayout}
+                onUndo={previousLayout ? () => applyLayout(previousLayout, true) : undefined}
+              />
+            )}
             {(tab === 'banner' || tab === 'effects') && <SceneryControls tab={tab} lang={lang} />}
             {tab === 'reading' && <p className="appearance-caption">{text.light}</p>}
           </section>
@@ -197,7 +232,7 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
               <RiDragMove2Line aria-hidden="true" />
               {temporary ? text.temporary : text.saved}
             </span>
-            <button type="button" onClick={resetAppearance}>
+            <button type="button" onClick={reset}>
               {text.reset}
             </button>
           </footer>

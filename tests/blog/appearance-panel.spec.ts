@@ -44,6 +44,7 @@ for (const [locale, width, height] of [
 
 test('printed palettes match the live page in both modes and keep independent reading choices', async ({ page }) => {
   await page.addInitScript(() => {
+    if (window !== window.top) return;
     localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, font: 'sans', fontSize: 108 }));
   });
   await page.goto('/post/getting-started');

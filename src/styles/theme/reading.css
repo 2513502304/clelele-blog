@@ -1,0 +1,85 @@
+/* Surface choices are independent of the palette. Inherit the print by default,
+   overriding it only on the reading canvas and specimen, never the color chips. */
+html[data-reading-texture="plain"] {
+  --print-pattern: none;
+}
+html[data-reading-texture="ruled"] {
+  --print-pattern: linear-gradient(var(--paper-line) 1px, transparent 1px);
+  --print-size: 100% 28px;
+}
+html[data-reading-texture="grid"] {
+  --print-pattern:
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px), linear-gradient(var(--paper-line) 1px, transparent 1px);
+  --print-size: 20px 20px, 20px 20px;
+}
+html[data-reading-texture="dots"] {
+  --print-pattern: radial-gradient(var(--paper-line) 1px, transparent 1.5px);
+  --print-size: 14px 14px;
+}
+html:is([data-reading-texture="ruled"], [data-reading-texture="grid"], [data-reading-texture="dots"]) {
+  --paper-line: hsl(var(--primary) / 6%);
+}
+
+html[data-reading-measure="book"] {
+  --reading-measure: 42em;
+}
+html[data-reading-measure="narrow"] {
+  --reading-measure: 34em;
+}
+html[data-reading-tracking="relaxed"] {
+  --reading-tracking: 0.045em;
+}
+html[data-reading-tracking="wide"] {
+  --reading-tracking: 0.08em;
+}
+html[data-reading-paragraphs="tight"] {
+  --reading-paragraph-gap: 0.7em;
+}
+html[data-reading-paragraphs="open"] {
+  --reading-paragraph-gap: 1.65em;
+}
+html[data-reading-sheet="soft"] {
+  --reading-paper: hsl(var(--card) / 82%);
+}
+html[data-reading-sheet="paper"] {
+  --reading-paper: hsl(var(--card));
+}
+
+/* Scope columns to post bodies. Leave the TOC, controls, gallery, comments and
+   embeds outside the article alone. A phone can always use its available width. */
+html:is([data-reading-measure="book"], [data-reading-measure="narrow"]) article.prose > .custom-content {
+  max-inline-size: calc(var(--reading-measure) + 2 * var(--reading-inset, 0px));
+  margin-inline: auto;
+}
+html:is([data-reading-sheet="soft"], [data-reading-sheet="paper"]) article.prose > .custom-content {
+  --reading-inset: clamp(12px, 3.5vw, 40px);
+  padding: var(--reading-inset);
+  border-radius: max(var(--reading-radius), 8px);
+  background-color: var(--reading-paper);
+  box-shadow:
+    0 0 0 1px hsl(var(--foreground) / 6%),
+    0 8px 32px hsl(var(--foreground) / 5%);
+}
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-reading-sheet="paper"] article.prose > .custom-content {
+    background-image: var(--print-pattern);
+    background-size: var(--print-size);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-reading-sheet="soft"] {
+    --reading-paper: hsl(var(--card));
+  }
+}
+
+html:is([data-reading-tracking="relaxed"], [data-reading-tracking="wide"]) article.prose > .custom-content {
+  > :is(p, ul, ol, blockquote) {
+    letter-spacing: var(--reading-tracking);
+  }
+  :is(code, kbd, pre, .katex) {
+    letter-spacing: normal;
+  }
+}
+html:is([data-reading-paragraphs="tight"], [data-reading-paragraphs="open"]) article.prose > .custom-content > p {
+  margin-block: var(--reading-paragraph-gap);
+}

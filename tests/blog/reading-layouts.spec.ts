@@ -1,0 +1,174 @@
+import { expect, test } from '@playwright/test';
+import { READING_PRESETS } from '../../src/components/theme/reading-presets';
+
+test.beforeEach(async ({ context, page }) => {
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
+
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
+});
+
+test('layout and color undo restore only their own fields and expire after external changes', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance', 'ocean');
+    localStorage.setItem(
+      'appearance-reading',
+      JSON.stringify({
+        scaleVersion: 2,
+        fontSize: 114,
+        font: 'mono',
+        corners: 'square',
+        transparency: 'solid',
+        motion: 'reduced',
+      }),
+    );
+    window.addEventListener('reading-change', () => {
+      const root = document.documentElement;
+      root.dataset.changeCount = String(Number(root.dataset.changeCount || 0) + 1);
+    });
+  });
+  await page.goto('/post/getting-started');
+  const root = page.locator('html');
+  const panel = page.locator('.appearance-panel');
+  const undo = panel.locator('.appearance-undo');
+  await page.locator('[data-appearance-toggle]').click();
+  await expect(undo).toBeDisabled();
+  await panel.locator('[data-palette-id="camellia"]').click();
+  await panel.getByRole('button', { name: '阅读与界面', exact: true }).click();
+  await expect(undo).toBeDisabled();
+  await panel.getByRole('button', { name: '书卷', exact: true }).click();
+  await expect(root).toHaveAttribute('data-change-count', '1');
+  await expect(root).toHaveAttribute('data-reading-measure', 'book');
+  await expect(root).toHaveAttribute('data-reading-font', 'serif');
+  await expect(root).toHaveAttribute('data-reading-sheet', 'paper');
+  await expect(root).toHaveAttribute('data-reading-motion', 'reduced');
+  await expect(root).toHaveAttribute('data-reading-transparency', 'solid');
+  await expect(root).toHaveAttribute('data-reading-corners', 'square');
+  await expect(root).toHaveAttribute('data-appearance', 'camellia');
+  await panel.getByLabel('界面密度', { exact: true }).selectOption('compact');
+  await panel.getByLabel('纸张纹理', { exact: true }).selectOption('grid');
+  await expect(panel.locator('[data-reading-preset="book"]')).toHaveAttribute('aria-pressed', 'true');
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await expect(root).toHaveAttribute('data-reading-font-size', '114');
+  await expect(root).toHaveAttribute('data-reading-font', 'mono');
+  await expect(root).toHaveAttribute('data-reading-sheet', 'clear');
+  await expect(root).toHaveAttribute('data-reading-texture', 'grid');
+  await expect(root).toHaveAttribute('data-reading-density', 'compact');
+  await panel.getByRole('button', { name: '外观预设', exact: true }).click();
+  await undo.click();
+  await expect(root).toHaveAttribute('data-appearance', 'ocean');
+  await expect(undo).toBeDisabled();
+  await panel.locator('[data-palette-id="citrus"]').click();
+  await panel.getByRole('button', { name: '阅读与界面', exact: true }).click();
+  await panel.locator('[data-reading-preset="journal"]').click();
+  await panel.getByLabel('正文字距', { exact: true }).selectOption('normal');
+  await expect(undo).toBeDisabled();
+  await expect(panel.locator('[data-reading-preset][aria-pressed="true"]')).toHaveCount(0);
+  await panel.locator('[data-reading-preset="large"]').click();
+  await expect(undo).toBeEnabled();
+  const other = await context.newPage();
+  await other.goto('/about');
+  await other.evaluate(() => {
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, fontSize: 108 }));
+    localStorage.setItem('appearance', 'harbor');
+  });
+  await expect(root).toHaveAttribute('data-reading-font-size', '108');
+  await expect(root).toHaveAttribute('data-appearance', 'harbor');
+  await expect(undo).toBeDisabled();
+  await panel.getByRole('button', { name: '外观预设', exact: true }).click();
+  await expect(undo).toBeDisabled();
+  await other.close();
+});
+
+test('printed book measures and paper textures are independent and survive reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1512, height: 900 });
+  await page.goto('/en/post/getting-started');
+  const root = page.locator('html');
+  const post = page.locator('article.prose > .custom-content');
+  const panel = page.locator('.appearance-panel');
+  const paragraph = post.locator(':scope > p').first();
+  const before = await post.evaluate((el) => el.clientWidth);
+  await page.locator('[data-appearance-toggle]').click();
+  await panel.locator('[data-palette-id="porcelain"]').click();
+  await panel.getByRole('button', { name: 'Reading & layout' }).click();
+  await panel.locator('[data-reading-preset="book"]').click();
+  const width = await post.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return (el.clientWidth - 2 * Number.parseFloat(css.paddingLeft)) / Number.parseFloat(css.fontSize);
+  });
+  expect(width).toBeCloseTo(42, 1);
+  expect(await post.evaluate((el) => el.clientWidth)).toBeLessThan(before);
+  await expect(post).toHaveCSS('background-image', /radial-gradient/);
+  for (const [texture, css] of [
+    ['plain', /^none$/],
+    ['dots', /radial-gradient/],
+    ['ruled', /linear-gradient/],
+    ['grid', /linear-gradient.+linear-gradient/],
+  ] as const) {
+    await panel.getByLabel('Paper texture', { exact: true }).selectOption(texture);
+    await expect(post).toHaveCSS('background-image', css);
+    await expect(page.locator('.page-reading-stage')).toHaveCSS('background-image', css);
+  }
+  await panel.getByLabel('Paragraph gap', { exact: true }).selectOption('open');
+  await panel.getByLabel('Letter spacing', { exact: true }).selectOption('wide');
+  const spacing = await paragraph.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.marginTop, css.letterSpacing].map((value) => Number.parseFloat(value) / Number.parseFloat(css.fontSize));
+  });
+  expect(spacing[0]).toBeCloseTo(1.65);
+  expect(spacing[1]).toBeCloseTo(0.08);
+  await expect(post.locator('code').first()).toHaveCSS('letter-spacing', 'normal');
+  await page.reload();
+  await expect(root).toHaveAttribute('data-reading-measure', 'book');
+  await expect(root).toHaveAttribute('data-reading-tracking', 'wide');
+  await expect(root).toHaveAttribute('data-reading-paragraphs', 'open');
+  await expect(post).toHaveCSS('background-image', /linear-gradient.+linear-gradient/);
+  await page.emulateMedia({ contrast: 'more' });
+  await expect(post).toHaveCSS('background-image', 'none');
+});
+
+for (const locale of ['zh', 'en', 'ja'] as const) {
+  test(`all six layouts fit a narrow ${locale} article, keep code scrollable and reset in place`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${locale === 'zh' ? '' : `/${locale}`}/post/getting-started`);
+    const panel = page.locator('.appearance-panel');
+    const post = page.locator('article.prose > .custom-content');
+    const root = page.locator('html');
+    await page.locator('[data-appearance-toggle]').click();
+    await panel.locator('.appearance-tabs button').nth(1).click();
+    const reading = panel.locator('[data-reading-preset]');
+    await expect(reading).toHaveCount(READING_PRESETS.length);
+    for (const preset of READING_PRESETS) {
+      const button = panel.getByRole('button', { name: preset[locale], exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(root).toHaveAttribute('data-reading-font-size', String(preset.layout.fontSize));
+      const result = await post.evaluate((el) => {
+        const p = el.querySelector('p');
+        const pre = el.querySelector('pre');
+        return {
+          width: el.getBoundingClientRect().right,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          codeOverflow: pre ? getComputedStyle(pre).overflowX : null,
+          font: p && getComputedStyle(p).fontFamily,
+        };
+      });
+      expect(result.width).toBeLessThanOrEqual(320);
+      expect(result.overflow, preset.id).toBeLessThanOrEqual(1);
+      expect(result.codeOverflow).toMatch(/auto|scroll/);
+      if (preset.id === 'book') expect(result.font).toMatch(/Mincho|Serif/);
+    }
+    await panel.locator('[data-reading-preset="large"]').click();
+    await panel.locator('.appearance-footer button').click();
+    await expect(panel.locator('[data-reading-preset="daily"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.appearance-undo')).toBeDisabled();
+    await expect(post).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  });
+}
