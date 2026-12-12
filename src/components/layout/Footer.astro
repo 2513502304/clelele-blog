@@ -24,7 +24,7 @@ const startYear = siteConfig?.startYear ?? currentYear;
 <footer class={cn('mt-auto pb-6', className)}>
   <div class={cn('mx-auto flex flex-col items-center gap-3 px-6 md:pb-10 md:px-3', MAX_WIDTH.content)}>
     <!-- Announcements Entry -->
-    <FooterAnnouncementEntry client:load />
+    <FooterAnnouncementEntry client:only="react" />
 
     <!-- Site Stats -->
     <div class="text-muted-foreground flex flex-wrap items-center justify-center gap-6 text-sm md:gap-4">

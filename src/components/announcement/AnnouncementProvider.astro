@@ -10,8 +10,8 @@ import AnnouncementToaster from './AnnouncementToaster';
 ---
 
 <!-- React components for Toast and Popup -->
-<AnnouncementToaster client:load />
-<AnnouncementListPopup client:load />
+<AnnouncementToaster client:only="react" />
+<AnnouncementListPopup client:only="react" />
 
 <script>
   import { initAnnouncementState } from '@store/announcement';

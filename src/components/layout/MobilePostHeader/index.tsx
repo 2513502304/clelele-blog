@@ -6,7 +6,7 @@
  */
 
 import { animation } from '@constants/design-tokens';
-import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree, useIsTablet } from '@hooks/index';
+import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree } from '@hooks/index';
 import { useCurrentHeading } from '@hooks/useCurrentHeading';
 import { useTranslation } from '@hooks/useTranslation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -14,36 +14,13 @@ import { HeadingTitle } from './HeadingTitle';
 import { MobileTOCDropdown } from './MobileTOCDropdown';
 import { ProgressCircle } from './ProgressCircle';
 
-interface MobilePostHeaderProps {
-  homeHref: string;
-  /** Type of logo element to display */
-  logoElement: 'image' | 'text';
-  /** Text to display when logoElement is 'text' */
-  logoText?: string;
-  /** Optimized logo image URL shared with the desktop header. */
-  logoSrc?: string;
-  /** Whether to enable CSS counter numbering in TOC (default: true) */
-  enableNumbering?: boolean;
+interface Props {
+  logo: React.ReactNode;
+  enableNumbering: boolean;
 }
 
-function Logo({ homeHref, logoElement, logoSrc, logoText }: MobilePostHeaderProps) {
-  return (
-    <a href={homeHref} className="flex items-center gap-1">
-      {logoElement === 'image' && logoSrc ? (
-        <img src={logoSrc} alt="clelele" className="h-8 w-auto" width={89} height={32} />
-      ) : (
-        <span className="logo-text">{logoText}</span>
-      )}
-    </a>
-  );
-}
-
-/** Astro hydrates on the first media match. Unmount observers again when a reader widens the window. */
-export function MobilePostHeader(props: MobilePostHeaderProps) {
-  return useIsTablet() ? <MobileHeadings {...props} /> : <Logo {...props} />;
-}
-
-function MobileHeadings({ enableNumbering = true, ...logo }: MobilePostHeaderProps) {
+/** Only mounted while the article header fits the mobile breakpoint. */
+export default function MobilePostHeader({ enableNumbering, logo }: Props) {
   const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
 
@@ -107,7 +84,7 @@ function MobileHeadings({ enableNumbering = true, ...logo }: MobilePostHeaderPro
             exit={{ opacity: 0 }}
             transition={shouldReduceMotion ? { duration: 0 } : animation.spring.gentle}
           >
-            <Logo {...logo} />
+            {logo}
           </motion.div>
         )}
       </AnimatePresence>
