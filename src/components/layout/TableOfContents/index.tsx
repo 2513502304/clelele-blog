@@ -5,12 +5,11 @@
  * Uses custom hooks for state management and sub-components for better organization.
  */
 
-import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree } from '@hooks/index';
+import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree, useIsTablet } from '@hooks/index';
 import { useTranslation } from '@hooks/useTranslation';
+import { useStore } from '@nanostores/react';
+import { $isDrawerOpen } from '@store/modal';
 import { HeadingList } from './HeadingList';
-
-// Constants
-const SCROLL_OFFSET_TOP = 120; // Offset for header height when detecting active heading
 
 interface TableOfContentsProps {
   /** Whether headings should be expanded by default */
@@ -19,17 +18,19 @@ interface TableOfContentsProps {
   enableNumbering?: boolean;
 }
 
-/**
- * TableOfContents Component
- *
- * Main container for the table of contents. Manages heading state and
- * delegates rendering to HeadingList sub-component.
- */
-export function TableOfContents({ defaultExpanded = false, enableNumbering = true }: TableOfContentsProps = {}) {
+/** The desktop rail and phone drawer share markup but only the visible one needs to track headings. */
+export function TableOfContents({ isDrawer = false, ...props }: TableOfContentsProps & { isDrawer?: boolean }) {
+  const isTablet = useIsTablet();
+  const drawerOpen = useStore($isDrawerOpen);
+  if (isDrawer !== isTablet || (isDrawer && !drawerOpen)) return null;
+  return <ArticleContents {...props} />;
+}
+
+function ArticleContents({ defaultExpanded = false, enableNumbering = true }: TableOfContentsProps) {
   const { t } = useTranslation();
   // Use custom hooks for heading tree, active heading, and expand/collapse state
   const headings = useHeadingTree();
-  const activeId = useActiveHeading({ offsetTop: SCROLL_OFFSET_TOP });
+  const activeId = useActiveHeading();
   const { expandedIds, setExpandedIds } = useExpandedState({
     headings,
     activeId,

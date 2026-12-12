@@ -54,3 +54,69 @@ test('the phone logo keeps readers in the current language on articles and lists
   await expect(logo).toHaveAttribute('href', '/en/');
   await expect(page.locator('#site-header').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
 });
+
+test('the outline follows the last tab click, including a quick reversal and window resize', async ({ page }) => {
+  await page.goto('/post/astro-koharu-guide');
+  const rail = page.locator('main .page-home-sider');
+  const outline = rail.locator('.toc-container');
+  await expect(outline).toBeVisible();
+  await expect(page.locator('.toc-container')).toHaveCount(1);
+  const info = rail.getByRole('button', { name: '站点概览' });
+  const contents = rail.getByRole('button', { name: '文章目录' });
+  await expect(contents).toHaveAttribute('aria-pressed', 'true');
+
+  await info.focus();
+  await page.keyboard.press('Space');
+  await expect(info).toHaveAttribute('aria-pressed', 'true');
+  await contents.focus();
+  await page.keyboard.press('Enter');
+  await expect(contents).toHaveAttribute('aria-pressed', 'true');
+  // Wait past the old delayed hide, including when transitions are disabled.
+  await page.waitForTimeout(250);
+  await expect(outline).toBeVisible();
+  await expect(rail.locator('.sider-slot:not(.hidden)')).toHaveAttribute('data-slot-type', 'directory');
+
+  await rail.getByRole('button', { name: '系列文章' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.toc-container')).toHaveCount(0);
+  await page.locator('#mobile-menu-container button').click();
+  const drawer = page.locator('#mobile-drawer');
+  await expect(drawer.getByRole('button', { name: '系列文章' })).toHaveAttribute('aria-pressed', 'true');
+  await drawer.getByRole('button', { name: '文章目录' }).click();
+  await expect(drawer.locator('.toc-container')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.toc-container')).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(outline).toBeVisible();
+  await expect(contents).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('heading tracking ignores surrounding navigation and refreshes in-place article content', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/post/astro-koharu-guide');
+  const outline = page.locator('main .toc-container');
+  const target = outline.locator('a.heading-link[data-level="2"]').nth(2);
+  await expect(target).toBeVisible();
+  const hash = await target.getAttribute('href');
+  if (!hash) throw new Error('Missing article fragment');
+  await target.click();
+  await expect(outline.locator('a[aria-current="location"]')).toHaveAttribute('href', hash);
+  await expect
+    .poll(() =>
+      page.evaluate((id) => Math.abs(document.getElementById(id)?.getBoundingClientRect().top ?? Infinity), hash.slice(1)),
+    )
+    .toBeLessThan(150);
+
+  await page.evaluate(() => {
+    const heading = document.createElement('h2');
+    heading.textContent = 'New section';
+    document.querySelector('article')?.append(heading);
+    document.dispatchEvent(new Event('content:decrypted'));
+  });
+  await expect(outline.getByRole('link', { name: 'New section' })).toBeAttached();
+  await expect(outline.locator('a[href^="#home-info-"]')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#site-header').getByRole('button', { name: '展开目录' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('#site-header a:visible img')).toBeVisible();
+});

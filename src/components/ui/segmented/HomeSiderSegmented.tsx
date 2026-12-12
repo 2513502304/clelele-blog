@@ -2,6 +2,7 @@ import { type OptionType, Segmented } from '@components/ui/segmented';
 import type { HomeSiderSegmentType } from '@constants/enum';
 import { HomeSiderSegmentType as SegmentTypeEnum } from '@constants/enum';
 import { useTranslation } from '@hooks/useTranslation';
+import { useStore } from '@nanostores/react';
 import { homeSiderSegmentType } from '@store/app';
 import React from 'react';
 import { RiArticleLine, RiDashboard3Line, RiListOrdered2 } from 'react-icons/ri';
@@ -18,6 +19,7 @@ type HomeSiderSegmentedProps = {
 
 export const HomeSiderSegmented = ({ className, ...props }: HomeSiderSegmentedProps) => {
   const { t } = useTranslation();
+  const selected = useStore(homeSiderSegmentType);
 
   const options: OptionType<HomeSiderSegmentType>[] = [
     {
@@ -40,6 +42,7 @@ export const HomeSiderSegmented = ({ className, ...props }: HomeSiderSegmentedPr
   return (
     <Segmented<HomeSiderSegmentType>
       {...props}
+      value={props.value ?? selected}
       options={options}
       className={cn(
         'flex w-fit cursor-pointer select-none rounded-sm bg-black/8 p-1 font-semibold text-xs backdrop-blur-lg',

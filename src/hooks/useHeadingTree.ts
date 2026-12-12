@@ -73,8 +73,12 @@ export function useHeadingTree(): Heading[] {
   const [headings, setHeadings] = useState<Heading[]>([]);
 
   useEffect(() => {
-    const buildTree = () => {
+    let previousArticle: HTMLElement | null = null;
+    const buildTree = (event?: Event) => {
       const articleContent = document.querySelector('article');
+      // Decryption can replace an article's children without replacing the article itself.
+      if (event?.type === 'astro:page-load' && articleContent === previousArticle) return;
+      previousArticle = articleContent;
       if (!articleContent) {
         setHeadings([]);
         return;

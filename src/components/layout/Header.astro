@@ -30,10 +30,13 @@ const logoSrc = logoImage.src;
   transition:name="site-header"
 >
   <div class={`mx-auto flex items-center justify-between tablet:w-full px-6 tablet:pl-10 tablet:pr-3 ${MAX_WIDTH.content}`}>
-    <!-- Desktop: Always show logo -->
+    <!-- A static home link also covers phones outside an article. -->
     <a
-      transition:persist={`page-header-avatar-${locale}`}
-      class="tablet:hidden -my-4 mr-4 flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap"
+      transition:persist={`page-header-avatar-${locale}-${isPostPage ? 'post' : 'list'}`}
+      class:list={[
+        '-my-4 mr-4 flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap',
+        isPostPage ? 'tablet:hidden' : 'tablet:m-0 tablet:grow',
+      ]}
       href={homeHref}
       target="_self"
       title={alternate || title}
@@ -41,18 +44,18 @@ const logoSrc = logoImage.src;
     >
       {showLogo ? <img src={logoSrc} alt="clelele" class="h-8 w-auto" width={89} height={32} /> : <p class="logo-text">{alternate || title}</p>}
     </a>
-    <!-- Mobile: MobilePostHeader (shows heading on post pages, logo otherwise) -->
-    <div class="tablet:flex tablet:grow hidden items-center justify-center">
-      <MobilePostHeader
-        client:only="react"
-        isPostPage={isPostPage}
-        homeHref={homeHref}
-        enableNumbering={tocNumbering}
-        logoElement={showLogo ? 'image' : 'text'}
-        logoText={alternate || title}
-        logoSrc={logoSrc}
-      />
-    </div>
+    {isPostPage && (
+      <div class="tablet:flex tablet:grow hidden items-center justify-center">
+        <MobilePostHeader
+          client:media="(max-width: 992px)"
+          homeHref={homeHref}
+          enableNumbering={tocNumbering}
+          logoElement={showLogo ? 'image' : 'text'}
+          logoText={alternate || title}
+          logoSrc={logoSrc}
+        />
+      </div>
+    )}
     <Navigator client:load currentPath={Astro.url.pathname} locale={locale} />
   </div>
   {christmasConfig.enabled && christmasConfig.features.christmasCoverDecoration && <ChristmasLights />}
