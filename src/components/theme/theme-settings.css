@@ -115,13 +115,30 @@
 }
 .appearance-preset {
   display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 7px;
   font-size: 11px;
   cursor: pointer;
   text-align: center;
 }
+.appearance-swatch[data-appearance="original"] {
+  --palette-hue: 0;
+  --palette-saturation: 12%;
+  --paper-lightness: 99%;
+  --day-ink: 351 77% 62%;
+  --night-ink: 350 77% 70%;
+}
 .appearance-swatch {
+  --sample-page: hsl(var(--palette-hue) var(--palette-saturation) var(--paper-lightness));
+  --paper-line: hsl(var(--day-ink) / 8%);
   position: relative;
+  overflow: hidden;
+  background-color: var(--sample-page);
+  background-image: var(--print-pattern);
+  background-size: var(--print-size);
+  color: hsl(var(--day-ink));
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -133,6 +150,17 @@
   transition:
     transform 150ms ease,
     box-shadow 150ms ease;
+}
+html.dark .appearance-swatch {
+  --sample-page: hsl(var(--palette-hue) 23% 19%);
+  --paper-line: hsl(var(--night-ink) / 8%);
+  color: hsl(var(--night-ink));
+  border-color: hsl(var(--night-ink) / 24%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+html.dark .appearance-swatch[data-appearance="original"] {
+  --palette-hue: 216;
+  --sample-page: hsl(216 13% 15%);
 }
 .appearance-swatch > span {
   align-self: start;
@@ -154,11 +182,26 @@
 .appearance-swatch i + i {
   width: 42%;
 }
-.appearance-swatch svg {
+.palette-check {
   position: absolute;
-  bottom: 8px;
-  right: 7px;
-  width: 13px;
+  top: 5px;
+  right: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--sample-page);
+}
+.palette-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.appearance-swatch:has(.palette-print) i {
+  width: 22%;
+}
+.appearance-swatch:has(.palette-print) i + i {
+  width: 14%;
 }
 .appearance-preset[aria-pressed="true"] .appearance-swatch {
   outline: 2px solid hsl(var(--primary));

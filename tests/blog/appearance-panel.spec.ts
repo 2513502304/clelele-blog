@@ -41,3 +41,40 @@ for (const [locale, width, height] of [
     await expect(trigger).toBeFocused();
   });
 }
+
+test('printed palettes match the live page in both modes and keep independent reading choices', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, font: 'sans', fontSize: 108 }));
+  });
+  await page.goto('/post/getting-started');
+  await page.locator('[data-appearance-toggle]').click();
+  const root = page.locator('html');
+  const prints = page.locator('[data-palette-id]').filter({ has: page.locator('.palette-print') });
+  await expect(prints).toHaveCount(6);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect.poll(() => root.evaluate((el) => el.classList.contains('dark'))).toBe(colorScheme === 'dark');
+    for (const button of await prints.all()) {
+      await button.click();
+      const id = (await button.getAttribute('data-palette-id')) ?? '';
+      await expect(root).toHaveAttribute('data-appearance', id);
+      await expect(root).toHaveAttribute('data-reading-font', 'sans');
+      await expect(root).toHaveAttribute('data-reading-font-size', '108');
+      const { sample, actual, texture } = await button.locator('.appearance-swatch').evaluate((el) => {
+        const probe = document.createElement('span');
+        const background = document.documentElement.classList.contains('dark') ? '--card' : '--background';
+        probe.style.cssText = `background: hsl(var(${background})); color: hsl(var(--primary));`;
+        document.body.append(probe);
+        const colors = (e: Element) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor];
+        const actual = colors(probe);
+        probe.remove();
+        const stage = document.querySelector('.page-reading-stage');
+        return { sample: colors(el), actual, texture: stage && getComputedStyle(stage).backgroundImage };
+      });
+      expect(sample, `${colorScheme} ${id}`).toEqual(actual);
+      expect(texture).toContain('gradient');
+    }
+  }
+  await page.reload();
+  await expect(root).toHaveAttribute('data-appearance', 'orbit');
+});

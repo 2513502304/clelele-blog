@@ -60,7 +60,7 @@ const socials = [
 <html lang="zh-CN" data-appearance="original">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex,nofollow" /><title>clelele · 侧栏设计预览</title></head>
 <body>
-  <header class="study-header"><div><span class="eyebrow">CLELELE / SIDEBAR STUDIES</span><h1>页面的留白，也可以有性格。</h1><p>四种侧栏方向 · 同一组内容 · 沿用网站的 18 套主题</p></div><div class="study-controls"><label>主题<select id="palette">{APPEARANCES.map(p => <option value={p.id}>{p.zh}</option>)}</select></label><button id="dark" type="button" aria-pressed="false"><Icon name="ri:moon-line" />深色</button></div></header>
+  <header class="study-header"><div><span class="eyebrow">CLELELE / SIDEBAR STUDIES</span><h1>页面的留白，也可以有性格。</h1><p>四种侧栏方向 · 同一组内容 · 沿用网站的 {APPEARANCES.length} 套主题</p></div><div class="study-controls"><label>主题<select id="palette">{APPEARANCES.map(p => <option value={p.id}>{p.zh}</option>)}</select></label><button id="dark" type="button" aria-pressed="false"><Icon name="ri:moon-line" />深色</button></div></header>
   <main class="study-grid">
     {concepts.map(c => <section class="study" data-concept={c.id}>
       <header class="concept-heading"><span>{c.letter}</span><div><h2>{c.name}</h2><p>{c.label}</p></div><button type="button" class="focus-concept" aria-label={`单独预览${c.name}`} data-focus={c.id}><Icon name="ri:expand-diagonal-line" /></button></header>

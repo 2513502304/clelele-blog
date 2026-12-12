@@ -4,6 +4,7 @@ import { RiCheckboxCircleFill, RiCloseLine, RiDragMove2Line, RiPaletteLine } fro
 import { useDraggablePanel } from '@/hooks/useDraggablePanel';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APPEARANCES, type Appearance, resetAppearance, setAppearance } from './appearance';
+import { PaletteIllustration } from './PaletteIllustration';
 import { ReadingControls } from './ReadingControls';
 import { DEFAULT_READING, getReadingPreferences, type ReadingPreferences, setReadingPreferences } from './reading-preferences';
 import { SceneryControls } from './SceneryControls';
@@ -168,18 +169,18 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
                       key={preset.id}
                       type="button"
                       className="appearance-preset"
+                      data-palette-id={preset.id}
                       aria-pressed={appearance === preset.id}
                       onClick={() => choose(preset.id)}
                     >
-                      <span
-                        className="appearance-swatch"
-                        style={{ backgroundColor: preset.color, color: preset.ink }}
-                        aria-hidden
-                      >
-                        <span className={['paper', 'graphite'].includes(preset.id) ? 'serif' : ''}>Aa</span>
+                      <span className="appearance-swatch" data-appearance={preset.id} aria-hidden>
+                        <span className={['paper', 'graphite', 'camellia', 'porcelain'].includes(preset.id) ? 'serif' : ''}>
+                          Aa
+                        </span>
                         <i />
                         <i />
-                        {appearance === preset.id && <RiCheckboxCircleFill aria-hidden="true" />}
+                        <PaletteIllustration id={preset.id} />
+                        {appearance === preset.id && <RiCheckboxCircleFill className="palette-check" aria-hidden="true" />}
                       </span>
                       <span>{preset[lang]}</span>
                     </button>
