@@ -1,6 +1,4 @@
 ---
-import { Badge } from '@components/ui/badge';
-import { Button } from '@components/ui/button';
 import { categoryMap } from '@constants/category';
 import { Routes } from '@constants/router';
 import { siteConfig } from '@constants/site-config';
@@ -15,10 +13,10 @@ import {
 import { toPostRefs } from '@lib/content/transforms';
 import { getLqipStyle } from '@lib/lqip';
 import { routeBuilder } from '@lib/route';
-import { cn } from '@lib/utils';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, t } from '@/i18n';
 import type { PostRef } from '@/types/blog';
+import CardLink from './CardLink.astro';
 import FlippedCard from './FlippedCard.astro';
 
 interface CategoryWithPosts {
@@ -52,96 +50,169 @@ const categoryPosts: CategoryWithPosts[] = await Promise.all(
 <div class="grid w-full grid-cols-2 gap-8 gap-y-4 md:grid-cols-1">
   {
     categoryPosts.map((category) => {
-      const parentCategory = category?.parentCategory;
-      const parentCategoryLink = parentCategory
-        ? localizedPath(Routes.Categories + '/' + (category?.link.split('/').slice(0, -1).join('/') ?? ''), locale)
-        : '';
-      const categoryInfo = category?.category;
-      const categoryLink = localizedPath(Routes.Categories + '/' + (category?.link ?? ''), locale);
-      const childrenLen = categoryInfo?.children?.length ?? 0;
-      const posts = category?.posts?.slice(0, 6 - (childrenLen ?? 0));
-      const displayName = translateCategoryName(category?.label ?? categoryInfo?.name ?? '', locale);
+      const parent = category.parentCategory;
+      const parentLink = localizedPath(`${Routes.Categories}/${category.link.split('/').slice(0, -1).join('/')}`, locale);
+      const categoryLink = localizedPath(`${Routes.Categories}/${category.link}`, locale);
+      const children = category.category?.children ?? [];
+      const posts = category.posts.slice(0, Math.max(0, 6 - children.length));
+      const count = category.posts.length;
+      const postCount = t(locale, count === 1 ? 'category.onePost' : 'category.postCount', { count });
+      const displayName = translateCategoryName(category.label ?? category.category?.name ?? category.link, locale);
       return (
-        <FlippedCard>
-          <div slot="front" class="flex-center relative h-full rounded-md px-2 py-4">
+        <FlippedCard label={t(locale, 'category.postsInCategory', { name: displayName })}>
+          <span slot="front" class="category-face flex-center relative isolate h-full px-3 py-4 text-white">
             <img
               style={getLqipStyle(category.image)}
               src={category.image}
-              alt={category.label}
+              alt=""
               loading="lazy"
               decoding="async"
-              class="absolute inset-0 -z-10 h-full w-full rounded-md object-cover"
+              class="absolute inset-0 -z-10 h-full w-full object-cover"
             />
-            <div class="bg-shoka-card-mask absolute inset-0 -z-10 h-full w-full rounded-md opacity-25" />
-            <h2 class="text-2xl text-white">{displayName}</h2>
-            {parentCategory?.name ? (
-              <Badge variant="shoka-tag" className="absolute right-3 top-2.5 text-xs text-white opacity-80 shadow-sm">
-                {translateCategoryName(parentCategory.name, locale)}
-              </Badge>
-            ) : null}
-          </div>
-          <div slot="back" class="bg-card relative h-full flex-col rounded-md px-6 pt-16 pb-4">
-            <div
-              class={cn(
-                'from-gradient-shoka-button-start to-gradient-shoka-button-end absolute top-4 -left-4 grid h-8 max-w-[calc(100%+2rem)] place-items-center rounded-r-md bg-linear-to-l px-4',
-                "after:absolute after:top-full after:-left-4 after:h-0 after:w-0 after:border-t-0 after:border-r-16 after:border-b-16 after:border-l-16 after:border-transparent after:content-['']",
-                'after:border-r-gradient-shoka-button-end',
-              )}
-            >
-              <a class="hover:animate-vertical-shake block text-base text-white" href={categoryLink}>
-                {displayName}
-              </a>
-            </div>
-            <div class="grid max-h-24 grid-cols-2 gap-x-5 gap-y-3 overflow-auto">
-              {categoryInfo?.children?.length
-                ? categoryInfo.children.map((child) => (
-                    <a
-                      href={`${categoryLink}/${categoryMap[child?.name]}`}
-                      class="text-primary hover:text-blue truncate text-left transition-colors duration-300"
-                    >
-                      {translateCategoryName(child.name, locale)}
-                    </a>
-                  ))
-                : null}
+            <span class="bg-shoka-card-mask absolute inset-0 -z-10 opacity-35" />
+            <span class="shadow-text text-center text-2xl">{displayName}</span>
+            <span class="category-count absolute bottom-3 left-3 flex items-center gap-1.5 text-xs">
+              <Icon name="ri:article-line" aria-hidden="true" />
+              {postCount}
+            </span>
+            {parent?.name && (
+              <span class="absolute right-3 top-2.5 rounded-full bg-black/55 px-2 py-1 text-xs">
+                {translateCategoryName(parent.name, locale)}
+              </span>
+            )}
+          </span>
+          <div slot="back" class="category-content bg-card relative isolate flex h-full min-w-0 flex-col shadow-card">
+            <img
+              class="category-watermark"
+              src={category.image}
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+            <a href={categoryLink} class="category-ribbon truncate font-semibold">
+              {displayName}
+            </a>
+            <div class="category-entries grid min-h-0 grow content-start gap-x-4 gap-y-2 overflow-auto">
+              {children.map((child) => (
+                <a
+                  href={`${categoryLink}/${categoryMap[child.name]}`}
+                  class="truncate text-left transition-colors duration-200"
+                >
+                  {translateCategoryName(child.name, locale)}
+                </a>
+              ))}
               {posts.map((post) => (
                 <a
                   href={localizedPath(routeBuilder(Routes.Post, post), locale)}
-                  class="text-primary hover:text-blue truncate text-left transition-colors duration-300"
+                  class="truncate text-left transition-colors duration-200"
                 >
                   {post.title}
                 </a>
               ))}
             </div>
-            <p class="text-muted-foreground absolute bottom-4 left-6 flex items-center text-sm">
-              {parentCategory?.name ? (
-                <a
-                  href={parentCategoryLink}
-                  class="group hover:text-blue mr-1 flex cursor-pointer items-center transition duration-300"
-                >
-                  <Icon name="ri:flag-fill" class="mr-0.5 text-base" />
-                  <span class="mr-2">{translateCategoryName(parentCategory.name, locale)}</span>
-                </a>
-              ) : null}
-              <Fragment>
-                <Icon name="gg:loadbar-doc" class="mr-0.5 text-base" />
-                {categoryInfo?.children?.length
-                  ? `${t(locale, 'category.subCategoryCount', { count: categoryInfo.children.length })}, `
-                  : ''}
-                {t(locale, 'category.postCount', { count: category.posts?.length ?? 0 })}
-              </Fragment>
-            </p>
-            <a href={categoryLink} aria-label="more info" class="absolute right-0 bottom-0">
-              <Button
-                className={cn(
-                  'bg-gradient-shoka-button rounded-2xl rounded-se-none rounded-es-none transition-all hover:translate-x-1 hover:translate-y-1 hover:scale-105 md:h-7 md:px-2 md:py-1 md:text-xs',
+            <div class="category-footer flex items-end justify-between gap-2">
+              <div class="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 self-center pb-1 text-xs">
+                {parent?.name && (
+                  <a href={parentLink} class="hover:text-blue flex items-center gap-1 transition-colors">
+                    <Icon name="ri:flag-fill" aria-hidden="true" />
+                    {translateCategoryName(parent.name, locale)}
+                  </a>
                 )}
-              >
-                more...
-              </Button>
-            </a>
+                {children.length > 0 && <span>{t(locale, children.length === 1 ? 'category.oneSubCategory' : 'category.subCategoryCount', { count: children.length })}</span>}
+                <span class="flex items-center gap-1">
+                  <Icon name="gg:loadbar-doc" aria-hidden="true" />
+                  {postCount}
+                </span>
+              </div>
+              <CardLink href={categoryLink} label={t(locale, 'category.viewAll')} title={displayName} />
+            </div>
           </div>
         </FlippedCard>
       );
     })
   }
 </div>
+
+<style>
+  .category-face,
+  .category-content {
+    border-radius: var(--reading-radius);
+  }
+  .category-face {
+    overflow: hidden;
+  }
+  .category-count {
+    padding: 4px 8px;
+    border-radius: 2rem;
+    background: rgb(20 17 31 / 54%);
+  }
+  .category-watermark {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    object-fit: cover;
+    border-radius: inherit;
+    width: 74%;
+    height: 100%;
+    opacity: 0.14;
+    mask-image: linear-gradient(105deg, transparent 12%, black);
+    pointer-events: none;
+  }
+  .category-content {
+    container: card-copy / inline-size;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+  }
+  .category-ribbon {
+    position: relative;
+    align-self: start;
+    flex: none;
+    max-width: calc(100% - 3.5rem);
+    min-height: 34px;
+    margin-inline-start: -0.5rem;
+    padding: 0.375rem 1rem 0.375rem 1.5rem;
+    border-radius: 0.25rem 1.5rem 1.5rem 0;
+    background-color: hsl(var(--primary) / 12%);
+    color: hsl(var(--primary));
+  }
+  .category-entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.125rem 1.25rem;
+    counter-reset: entry;
+  }
+  .category-entries a {
+    counter-increment: entry;
+    color: hsl(var(--foreground));
+  }
+  .category-entries a::before {
+    content: counter(entry, decimal-leading-zero);
+    display: inline-block;
+    margin-inline-end: 0.625rem;
+    color: hsl(var(--primary));
+    font-size: 0.75em;
+    font-variant-numeric: tabular-nums;
+  }
+  .category-entries a:is(:hover, :focus-visible) {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .category-entries a:focus-visible {
+    outline-offset: -2px;
+  }
+  .category-footer {
+    padding-inline-start: 1.25rem;
+  }
+  .category-footer :global(.post-more) {
+    flex: none;
+  }
+  @container card-copy (width < 22rem) {
+    .category-entries {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .category-entries,
+    .category-footer {
+      padding-inline-start: 0.875rem;
+    }
+  }
+</style>

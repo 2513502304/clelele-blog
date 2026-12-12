@@ -60,7 +60,7 @@ test('native tag rows react to late content, reflow and navigation without a Rea
   }
 });
 
-test('without JavaScript article and tag links remain available in native scrollers', async ({ browser, baseURL }) => {
+test('without JavaScript readers can still open categories and reach article and tag links', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 680 } });
   try {
     await page.route('**/*', (route) =>
@@ -72,6 +72,11 @@ test('without JavaScript article and tag links remain available in native scroll
     await expect(card.locator('a[href*="/tags/"]').first()).toBeVisible();
     await expect(card.locator('.row-viewport').first()).toHaveCSS('overflow-x', 'auto');
     await expect(card.locator('.scrollable-row button[data-step]:visible')).toHaveCount(0);
+    const category = page.locator('.flip-card').first();
+    await category.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(category.locator('.category-ribbon')).toBeVisible();
+    await expect(category.locator('.post-more')).toHaveAttribute('href', /^\/ja\/categories\//);
   } finally {
     await page.close();
   }
@@ -130,3 +135,82 @@ for (const [path, width, scale, label] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('featured categories preview on hover and keep keyboard focus on their own visible side', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/en/');
+  const card = page.locator('.flip-card').first();
+  const trigger = card.locator('summary');
+  const ribbon = card.locator('.category-ribbon');
+  await expect(trigger).toHaveAccessibleName(/^Posts in .+/);
+  await expect(ribbon).toBeHidden();
+  await trigger.hover();
+  await expect(ribbon).toBeVisible();
+  await ribbon.focus();
+  await page.mouse.move(1, 1);
+  await expect(ribbon).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(ribbon).toBeHidden();
+  await page.keyboard.press('Enter');
+  // macOS WebKit's default Tab sequence skips links. Option+Tab includes them.
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(ribbon).toBeFocused();
+  const more = card.locator('.post-more');
+  await expect(more).toHaveAttribute('href', (await ribbon.getAttribute('href')) ?? '');
+  await expect(more).toHaveAccessibleName(/^View all · .+/);
+  await expect(card.locator('a button')).toHaveCount(0);
+  expect(
+    await card.evaluate(
+      (el) =>
+        el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition && a.transitionProperty === 'transform')
+          .length,
+    ),
+  ).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(ribbon).toBeHidden();
+  await trigger.evaluate((el) => el.blur());
+  await trigger.hover();
+  await expect(ribbon).toBeVisible();
+  await page.mouse.move(1, 1);
+  await expect(ribbon).toBeHidden();
+});
+
+test.describe('touch category cards', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 715 } });
+  test('tapping opens and closes without sticky hover or accidental navigation', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('appearance-reading', JSON.stringify({ fontSize: 130, scaleVersion: 2 })),
+    );
+    await page.goto('/ja/');
+    const cards = page.locator('.flip-card');
+    await expect(cards.first()).toBeVisible();
+    for (const card of await cards.all()) {
+      await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const trigger = card.locator('summary');
+      await trigger.tap();
+      const action = card.locator('.post-more');
+      await expect(action).toBeVisible();
+      await expect(action).toHaveAttribute('href', /^\/ja\/categories\//);
+      const sizes = await card.evaluate((el) => {
+        const back = el.querySelector<HTMLElement>('.category-content');
+        const counts = el.querySelector('.category-footer > div');
+        const more = el.querySelector('.post-more');
+        if (!back || !counts || !more) throw new Error('Missing category content');
+        return [
+          back.scrollHeight <= el.clientHeight + 1,
+          back.scrollWidth <= el.clientWidth + 1,
+          counts.getBoundingClientRect().right <= more.getBoundingClientRect().left,
+          more.getBoundingClientRect().right <= innerWidth,
+        ];
+      });
+      expect(sizes).toEqual([true, true, true, true]);
+      await trigger.locator('.flip-handle').tap();
+      await expect(action).toBeHidden();
+    }
+    await expect(page).toHaveURL(/\/ja\/$/);
+  });
+});

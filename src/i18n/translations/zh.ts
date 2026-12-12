@@ -63,6 +63,7 @@ export const uiStrings = {
 
   // ── Categories & Tags ───────────────────────────────────────
   'category.allCategories': '所有分类',
+  'category.viewAll': '查看全部',
   'category.postsInCategory': '{name} 分类下的文章',
   'category.totalCategories': '共 {count} 个分类',
   'category.categoryLabel': '分类',
@@ -498,6 +499,8 @@ export const uiStrings = {
   'notFound.message': '喵？页面被吃掉了~',
 
   // ── Category Stats ────────────────────────────────────────
+  'category.onePost': '{count} 篇文章',
+  'category.oneSubCategory': '{count} 个子分类',
   'category.subCategoryCount': '{count} 个子分类',
   'category.postCount': '{count} 篇文章',
 

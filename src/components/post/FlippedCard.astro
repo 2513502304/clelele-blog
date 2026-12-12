@@ -1,111 +1,173 @@
 ---
+import { Icon } from 'astro-icon/components';
+
 export interface Props {
+  label: string;
   className?: string;
-  /**
-   * 翻转方向
-   * @default 'horizontal'
-   */
   direction?: 'horizontal' | 'vertical';
-  /**
-   * 翻转动画时长(ms)
-   * @default 600
-   */
+  /** Duration in milliseconds for readers who allow motion. */
   duration?: number;
-  /**
-   * 防误触延迟(ms)，hover 后等待一段时间再翻转
-   * @default 100
-   */
+  /** Ignore a mouse crossing the card on the way to another destination. */
   delay?: number;
-  /**
-   * 是否禁用翻转
-   * @default false
-   */
   disabled?: boolean;
 }
 
-const { className, direction = 'horizontal', duration = 600, delay = 100, disabled = false } = Astro.props;
+const { label, className, direction = 'horizontal', duration = 500, delay = 100, disabled = false } = Astro.props;
 ---
 
-<div class:list={['flip-card h-56', className, { 'flip-card-disabled': disabled }]} data-direction={direction}>
-  <div class="flip-card-inner">
-    <div class="flip-card-front">
+<details
+  class:list={['flip-card h-56 rounded-lg', className]}
+  data-direction={direction}
+  data-delay={delay}
+  style={`--turn-time: ${duration}ms`}
+  inert={disabled}
+>
+  <summary aria-label={label}>
+    <h2 class="flip-card-front">
       <slot name="front" />
-    </div>
-    <div class="flip-card-back">
-      <slot name="back" />
-    </div>
+    </h2>
+    <span class="flip-handle" aria-hidden="true">
+      <Icon name="ri:arrow-left-right-line" class="size-4" />
+      <Icon name="ri:close-line" class="size-5" />
+    </span>
+  </summary>
+  <div class="flip-card-back">
+    <slot name="back" />
   </div>
-</div>
+</details>
 
-<style define:vars={{ duration, delay }}>
+<script>
+  // Native disclosure keeps the links reachable by touch and keyboard without JS.
+  // Only a mouse preview should close when the pointer leaves the card.
+  const mounted = new WeakSet<HTMLDetailsElement>();
+  function enhance(card: HTMLDetailsElement) {
+    const trigger = card.querySelector('summary');
+    if (!trigger || mounted.has(card) || card.inert) return;
+    mounted.add(card);
+    let preview = false;
+    let inside = false;
+    let timer: number | undefined;
+    function endPreview() {
+      if (preview && !inside && !card.matches(':focus-within')) {
+        preview = false;
+        card.open = false;
+      }
+    }
+    card.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse' || !matchMedia('(any-hover: hover)').matches) return;
+      inside = true;
+      if (card.open) return;
+      timer = window.setTimeout(() => {
+        if (!inside || !card.isConnected || card.open) return;
+        preview = true;
+        card.open = true;
+      }, Number(card.dataset.delay));
+    });
+    card.addEventListener('pointerleave', () => {
+      inside = false;
+      window.clearTimeout(timer);
+      endPreview();
+    });
+    card.addEventListener('focusout', () => queueMicrotask(endPreview));
+    trigger.addEventListener('click', () => {
+      window.clearTimeout(timer);
+      preview = false;
+    });
+    card.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !card.open) return;
+      event.preventDefault();
+      preview = false;
+      card.open = false;
+      trigger.focus({ preventScroll: true });
+    });
+  }
+  function mount() {
+    document.querySelectorAll<HTMLDetailsElement>('details.flip-card').forEach(enhance);
+  }
+  document.addEventListener('astro:page-load', mount);
+  mount();
+</script>
+
+<style>
   .flip-card {
     position: relative;
-    background-color: transparent;
     perspective: 1000px;
+    --front-turn: rotateY(-180deg);
+    --back-turn: rotateY(180deg);
   }
-
-  /* 透明覆盖层，确保 hover 检测区域稳定，不受 3D 变换影响 */
-  .flip-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
+  .flip-card[data-direction="vertical"] {
+    --front-turn: rotateX(-180deg);
+    --back-turn: rotateX(180deg);
   }
-
-  .flip-card-inner {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    text-align: center;
-    transition: transform 600ms;
-    transform-style: preserve-3d;
-    will-change: transform;
-    pointer-events: none;
-  }
-
-  .flip-card:not(.flip-card-disabled):hover .flip-card-inner {
-    transform: rotateY(-180deg);
-    transition-delay: calc(var(--delay) * 1ms);
-  }
-
-  .flip-card-front,
-  .flip-card-back {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    transform-style: preserve-3d;
-    border-radius: 0.5rem;
-    pointer-events: auto;
-  }
-
-  .flip-card-front {
-    z-index: 2;
-  }
-
-  .flip-card-back {
-    transform: rotateY(-180deg);
-  }
-
-  .flip-card-disabled {
-    cursor: not-allowed;
+  .flip-card[inert] {
     opacity: 0.6;
   }
-
-  /* 添加一些过渡效果 */
+  summary,
   .flip-card-front,
   .flip-card-back {
-    transition: all calc(var(--duration) * 1ms) ease-in-out;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
-
-  /* 添加阴影效果 */
-  .flip-card:not(.flip-card-disabled):hover .flip-card-front {
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  summary {
+    display: block;
+    list-style: none;
+    cursor: pointer;
+    outline-offset: 4px;
+    z-index: 1;
   }
-
-  .flip-card:not(.flip-card-disabled):hover .flip-card-back {
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .flip-card-front,
+  .flip-card-back {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transform: none;
+    margin: 0;
+  }
+  .flip-card[open] summary {
+    pointer-events: none;
+  }
+  .flip-card[open] .flip-card-front {
+    transform: var(--front-turn);
+  }
+  .flip-card:not([open]) .flip-card-back {
+    transform: var(--back-turn);
+    pointer-events: none;
+  }
+  .flip-handle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset: auto 0.625rem 0.625rem auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgb(20 17 31 / 52%);
+    color: white;
+    pointer-events: auto;
+  }
+  .flip-card[open] .flip-handle {
+    inset-block: 0.75rem auto;
+    color: hsl(var(--primary));
+    background: hsl(var(--primary) / 10%);
+  }
+  .flip-card:not([open]) .flip-handle :global(svg:last-child),
+  .flip-card[open] .flip-handle :global(svg:first-child) {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reading-motion="reduced"])) :is(.flip-card-front, .flip-card-back) {
+      transition: transform var(--turn-time) ease-in-out;
+    }
+    :global(html:not([data-reading-motion="reduced"])) .flip-card::details-content {
+      transition: content-visibility var(--turn-time) allow-discrete;
+    }
+    @starting-style {
+      :global(html:not([data-reading-motion="reduced"])) .flip-card[open] .flip-card-back {
+        transform: var(--back-turn);
+      }
+    }
   }
 </style>

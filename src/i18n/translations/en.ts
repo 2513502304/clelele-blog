@@ -64,6 +64,7 @@ export const uiStrings: UIStrings = {
 
   // ── Categories & Tags ───────────────────────────────────────
   'category.allCategories': 'All Categories',
+  'category.viewAll': 'View all',
   'category.postsInCategory': 'Posts in {name}',
   'category.totalCategories': '{count} categories',
   'category.categoryLabel': 'Category',
@@ -503,6 +504,8 @@ export const uiStrings: UIStrings = {
   'notFound.message': 'Meow? The page was eaten~',
 
   // ── Category Stats ────────────────────────────────────────
+  'category.onePost': '{count} post',
+  'category.oneSubCategory': '{count} subcategory',
   'category.subCategoryCount': '{count} subcategories',
   'category.postCount': '{count} posts',
 
