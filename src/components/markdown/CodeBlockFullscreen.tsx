@@ -12,9 +12,9 @@ import { useLive2DAwareDismiss } from '@hooks/useLive2DAwareDismiss';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
-import { $codeFullscreenData, type CodeBlockData, closeModal, openModal } from '@store/modal';
+import { $codeFullscreenData, closeModal } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect } from 'react';
+import { onViewerMount } from './viewer-pending';
 
 /**
  * Parse inline style string to React CSSProperties
@@ -55,22 +55,6 @@ export default function CodeBlockFullscreen() {
   const role = useRole(context, { role: 'dialog' });
   const { getFloatingProps } = useInteractions([dismiss, role]);
 
-  // Listen for custom event from code block enhancer
-  useEffect(() => {
-    const handleOpenEvent = (e: CustomEvent<CodeBlockData>) => {
-      openModal('codeFullscreen', e.detail);
-    };
-    window.addEventListener('open-code-fullscreen', handleOpenEvent as EventListener);
-    return () => window.removeEventListener('open-code-fullscreen', handleOpenEvent as EventListener);
-  }, []);
-
-  // Close on page navigation
-  useEffect(() => {
-    const close = () => closeModal();
-    document.addEventListener('astro:before-preparation', close);
-    return () => document.removeEventListener('astro:before-preparation', close);
-  }, []);
-
   if (!data) return null;
 
   const preStyles = parseInlineStyles(data.preStyle);
@@ -80,6 +64,7 @@ export default function CodeBlockFullscreen() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={onViewerMount}
             className="fixed inset-0 z-40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

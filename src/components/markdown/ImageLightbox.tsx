@@ -3,7 +3,7 @@
  * Replaces the vanilla DOM lightbox in image-enhancer.ts (~400 lines).
  *
  * Uses shared useZoomPan hook, Floating UI for dismiss behavior, and Motion animations.
- * Listens for 'open-image-lightbox' custom events dispatched by image-enhancer.ts.
+ * The layout forwards image-enhancer events to the shared modal store.
  */
 
 import { ErrorBoundary, InlineErrorFallback } from '@components/common';
@@ -35,10 +35,8 @@ import {
   $imageLightboxData,
   clearImageLightboxResolvedSource,
   closeModal,
-  type ImageLightboxData,
   type ImageLightboxImage,
   navigateImage,
-  openModal,
   removeImageFromLightbox,
   updateImageLightboxResolvedSources,
 } from '@store/modal';
@@ -49,6 +47,7 @@ import { GalleryLightboxTags } from '../style-gallery/StyleGalleryTags';
 import { Dialog, DialogContent } from '../ui/dialog';
 import { LightboxLikeButton, NavButton, ToolbarButton, ToolbarLink, ZoomHint } from './ImageLightboxControls';
 import { LightboxGenerationPrompt } from './LightboxGenerationPrompt';
+import { onViewerMount } from './viewer-pending';
 
 const ZOOM_SENSITIVITY_STORAGE_KEY = 'image-lightbox-zoom-sensitivity';
 const DEFAULT_ZOOM_SENSITIVITY = 0.55;
@@ -497,16 +496,6 @@ export default function ImageLightbox() {
   const role = useRole(context, { role: 'dialog' });
   const { getFloatingProps } = useInteractions([dismiss, role]);
 
-  // Listen for custom events from image-enhancer
-  useEffect(() => {
-    const handleOpen = (e: CustomEvent<ImageLightboxData>) => {
-      openModal('imageLightbox', e.detail);
-    };
-
-    window.addEventListener('open-image-lightbox', handleOpen as EventListener);
-    return () => window.removeEventListener('open-image-lightbox', handleOpen as EventListener);
-  }, []);
-
   useEffect(() => {
     try {
       const stored = Number.parseFloat(localStorage.getItem(ZOOM_SENSITIVITY_STORAGE_KEY) ?? '');
@@ -516,13 +505,6 @@ export default function ImageLightbox() {
     } catch {
       // Even reading localStorage can throw in a restricted browser. Keep the usable default.
     }
-  }, []);
-
-  // Close on page navigation
-  useEffect(() => {
-    const close = () => closeModal();
-    document.addEventListener('astro:before-preparation', close);
-    return () => document.removeEventListener('astro:before-preparation', close);
   }, []);
 
   // Reset zoom, rotation, and image state when opening/closing
@@ -685,6 +667,7 @@ export default function ImageLightbox() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={onViewerMount}
             data-image-lightbox
             className="pointer-events-auto fixed inset-0 z-60"
             initial={{ opacity: 0 }}

@@ -21,7 +21,7 @@ const { frontmatter } = Astro.props;
 const showComments = frontmatter.comments ?? true;
 ---
 
-<Layout title={`${frontmatter.title} | ${seoConfig.title}`}>
+<Layout markdown title={`${frontmatter.title} | ${seoConfig.title}`}>
   <TwoColumnLayout>
     <Cover slot="cover" title={frontmatter.coverTitle ?? frontmatter.title} />
     <HomeSider slot="sider" />

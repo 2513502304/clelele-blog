@@ -28,6 +28,7 @@ export const uiStrings: UIStrings = {
   'common.copyFailed': 'コピーできません。選択して手動でコピーしてください。',
   'common.copied': 'コピーしました',
   'common.loading': '読み込み中...',
+  'common.viewerFailed': 'ビューアーを開けませんでした。ページを再読み込みしてください。',
   'common.noResults': '結果が見つかりません',
   'common.backToTop': 'トップに戻る',
   'common.darkMode': 'ダークモード',

@@ -27,6 +27,7 @@ export const uiStrings = {
   'common.copyFailed': '复制失败，请手动复制',
   'common.copied': '已复制',
   'common.loading': '加载中...',
+  'common.viewerFailed': '无法打开全屏查看器，请刷新页面后重试。',
   'common.noResults': '没有找到结果',
   'common.backToTop': '回到顶部',
   'common.darkMode': '深色模式',
