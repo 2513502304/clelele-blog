@@ -17,7 +17,7 @@ const zh = {
   cards:
     '交错沿用站点的图文布局。画册在空间足够时并排显示两篇，小图保留封面缩略图，纯文只显示文字与标签。周刊等简洁列表维持原样。',
   toolbar:
-    '决定打开页面时右下角工具栏是否展开。「手机收起」在较窄的屏幕上只留一个按钮，点它即可展开。点开或收起只影响当前页面。',
+    '「手机收起」在窄屏只留一个按钮。「随阅读隐去」向下滚动时隐藏收起的工具栏和待唤醒的角色按钮。往上滑一点、到页尾或用键盘聚焦即可找回。展开工具栏能让它保持可见。',
   readingDensity: '同时调整内容卡片内部、卡片之间和区块之间的留白。紧凑容纳更多内容，宽松更舒展。',
   corners: '改变主要内容卡片的圆角。利落更方正、柔和更圆润；圆形头像保持不变。',
   transparency:
@@ -92,7 +92,7 @@ const en: Record<HelpKey, string> = {
   cards:
     'Classic follows the site layout. Album puts two posts side by side when space allows. List uses thumbnails. Text hides covers. Simple lists such as weekly editions keep their own layout.',
   toolbar:
-    'Choose how the toolbar starts on each page. Fold on phones leaves one button on narrow screens. Use that button to expand or collapse the tools for this page.',
+    'Fold on phones leaves one button on narrow screens. Auto-hide tucks away folded tools and the character wake button as you scroll down. Scroll up, reach the bottom or use Tab to bring them back. Expand the toolbar to keep it visible.',
   readingDensity:
     'Changes padding inside cards and gaps between cards and sections. Compact fits more; spacious adds breathing room.',
   corners: 'Changes content-card corner rounding, from crisp to soft. Circular avatars stay circular.',
@@ -185,7 +185,7 @@ const ja: Record<HelpKey, string> = {
   cards:
     '標準はサイトの設定に従います。写真帳は幅に余裕があれば2列、小画像はサムネイル付き、文字は表紙なしです。週刊などの簡易一覧はそのままです。',
   toolbar:
-    'ページを開いたときの右下のツールバーの状態を選びます。「スマホで閉じる」は狭い画面でボタンだけを残します。ボタン操作は今のページだけに反映されます。',
+    '「スマホで閉じる」は狭い画面でボタンだけを残します。「読書中は隠す」は下にスクロールするとツールとキャラクターの呼び出しボタンを隠します。少し戻るか、ページ末尾に着くか、Tab キーで再表示できます。展開中は隠れません。',
   readingDensity:
     'カード内の余白、カード間、セクション間の間隔を調整します。コンパクトは情報量を増やし、ゆったりは余白を増やします。',
   corners: '主要カードの角を変更します。シャープから柔らかな丸みへ変化し、円形アバターは維持されます。',

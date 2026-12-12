@@ -277,3 +277,90 @@ test('automatic folds move focus only when a focused tool would disappear', asyn
     await other.close();
   }
 });
+
+test('auto-hide clears both corners over a real title and reveals the tools on reverse scroll or at the bottom', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/en/');
+  const panel = await openInterface(page);
+  await panel.locator('[data-card-layout="text"]').click();
+  await panel.getByRole('combobox', { name: 'Toolbar', exact: true }).selectOption('auto');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  const wake = page.locator('.live2d-wake');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(wake).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Center a real title under the right edge of the button we just removed from hit testing.
+  const link = page.locator('[data-post-list]').last().locator('.post-title a').nth(3);
+  await link.evaluate((element) => {
+    const title = element.getBoundingClientRect();
+    const button = document.querySelector('.live2d-wake')?.getBoundingClientRect();
+    if (!button) throw new Error('Missing character wake button');
+    window.scrollBy({ top: title.top + title.height / 2 - button.top - button.height / 2, behavior: 'instant' });
+  });
+  await expect(wake).toHaveCSS('opacity', '0');
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await expect
+    .poll(() =>
+      link.evaluate((element) => {
+        const wake = document.querySelector('.live2d-wake')?.getBoundingClientRect();
+        const toggle = document.querySelector('[data-toolbar-toggle]')?.getBoundingClientRect();
+        if (!wake || !toggle) return false;
+        const title = document.elementFromPoint(wake.right - 6, wake.top + wake.height / 2);
+        const tools = document.elementFromPoint(toggle.left + toggle.width / 2, toggle.top + toggle.height / 2);
+        return element.contains(title) && !tools?.closest('[data-floating-group]');
+      }),
+    )
+    .toBe(true);
+
+  await page.evaluate(() => window.scrollBy({ top: -20, behavior: 'instant' }));
+  await expect(wake).toHaveCSS('opacity', '1');
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollBy({ top: 120, behavior: 'instant' }));
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await expect(wake).toHaveCSS('opacity', '1');
+});
+
+test('auto-hide respects keyboard focus, the pinned article header and always-visible characters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.addInitScript(() => {
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, toolbar: 'auto' }));
+    localStorage.setItem('live2d-preferences', JSON.stringify({ version: 1, displayPolicy: 'always-visible' }));
+  });
+  await page.goto('/post/astro-koharu-guide');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  const wake = page.locator('.live2d-wake');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(wake).toHaveAttribute('data-live2d-policy', 'always-visible');
+  const move = () => page.evaluate(() => window.scrollBy({ top: 740, behavior: 'instant' }));
+  await move();
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await expect(wake).toHaveCSS('opacity', '1');
+  await move();
+  await expect(page.locator('#site-header')).not.toHaveClass(/-translate-y-full/);
+  await page.keyboard.press('Tab');
+  await toggle.focus();
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await move();
+  await expect(page.locator('[data-appearance-toggle]')).toBeVisible();
+  await expect(page.locator('body')).not.toHaveAttribute('data-quiet-tools', '');
+  const panel = await openInterface(page);
+  await panel.getByRole('combobox', { name: '悬浮工具栏' }).selectOption('compact');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.blur();
+  await move();
+  await expect(page.locator('body')).not.toHaveAttribute('data-quiet-tools', '');
+  await expect(toggle).toHaveCSS('opacity', '1');
+});
