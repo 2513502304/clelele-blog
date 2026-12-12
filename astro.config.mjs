@@ -49,6 +49,8 @@ const yamlConfig = loadConfigForAstro();
 // Use loadEnv to read .env file (astro.config.mjs runs before Vite loads .env)
 const { ANALYZE } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), '');
 const isAnalyze = ANALYZE === 'true';
+// Both dev-only scripts use localStorage before the app mounts. Keep restricted-browser tests independent of them.
+const browserTest = process.env.BLOG_E2E === '1' && process.env.NODE_ENV !== 'production';
 // Get Umami analytics config from YAML
 const umamiConfig = yamlConfig.analytics?.umami;
 const umamiEnabled = umamiConfig?.enabled ?? false;
@@ -220,7 +222,7 @@ export default defineConfig({
       },
     }),
     // Umami analytics - configured via config/site.yaml
-    ...(umamiEnabled && umamiId
+    ...(!browserTest && umamiEnabled && umamiId
       ? [
           umami({
             id: umamiId,
@@ -237,7 +239,7 @@ export default defineConfig({
     ...(isAnalyze ? [Sonda()] : []),
   ],
   devToolbar: {
-    enabled: true,
+    enabled: !browserTest,
   },
   vite: {
     build: {
