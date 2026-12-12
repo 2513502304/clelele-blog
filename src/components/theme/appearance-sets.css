@@ -1,0 +1,84 @@
+.appearance-section-label.set-header {
+  margin-bottom: 2px;
+}
+.set-hint {
+  margin: 0 0 14px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.set-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding: 0 3px 12px;
+  min-width: 0;
+}
+.set-choice {
+  text-align: start;
+  gap: 6px;
+}
+.set-cover {
+  padding: 10px 0 8px 17px;
+  gap: 8px;
+  height: 76px;
+  border-radius: 4px 10px 10px 4px;
+}
+.set-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: linear-gradient(90deg, currentColor 1px, transparent 6px);
+  border-right: 1px solid;
+  opacity: 0.26;
+}
+/* Fade the edge of the print behind the layout key on narrow covers. */
+.set-cover .palette-print {
+  mask-image: linear-gradient(90deg, transparent 36px, black 66px);
+}
+.set-cover .reading-sample {
+  font-weight: 600;
+  position: relative;
+  white-space: pre;
+  letter-spacing: -0.04em;
+}
+.set-cover .reading-sample[data-reading-font="theme"] {
+  font-family: var(--font-sans, sans-serif);
+}
+.set-cover > svg:not(.palette-print, .palette-check) {
+  width: 38px;
+  height: 23px;
+  opacity: 0.8;
+  position: relative;
+}
+.set-cover[data-set-texture="plain"] {
+  background-image: none;
+}
+.set-cover[data-set-texture="grid"] {
+  background-image:
+    linear-gradient(var(--paper-line) 1px, transparent 1px), linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.set-caption {
+  display: grid;
+  gap: 2px;
+  line-height: 1.4;
+  padding-inline: 2px;
+}
+.set-caption strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.set-caption > span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+  text-wrap: balance;
+}
+@media (min-height: 670px) {
+  .appearance-scroll:has(.set-grid) {
+    max-height: min(65dvh, 510px);
+  }
+}

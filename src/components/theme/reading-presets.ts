@@ -8,7 +8,7 @@ export function readingLayout({ fontSize, lineHeight, font, measure, paragraphs,
 export type ReadingLayout = ReturnType<typeof readingLayout>;
 
 /** A preset describes values, not a second source of truth. A manual edit can also match one. */
-export function matchesLayout(current: ReadingPreferences, layout: ReadingLayout) {
+export function matchesLayout(current: ReadingLayout, layout: ReadingLayout) {
   return Object.entries(layout).every(([key, value]) => current[key as keyof ReadingLayout] === value);
 }
 

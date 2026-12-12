@@ -22,7 +22,7 @@ for (const [locale, width, height] of [
     const close = panel.locator('.appearance-icon');
     await expect(close.locator('svg')).toBeVisible();
     const tabs = panel.locator('.appearance-tabs button');
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(5);
     for (const tab of await tabs.all()) {
       await expect(tab).toBeInViewport({ ratio: 0.99 });
       await tab.click();
@@ -41,6 +41,59 @@ for (const [locale, width, height] of [
     await expect(trigger).toBeFocused();
   });
 }
+
+test('taps during the initial native capture reach only the intended appearance controls', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Chromium temporarily routes pointer input to the root during capture.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.locator('[data-appearance-toggle]').click();
+  const root = page.locator('html');
+  const center = (id: string) =>
+    page.locator(`[data-palette-id="${id}"]`).evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+  const paper = page.locator('[data-palette-id="paper"]');
+  await paper.click({ trial: true });
+  const a = await center('sakura');
+  const b = await center('porcelain');
+  const c = await center('harbor');
+  // Hold the browser in its real pre-ready phase without timing assumptions.
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (apply: () => void) => {
+        Reflect.deleteProperty(document, 'startViewTransition');
+        return start(async () => {
+          document.documentElement.dataset.holding = 'true';
+          await new Promise<void>((resolve) => window.addEventListener('resume-capture', () => resolve(), { once: true }));
+          apply();
+        });
+      },
+    });
+    const other = document.createElement('button');
+    other.style.cssText = 'position:fixed;inset:4px auto auto 4px;width:48px;height:48px;z-index:9999';
+    other.onclick = () => {
+      document.documentElement.dataset.unrelatedClick = 'true';
+    };
+    document.body.append(other);
+  });
+  await paper.click();
+  await page.waitForFunction(() => document.documentElement.dataset.holding, null, { polling: 20 });
+  // Keep using discrete taps here. A standalone mouse.move waits for a
+  // frame, which cannot paint until the native capture has been released.
+  await page.mouse.click(24, 24);
+  await page.mouse.click(a.x, a.y);
+  await page.mouse.click(b.x, b.y);
+  await page.mouse.click(c.x, c.y);
+  await page.evaluate(() => window.dispatchEvent(new Event('resume-capture')));
+  await expect(root).toHaveAttribute('data-appearance', 'harbor');
+  await expect(root).not.toHaveAttribute('data-unrelated-click');
+  await expect(root).not.toHaveClass(/appearance-transition/);
+  await page.locator('.appearance-undo').click();
+  await expect(root).toHaveAttribute('data-appearance', 'paper');
+});
 
 test('printed palettes match the live page in both modes and keep independent reading choices', async ({ page }) => {
   await page.addInitScript(() => {

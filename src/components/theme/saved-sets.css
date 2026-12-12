@@ -1,0 +1,121 @@
+.saved-sets {
+  display: grid;
+  margin-bottom: 4px;
+  gap: 4px;
+}
+.set-management,
+.saved-row,
+.set-confirm > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.saved-sets button:not(.setting-help-trigger, .appearance-undo) {
+  display: flex;
+  gap: 4px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  padding: 0 8px;
+}
+.saved-sets button:not(.appearance-undo) svg {
+  flex-shrink: 0;
+  font-size: 15px;
+}
+.set-management [data-save-set],
+.set-confirm button[type="submit"],
+.saved-row button[aria-pressed="true"] {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 9%);
+}
+.set-management [data-save-set][aria-disabled="true"] {
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+  cursor: default;
+}
+.set-shelf summary {
+  min-height: 34px;
+  font-size: 12px;
+  line-height: 34px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.set-shelf {
+  padding-bottom: 6px;
+  border-bottom: 1px solid hsl(var(--foreground) / 12%);
+}
+.set-management {
+  gap: 3px;
+  letter-spacing: normal;
+  font-size: 11px;
+}
+.set-shelf small {
+  margin-inline-start: 3px;
+}
+.saved-sets small,
+.set-confirm > span,
+.saved-message {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
+.set-confirm {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  background: hsl(var(--card) / 72%);
+  padding: 10px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.set-confirm input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--foreground) / 15%);
+}
+.set-confirm > div {
+  justify-content: end;
+}
+.saved-message:empty {
+  display: none;
+}
+.saved-row {
+  min-width: 0;
+}
+.saved-row .appearance-swatch {
+  width: 32px;
+  height: 36px;
+  border-radius: 4px 9px 9px 4px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.saved-row button:first-child {
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  padding: 6px;
+  justify-content: flex-start;
+  text-align: start;
+}
+.saved-row button:first-child > span:last-child {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.saved-row button:last-child {
+  color: hsl(var(--muted-foreground));
+  width: 36px;
+  height: 36px;
+}
+.saved-sets button:not([aria-disabled="true"]):hover {
+  background: hsl(var(--primary) / 14%);
+}

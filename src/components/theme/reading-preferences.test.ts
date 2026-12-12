@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { APPEARANCE_SETS, captureSet, matchesSet } from './appearance-sets';
 import { DEFAULT_READING, normalizeReadingPreferences } from './reading-preferences';
 import { matchesLayout, READING_PRESETS, readingLayout } from './reading-presets';
+import { parseSavedSets } from './saved-sets';
 
 test('invalid persisted settings cannot introduce invalid CSS values or unknown choices', () => {
   assert.deepEqual(normalizeReadingPreferences(null), DEFAULT_READING);
@@ -78,4 +80,35 @@ test('reading presets are unique, bounded and reversible without changing indepe
     assert.equal(matchesLayout({ ...applied, fontSize: 114 }, layout), false);
     assert.deepEqual({ ...applied, ...readingLayout(custom) }, custom);
   }
+});
+
+test('reading sets are distinct and round-trip without adopting toolbar or accessibility choices', () => {
+  const previous = { ...DEFAULT_READING, toolbar: 'compact', transparency: 'solid', motion: 'reduced' } as const;
+  for (const { set } of APPEARANCE_SETS) {
+    const next = normalizeReadingPreferences({ ...previous, ...set.reading });
+    assert.deepEqual(captureSet(set.palette, next), set);
+    assert.equal(next.motion, 'reduced');
+    assert.equal(next.toolbar, 'compact');
+    assert.equal(next.transparency, 'solid');
+    assert.equal(APPEARANCE_SETS.filter((other) => matchesSet(other.set, set)).length, 1);
+    assert.equal(READING_PRESETS.filter(({ layout }) => matchesLayout(next, layout)).length, 1);
+  }
+});
+
+test('personal sets use the same bounded preferences and never accept a partial or ambiguous shelf', () => {
+  const set = captureSet('ocean', { ...DEFAULT_READING, fontSize: 112, cards: 'text' });
+  const item = { name: 'Sea', set };
+  const pack = (items: unknown[]) => JSON.stringify({ version: 1, items });
+  const raw = pack([item]);
+  assert.deepEqual(parseSavedSets(null), []);
+  assert.deepEqual(parseSavedSets(raw), [item]);
+  assert.equal(parseSavedSets('{'), undefined);
+  assert.equal(parseSavedSets(raw.replace('112', '131')), undefined);
+  assert.equal(parseSavedSets(raw.replace('ocean', 'moon')), undefined);
+  assert.equal(parseSavedSets(raw.replace('text"', 'other"')), undefined);
+  assert.equal(parseSavedSets(pack([item, item])), undefined);
+  assert.equal(parseSavedSets(pack([{ name: 'Test', set: { palette: 'original' } }])), undefined);
+  assert.equal(parseSavedSets(pack([{ name: '', set }])), undefined);
+  const extra = { ...item, set: { ...set, reading: { ...set.reading, toolbar: 'compact', motion: 'full' } } };
+  assert.deepEqual(parseSavedSets(pack([extra])), [item]);
 });

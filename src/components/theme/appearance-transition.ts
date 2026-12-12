@@ -1,12 +1,72 @@
 type Change = 'palette' | 'theme';
 let stopActive: ((next?: Change) => void) | undefined;
 
+// Before the old snapshot is ready, Chromium can temporarily target the root
+// for *all* pointer input, including controls outside the captured page.
+// Wait for real hit testing and recover only taps on the same appearance
+// control. Never forward a root click to arbitrary links, forms or dialogs.
+function preserveCaptureTaps(transition: ViewTransition, signal: AbortSignal) {
+  if (!transition.ready) return;
+  const root = document.documentElement;
+  const controlAt = ({ clientX, clientY }: MouseEvent) =>
+    document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLButtonElement>('button.theme-toggle, .appearance-panel button[data-palette-id], .appearance-tabs button');
+  let capturing = true;
+  let down: PointerEvent | undefined;
+  const taps: [PointerEvent, MouseEvent][] = [];
+  const deliver = () => {
+    if (signal.aborted) return;
+    // Resolve every hit before an action can start another snapshot. Only
+    // the last color was visible, so a single undo should restore its predecessor.
+    let palette: HTMLButtonElement | undefined;
+    const controls: HTMLButtonElement[] = [];
+    for (const [press, click] of taps.splice(0)) {
+      const button = controlAt(press);
+      if (!button || button !== controlAt(click)) continue;
+      if (button.dataset.paletteId) palette = button;
+      else controls.push(button);
+    }
+    palette?.click();
+    for (const button of controls) button.click();
+  };
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      down = capturing && event.target === root && event.button === 0 && event.isPrimary ? event : undefined;
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'click',
+    (event) => {
+      const press = down;
+      down = undefined;
+      if (!press || event.target !== root || !event.isTrusted || event.defaultPrevented || !event.detail) return;
+      if (Math.hypot(press.clientX - event.clientX, press.clientY - event.clientY) > 6) return;
+      taps.push([press, event]);
+      if (!capturing) deliver();
+    },
+    { signal },
+  );
+  // skipTransition rejects ready even though the update can still complete normally.
+  void transition.ready.then(
+    () => {
+      capturing = false;
+      deliver();
+    },
+    () => {},
+  );
+}
+
 /** Only the old page is captured. Keep input live and commit each theme toggle even if its snapshot is skipped. */
 export function transitionAppearance(kind: Change, update: () => void, animate = true) {
+  const interrupted = Boolean(stopActive);
   stopActive?.(kind);
   const root = document.documentElement;
   if (
     !animate ||
+    interrupted ||
     root.dataset.readingMotion === 'reduced' ||
     !document.startViewTransition ||
     matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -69,7 +129,6 @@ export function transitionAppearance(kind: Change, update: () => void, animate =
   window.addEventListener('scroll', cancel, { passive: true, signal });
   window.addEventListener('resize', cancel, { signal });
   document.addEventListener('astro:before-preparation', cancel, { signal });
-  // skipTransition rejects ready even though the update can still complete normally.
-  void transition.ready?.catch(() => {});
+  preserveCaptureTaps(transition, signal);
   void transition.finished.then(finish, finish);
 }

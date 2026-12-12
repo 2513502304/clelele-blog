@@ -21,7 +21,7 @@ test('every setting has contextual help; hover and Escape do not change preferen
   const panel = page.locator('.appearance-panel');
   const initial = await page.evaluate(() => JSON.stringify(window.__sceneryPreferences));
   const keys = new Set<string>();
-  for (const tab of ['外观预设', '阅读与界面', '横幅', '氛围']) {
+  for (const tab of ['外观预设', '阅读与界面', '横幅', '氛围', '搭配']) {
     await panel.getByRole('button', { name: tab, exact: true }).click();
     while (await panel.locator('details:not([open]) > summary').count()) {
       await panel.locator('details:not([open]) > summary').first().click();
@@ -34,6 +34,7 @@ test('every setting has contextual help; hover and Escape do not change preferen
   for (const key of [
     ...Object.keys(SCENERY_RULES),
     'palette',
+    'sets',
     'looks',
     'ambientLooks',
     'readingPresets',
