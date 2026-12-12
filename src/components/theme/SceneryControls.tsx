@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { NumericSetting } from './NumericSetting';
+import { PresetUndo } from './PresetUndo';
 import { SettingHelp } from './SettingHelp';
 import { sceneryCopy } from './scenery-copy';
 import {
@@ -11,6 +12,7 @@ import {
   type SceneryPreferences,
   setSceneryPreferences,
 } from './scenery-preferences';
+import { useSceneryPreset } from './useSceneryPreset';
 import './scenery-controls.css';
 
 // Presets affect light and color only; framing, typography and ambient effects remain independent.
@@ -114,6 +116,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
   function change(patch: Partial<SceneryPreferences>) {
     setSceneryPreferences({ ...getSceneryPreferences(), ...patch });
   }
+  const banner = useSceneryPreset(value, change);
   function reset() {
     const defaults = Object.fromEntries(
       Object.entries(DEFAULT_SCENERY).filter(
@@ -171,15 +174,18 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               {copy.looks}
               <SettingHelp label={copy.looks} setting="looks" lang={lang} />
             </span>
-            <span>01 — {String(looks.length).padStart(2, '0')}</span>
+            <span className="appearance-presets-info">
+              01 — {String(looks.length).padStart(2, '0')}
+              <PresetUndo lang={lang} label={copy.looks} undo={banner.undo} />
+            </span>
           </p>
           <fieldset className="scenery-looks" aria-label={copy.looks}>
             {looks.map((look, i) => (
               <button
                 type="button"
                 key={copy.lookNames[i]}
-                aria-pressed={Object.entries(look).every(([key, v]) => value[key as keyof SceneryPreferences] === v)}
-                onClick={() => change(look)}
+                aria-pressed={banner.active(look)}
+                onClick={() => banner.apply(look)}
               >
                 <span
                   className="scenery-look"

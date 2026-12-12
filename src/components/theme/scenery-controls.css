@@ -360,20 +360,47 @@ details.scenery-group {
 }
 .ambient-recipes button {
   display: grid;
-  gap: 6px;
-  padding: 10px 4px;
+  grid-template-rows: auto 1fr;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 4px 6px;
   border: 1px solid hsl(var(--border));
   border-radius: 10px;
-  background: linear-gradient(145deg, hsl(var(--card) / 75%), hsl(var(--muted) / 40%));
-  font-size: 10px;
+  background: hsl(var(--card) / 55%);
+  font-size: 11px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.ambient-recipes button > span {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  opacity: 0.55;
+.ambient-sample {
+  height: 40px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: hsl(var(--background));
+}
+.ambient-sample img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.45);
+}
+.ambient-sample[data-direction="sides"] img {
+  mask-image: linear-gradient(90deg, black 20%, transparent 50%, black 80%);
+}
+.ambient-sample[data-direction="top"] img {
+  mask-image: linear-gradient(black 24%, transparent 85%);
+}
+.ambient-sample i {
+  position: absolute;
+  inset: 7px 22%;
+  border-radius: 4px;
+  background: hsl(var(--card));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
 }
 .ambient-recipes button[aria-pressed="true"] {
-  background: hsl(var(--primary));
-  border-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  color: hsl(var(--primary));
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
 }

@@ -562,3 +562,77 @@ test('all nine looks reuse the decoded cover and preview the actual filter, mask
   await expect(looks.locator('i.banner-image')).toHaveCount(9);
   await expect(panel.locator('.scenery-preview img')).toHaveCount(0);
 });
+
+test('banner and ambient presets undo independently while framing and typography stay intact', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    if (!localStorage.getItem('appearance-scenery'))
+      localStorage.setItem(
+        'appearance-scenery',
+        JSON.stringify({
+          mask: 43,
+          tone: 'neutral',
+          ambientLight: 'halo',
+          focusX: 22,
+          focusY: 75,
+          textFont: 'serif',
+          lightOpacity: 63,
+          lightDirection: 'bottom',
+          lightCardFloor: 72,
+          effect: 'none',
+        }),
+      );
+  });
+  await page.goto('/about');
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: '横幅', exact: true }).click();
+  const undoBanner = panel.getByRole('button', { name: '撤销 · 光影预设', exact: true });
+  const undoAmbient = panel.getByRole('button', { name: '撤销 · 快速调色', exact: true });
+  const ambient = panel.locator('.ambient-recipes button');
+  await expect(ambient).toHaveCount(6);
+  await expect(undoBanner).toBeDisabled();
+  await expect(undoAmbient).toBeDisabled();
+  await panel.getByRole('button', { name: '夜场聚光', exact: true }).click();
+  await panel.getByRole('button', { name: '两侧柔光', exact: true }).click();
+  const settings = () => page.evaluate(() => window.__sceneryPreferences);
+  const independent = { focusX: 22, focusY: 75, textFont: 'serif', lightCardFloor: 72, effect: 'none' };
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'cool',
+    maskStyle: 'spotlight',
+    lightDirection: 'sides',
+    ambientLight: 'wash',
+  });
+  await undoBanner.click();
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'neutral',
+    mask: 43,
+    lightDirection: 'sides',
+    ambientLight: 'wash',
+  });
+  await expect(undoBanner).toBeDisabled();
+  await undoAmbient.click();
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'neutral',
+    mask: 43,
+    lightDirection: 'bottom',
+    lightOpacity: 63,
+    ambientLight: 'halo',
+  });
+  await expect(undoAmbient).toBeDisabled();
+  for (const button of await ambient.all()) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.ambient-recipes [aria-pressed="true"]')).toHaveCount(1);
+  }
+  await panel.getByRole('spinbutton', { name: '光晕强度', exact: true }).fill('51');
+  await expect(undoAmbient).toBeDisabled();
+  await expect(panel.locator('.ambient-recipes [aria-pressed="true"]')).toHaveCount(0);
+  await page.reload();
+  await expect
+    .poll(settings)
+    .toMatchObject({ ...independent, mask: 43, lightDirection: 'top', lightOpacity: 51, ambientLight: 'wash' });
+});
