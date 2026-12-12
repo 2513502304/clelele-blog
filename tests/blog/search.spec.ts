@@ -118,6 +118,7 @@ test('a short phone viewport scrolls results while the field and the page stay s
   await field.fill('results');
   await expect(dialog.locator('.search-article')).toHaveCount(5);
   await page.setViewportSize({ width: 360, height: 348 });
+  await expect(dialog).toHaveCSS('transition-duration', '0s');
   await expect.poll(async () => (await dialog.boundingBox())?.height).toBeLessThan(348);
   const top = (await field.boundingBox())?.y;
   const list = dialog.locator('#site-search-results');
@@ -147,3 +148,41 @@ test('late pagination keeps focus when the reader moves back to the field', asyn
   await expect(dialog.locator('.search-article')).toHaveCount(8);
   await expect(field).toBeFocused();
 });
+
+for (const cancel of [false, true]) {
+  test(`a first tap before header hydration is ${cancel ? 'canceled by Escape' : 'honored exactly once'}`, async ({ page }) => {
+    let resume!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route(/\/Navigator\.(?:tsx|[^/]+\.js)(?:\?|$)/, async (route) => {
+      await ready;
+      await route.continue();
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    const header = page.locator('#site-header');
+    const trigger = header.getByRole('button', { name: 'Search', exact: true });
+    // Opening a modal removes the header from the accessibility tree. Inspect hydration independently.
+    const island = header.locator('astro-island:has([data-search-trigger])');
+    try {
+      await expect(island).toHaveAttribute('ssr');
+      await trigger.click();
+      await expect(header).toHaveAttribute('data-pending-search');
+      if (cancel) await page.keyboard.press('Escape');
+    } finally {
+      resume();
+    }
+    await expect(island).not.toHaveAttribute('ssr');
+    await expect(header).not.toHaveAttribute('data-pending-search');
+    if (cancel) {
+      await expect(page.getByRole('dialog', { name: 'Search this site' })).toHaveCount(0);
+      await trigger.click();
+    }
+    await expect(page.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Search this site' })).toHaveCount(0);
+    await expect(page.locator('#mobile-drawer')).toHaveJSProperty('inert', true);
+    await expect(trigger).toBeFocused();
+  });
+}

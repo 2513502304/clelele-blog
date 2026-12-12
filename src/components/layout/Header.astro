@@ -62,6 +62,26 @@ const logoSrc = logoImage.src;
   {christmasConfig.enabled && <ChristmasOrnamentToggle client:only="react" />}
 </div>
 
+<script is:inline data-astro-rerun>
+  // A visible search button can be clicked while its React module is still downloading.
+  // Keep that intent on this header only. React consumes it once without replaying a synthetic click.
+  (() => {
+    const header = document.getElementById('site-header');
+    const button = header?.querySelector('[data-search-trigger]');
+    const island = button?.closest('astro-island[ssr]');
+    if (!island) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const cancel = () => header.removeAttribute('data-pending-search');
+    document.addEventListener('click', (event) => {
+      header.toggleAttribute('data-pending-search', !event.defaultPrevented && button.contains(event.target));
+    }, options);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') cancel(); }, options);
+    document.addEventListener('astro:before-preparation', () => { cancel(); controller.abort(); }, options);
+    island.addEventListener('astro:hydrate', () => controller.abort(), options);
+  })();
+</script>
+
 <!-- 移动端菜单按钮 -->
 <MenuIcon
   client:only="react"

@@ -567,6 +567,8 @@ export const uiStrings = {
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': '喜欢的话，留下你的评论吧～',
+  'comment.storageBlocked': '浏览器已限制存储，暂时无法在此显示评论。',
+  'comment.openDiscussions': '前往 GitHub 讨论区',
 
   // ── Bangumi ───────────────────────────────────────────────
   'bangumi.title': '追番',

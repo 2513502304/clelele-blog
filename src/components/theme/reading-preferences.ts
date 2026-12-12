@@ -1,3 +1,4 @@
+import { saveAppearancePreference } from './preference-storage';
 /** Shared validation rules for the pre-paint bootstrap and the hydrated controls. No external font requests. */
 export const READING_RULES = {
   fontSize: { default: 100, min: 85, max: 130, step: 1, css: '--reading-size', unit: '%' },
@@ -55,10 +56,6 @@ export function setReadingPreferences(input: ReadingPreferences) {
     document.documentElement.dataset[`reading${key[0].toUpperCase()}${key.slice(1)}`] = String(value);
     if ('css' in rule) document.documentElement.style.setProperty(rule.css, `${value}${rule.unit}`);
   }
-  try {
-    localStorage.setItem('appearance-reading', JSON.stringify({ ...values, scaleVersion: 2 }));
-  } catch {
-    /* Private storage may be unavailable. */
-  }
+  saveAppearancePreference('appearance-reading', JSON.stringify({ ...values, scaleVersion: 2 }));
   window.dispatchEvent(new Event('reading-change'));
 }

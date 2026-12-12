@@ -21,6 +21,7 @@ const labels = {
     reset: '恢复默认',
     hint: '拖动面板 · Alt + 方向键移动',
     saved: '仅保存在此浏览器',
+    temporary: '部分设置仅本次生效',
     light: '明暗模式仍由顶部日月按钮控制',
   },
   en: {
@@ -33,6 +34,7 @@ const labels = {
     reset: 'Reset',
     hint: 'Drag · Alt + arrows to move',
     saved: 'Saved in this browser',
+    temporary: 'Some changes are temporary',
     light: 'Use the sun/moon button for light or dark mode',
   },
   ja: {
@@ -45,6 +47,7 @@ const labels = {
     reset: '初期設定に戻す',
     hint: 'ドラッグ / Alt + 矢印で移動',
     saved: 'このブラウザーに保存',
+    temporary: '一部の設定は一時的です',
     light: '明暗は上部の日月ボタンで切り替えます',
   },
 };
@@ -56,6 +59,7 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
   const text = labels[lang];
   const [appearance, select] = useState<Appearance>('original');
   const [reading, updateReading] = useState(DEFAULT_READING);
+  const [temporary, setTemporary] = useState(false);
   const [tab, setTab] = useState<'palette' | 'reading' | 'banner' | 'effects'>('palette');
   const [expanded, expand] = useState(true);
   const heading = useRef<HTMLButtonElement>(null);
@@ -71,16 +75,22 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
   }
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
+    const syncStatus = () => setTemporary(Boolean(window.__unsavedAppearance?.size));
+    const syncReading = () => {
+      updateReading(getReadingPreferences());
+      syncStatus();
+    };
     const sync = () => {
       const root = document.documentElement;
       select((root.dataset.appearance ?? 'original') as Appearance);
-      updateReading(getReadingPreferences());
+      syncReading();
     };
     sync();
-    const syncReading = () => updateReading(getReadingPreferences());
+    window.addEventListener('scenery-change', syncStatus);
     window.addEventListener('appearance-change', sync);
     window.addEventListener('reading-change', syncReading);
     return () => {
+      window.removeEventListener('scenery-change', syncStatus);
       window.removeEventListener('appearance-change', sync);
       window.removeEventListener('reading-change', syncReading);
     };
@@ -177,7 +187,7 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
           <footer className="appearance-footer">
             <span title={text.hint}>
               <Icon icon="ri:drag-move-2-line" />
-              {text.saved}
+              {temporary ? text.temporary : text.saved}
             </span>
             <button type="button" onClick={resetAppearance}>
               {text.reset}

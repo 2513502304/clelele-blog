@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run dev -- --host 127.0.0.1 --port ${port}`,
-    env: { ...process.env, LIVE2D_E2E: '1' },
+    env: { ...process.env, BLOG_E2E: '1', LIVE2D_E2E: '1' },
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,

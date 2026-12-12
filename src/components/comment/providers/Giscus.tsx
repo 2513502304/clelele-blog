@@ -18,12 +18,19 @@ function getTheme(): GiscusTheme {
 
 export default function Giscus() {
   const config = commentConfig.giscus;
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
   const [theme, setTheme] = useState<GiscusTheme>('light');
-  const [mounted, setMounted] = useState(false);
+  const [canEmbed, setCanEmbed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setMounted(true);
+    try {
+      // The Giscus custom element reads storage in its constructor, before React can display the thread.
+      localStorage.getItem('theme');
+    } catch {
+      setCanEmbed(false);
+      return;
+    }
+    setCanEmbed(true);
     setTheme(getTheme());
 
     const observer = new MutationObserver((mutations) => {
@@ -44,12 +51,23 @@ export default function Giscus() {
     return () => observer.disconnect();
   }, []);
 
-  if (!mounted || !config?.repo) return null;
+  if (canEmbed === null || !config?.repo) return null;
 
   const [owner, repo] = config.repo.split('/');
   if (!owner || !repo) {
     console.error('[Giscus] Invalid repo format. Expected "owner/repo"');
     return null;
+  }
+
+  if (!canEmbed) {
+    return (
+      <p className="text-center text-muted-foreground text-sm">
+        {t('comment.storageBlocked')}{' '}
+        <a className="text-primary underline underline-offset-4" href={`https://github.com/${owner}/${repo}/discussions`}>
+          {t('comment.openDiscussions')}
+        </a>
+      </p>
+    );
   }
 
   return (

@@ -4,6 +4,8 @@ html:has(.site-search[data-state="open"]) {
 }
 
 .site-search {
+  /* The software keyboard already animates the visual viewport. Do not trail it with a second transition. */
+  transition: none;
   --search-height: 100dvh;
   --search-inset: min(14dvh, 8rem);
   top: calc(var(--search-offset, 0px) + var(--search-inset));

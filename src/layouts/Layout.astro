@@ -149,37 +149,35 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
     <AppearanceInit />
     <SceneryInit />
     <script is:inline>
-      // 主题系统 - 立即执行以防止 FOUC（无样式内容闪烁）
-      // 优先级：1. 用户手动选择 > 2. 系统偏好
-      (function() {
-        function getTheme() {
-          // 用户明确选择了主题
-          if (localStorage.theme === 'dark') return 'dark';
-          if (localStorage.theme === 'light') return 'light';
-          // 未设置，跟随系统偏好
-          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
+      // Apply before first paint. Keep a tab-local choice across Astro swaps even when storage is unavailable.
+      (() => {
+        if (window.__themeListeners) return;
+        window.__themeListeners = true;
+        const system = window.matchMedia('(prefers-color-scheme: dark)');
+        const valid = (value) => value === 'light' || value === 'dark' ? value : null;
+        let choice = null;
+        try { choice = valid(localStorage.getItem('theme')); } catch { /* Follow the system. */ }
 
-        function applyTheme(theme) {
-          var root = document.documentElement;
+        function apply() {
+          const root = document.documentElement;
+          const theme = choice ?? (system.matches ? 'dark' : 'light');
           root.classList.toggle('dark', theme === 'dark');
-          root.dataset.theme = theme; // For astro-mermaid autoTheme
+          if (root.dataset.theme !== theme) root.dataset.theme = theme; // astro-mermaid autoTheme
         }
 
-        // 立即应用主题
-        applyTheme(getTheme());
-
-        // 监听系统主题偏好变化
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
-          // 仅当用户未明确选择主题时自动切换
-          if (!('theme' in localStorage)) {
-            applyTheme(getTheme());
-          }
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+        system.addEventListener('change', () => { if (!choice) apply(); });
+        window.addEventListener('theme:toggle', () => {
+          choice = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+          apply();
+          try { localStorage.setItem('theme', choice); } catch { /* Keep this tab's choice. */ }
         });
-
-        // View Transition 切换页面后重新应用主题（在 DOM 渲染前）
-        document.addEventListener('astro:after-swap', function() {
-          applyTheme(getTheme());
+        window.addEventListener('storage', (event) => {
+          if (event.key !== 'theme' && event.key !== null) return;
+          if (event.storageArea && event.storageArea !== localStorage) return;
+          choice = valid(event.newValue);
+          apply();
         });
       })();
     </script>

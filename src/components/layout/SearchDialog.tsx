@@ -178,6 +178,13 @@ export function SearchTrigger({ className, locale }: { className?: string; local
   const isMounted = useIsMounted();
   const { t } = useTranslation(locale);
 
+  useEffect(() => {
+    const header = document.querySelector('#site-header[data-pending-search]');
+    if (!header) return;
+    header.removeAttribute('data-pending-search');
+    if (!$activeModal.get().type) openSearch();
+  }, []);
+
   const title = useMemo(() => {
     if (!isMounted) return undefined;
     return t('search.searchShortcut', { shortcut: isMac() ? '⌘K' : 'Ctrl+K' });
@@ -186,6 +193,7 @@ export function SearchTrigger({ className, locale }: { className?: string; local
   return (
     <button
       type="button"
+      data-search-trigger
       onClick={openSearch}
       className={cn('cursor-pointer transition duration-300 hover:scale-125', className)}
       aria-label={t('common.search')}

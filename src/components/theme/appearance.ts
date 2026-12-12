@@ -1,4 +1,6 @@
-import { DEFAULT_READING, getReadingPreferences, setReadingPreferences } from './reading-preferences';
+import { transitionAppearance } from './appearance-transition';
+import { saveAppearancePreference } from './preference-storage';
+import { DEFAULT_READING, setReadingPreferences } from './reading-preferences';
 import { DEFAULT_SCENERY, setSceneryPreferences } from './scenery-preferences';
 /** Palettes change color and typography only; navigation, image rendering and Gallery data stay untouched. */
 export const APPEARANCES = [
@@ -22,81 +24,18 @@ export const APPEARANCES = [
   { id: 'moonlight', zh: '月下石阶', en: 'Moonstone', ja: '月下の石段', color: '#c2c9de', ink: '#46547b' },
 ] as const;
 export type Appearance = (typeof APPEARANCES)[number]['id'];
-let activeTransition: ViewTransition | undefined;
-let sequence = 0;
 
-/** Cancel older snapshots on rapid changes; reduced-motion and older browsers receive the same final state. */
+/** Save a palette independently from light/dark mode and reading preferences. */
 export function setAppearance(appearance: Appearance, animate = true) {
-  const root = document.documentElement;
-  const id = ++sequence;
-  activeTransition?.skipTransition();
-  const apply = () => {
-    if (id !== sequence) return;
-    root.dataset.appearance = appearance;
-    try {
-      localStorage.setItem('appearance', appearance);
-    } catch {
-      /* Browser privacy settings may disable storage; the current page still works. */
-    }
-    window.dispatchEvent(new Event('appearance-change'));
-  };
-  if (
-    !animate ||
-    getReadingPreferences().motion === 'reduced' ||
-    !document.startViewTransition ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    root.classList.remove('appearance-transition', 'appearance-updated');
-    apply();
-    return;
-  }
-  root.style.setProperty('--appearance-scroll-y', `${-window.scrollY}px`);
-  // The page snapshot paints above live DOM. Cut a window around the uncaptured settings portal;
-  // naming/capturing the panel itself would once again disable its native pointer hit testing.
-  const panel = document.querySelector('.appearance-panel')?.getBoundingClientRect();
-  let clip = 'none';
-  if (panel) {
-    const l = panel.left - 2,
-      t = panel.top - 2,
-      r = panel.right + 2,
-      b = panel.bottom + 2,
-      c = 26;
-    clip = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${l + c} ${t}H${r - c}Q${r} ${t} ${r} ${t + c}V${b - c}Q${r} ${b} ${r - c} ${b}H${l + c}Q${l} ${b} ${l} ${b - c}V${t + c}Q${l} ${t} ${l + c} ${t}Z")`;
-  }
-  root.style.setProperty('--appearance-clip', clip);
-  root.classList.remove('appearance-updated');
-  root.classList.add('appearance-transition');
-  let transition: ViewTransition;
-  try {
-    transition = document.startViewTransition(() => {
-      apply();
-      if (id === sequence) root.classList.add('appearance-updated');
-    });
-  } catch {
-    // Animation is optional: a snapshot startup failure must not lose the chosen palette.
-    root.classList.remove('appearance-transition', 'appearance-updated');
-    activeTransition = undefined;
-    apply();
-    return;
-  }
-  activeTransition = transition;
-  const cancel = () => transition.skipTransition();
-  // A moved panel or viewport invalidates snapshot geometry; finish immediately instead of showing stale pixels.
-  const panelElement = document.querySelector('.appearance-panel');
-  panelElement?.addEventListener('pointerdown', cancel);
-  window.addEventListener('scroll', cancel, { passive: true });
-  window.addEventListener('resize', cancel);
-  void transition.finished
-    .catch(() => {})
-    .finally(() => {
-      panelElement?.removeEventListener('pointerdown', cancel);
-      window.removeEventListener('scroll', cancel);
-      window.removeEventListener('resize', cancel);
-      if (id === sequence) {
-        root.classList.remove('appearance-transition', 'appearance-updated');
-        activeTransition = undefined;
-      }
-    });
+  transitionAppearance(
+    'palette',
+    () => {
+      document.documentElement.dataset.appearance = appearance;
+      saveAppearancePreference('appearance', appearance);
+      window.dispatchEvent(new Event('appearance-change'));
+    },
+    animate,
+  );
 }
 
 /** Reset reading independently of light/dark mode, without replaying an in-flight snapshot. */

@@ -153,10 +153,11 @@ html[data-reading-transparency="solid"]
     .appearance-panel,
     .gallery-selection-dock,
     [data-gallery-management],
-    #site-header.with-background,
-    #site-header.with-background::before
-  ) {
+    #site-header.with-background
+  ),
+html[data-reading-transparency="solid"] #site-header.with-background::before {
   background: hsl(var(--card));
-  backdrop-filter: none;
+  /* Keep the standard property last so the production optimizer preserves it. */
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

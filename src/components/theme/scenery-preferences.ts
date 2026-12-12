@@ -1,3 +1,4 @@
+import { saveAppearancePreference } from './preference-storage';
 /** One allowlist supplies first-paint restoration, live controls, and runtime validation. */
 export const SCENERY_RULES = {
   imageOpacity: { default: 100, min: 0, max: 100, step: 1 },
@@ -82,10 +83,6 @@ export function setSceneryPreferences(input: SceneryPreferences) {
     else document.documentElement.setAttribute(`data-scene-${name}`, value);
   }
   document.documentElement.toggleAttribute('data-scene-text-hidden', values.textOpacity === 0);
-  try {
-    localStorage.setItem('appearance-scenery', JSON.stringify(values));
-  } catch {
-    /* Session-only fallback. */
-  }
+  saveAppearancePreference('appearance-scenery', JSON.stringify(values));
   window.dispatchEvent(new Event('scenery-change'));
 }
