@@ -36,6 +36,8 @@ export const uiStrings: UIStrings = {
   'common.toc': 'Table of Contents',
   'common.expand': 'Expand',
   'common.collapse': 'Collapse',
+  'common.scrollLeft': 'Scroll left',
+  'common.scrollRight': 'Scroll right',
   'common.menuLabel': '{name} menu',
 
   // ── Post ────────────────────────────────────────────────────

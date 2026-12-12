@@ -1,0 +1,130 @@
+---
+import { cn } from '@lib/utils';
+import { getLocaleFromUrl, t } from '@/i18n';
+
+interface Props {
+  className?: string;
+  innerClassName?: string;
+}
+const { className, innerClassName } = Astro.props;
+const locale = getLocaleFromUrl(Astro.url.pathname);
+---
+
+<div class={cn('min-w-0', className)}>
+  <div class="scrollable-row">
+    <button type="button" aria-label={t(locale, 'common.scrollLeft')} data-step="-1"></button>
+    <div class="row-viewport scrollbar-hidden min-w-0 flex-1 overflow-x-auto">
+      <div class={cn('row-content flex min-w-full w-max', innerClassName)}>
+        <slot />
+      </div>
+    </div>
+    <button type="button" aria-label={t(locale, 'common.scrollRight')} data-step="1"></button>
+  </div>
+</div>
+
+<script>
+  // Native scrolling and all links work before enhancement. One observer handles both
+  // available space and changes to the natural content width (fonts, counters, zoom).
+  let dispose: (() => void) | undefined;
+  function mountRows() {
+    dispose?.();
+    const rows = document.querySelectorAll<HTMLElement>('.scrollable-row');
+    if (!rows.length || !('ResizeObserver' in window)) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const onSize = new Map<Element, () => void>();
+    const observer = new ResizeObserver((entries) => {
+      for (const sync of new Set(entries.map(({ target }) => onSize.get(target)))) sync?.();
+    });
+
+    for (const row of rows) {
+      const viewport = row.querySelector<HTMLElement>('.row-viewport');
+      const content = viewport?.firstElementChild;
+      if (!viewport || !content) continue;
+      const arrows = row.querySelectorAll<HTMLButtonElement>(':scope > button');
+      const sync = () => {
+        // Compare against the whole row, including the space used by visible controls.
+        // Otherwise a row just wide enough for its links can get stuck with both arrows.
+        row.toggleAttribute('data-overflow', content.scrollWidth > row.clientWidth + 1);
+        updateEdges();
+      };
+      const updateEdges = () => {
+        const { scrollLeft, scrollWidth, clientWidth } = viewport;
+        for (const arrow of arrows) {
+          const end = arrow.dataset.step === '1' ? scrollWidth - clientWidth - scrollLeft <= 1 : scrollLeft <= 1;
+          // Keep focus on the triggering button at the edge, but skip it on the next Tab.
+          if (arrow.ariaDisabled !== String(end)) {
+            arrow.ariaDisabled = String(end);
+            arrow.tabIndex = end ? -1 : 0;
+          }
+        }
+      };
+      for (const target of [row, content]) {
+        onSize.set(target, sync);
+        observer.observe(target);
+      }
+      viewport.addEventListener('scroll', updateEdges, { passive: true, signal });
+      for (const arrow of arrows) {
+        arrow.addEventListener('click', () => {
+          if (arrow.ariaDisabled === 'true') return;
+          viewport.scrollBy({ left: Number(arrow.dataset.step) * viewport.clientWidth * 0.85 });
+        }, { signal });
+      }
+    }
+    dispose = () => {
+      controller.abort();
+      observer.disconnect();
+      dispose = undefined;
+    };
+  }
+
+  document.addEventListener('astro:before-swap', () => dispose?.());
+  document.addEventListener('astro:page-load', mountRows);
+  if (document.readyState !== 'loading') mountRows();
+</script>
+
+<style>
+  .scrollable-row {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    gap: 2px;
+  }
+  .scrollable-row > button {
+    display: none;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: hsl(var(--primary));
+    background-color: hsl(var(--primary) / 8%);
+  }
+  .scrollable-row[data-overflow] > button {
+    display: grid;
+  }
+  .scrollable-row > button[aria-disabled="true"] {
+    cursor: default;
+    background-color: transparent;
+    color: hsl(var(--muted-foreground) / 45%);
+  }
+  .scrollable-row > button::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-block-start: 2px solid;
+    border-inline-end: 2px solid;
+    transform: translateX(1px) rotate(-135deg);
+  }
+  .scrollable-row > button:last-child::before {
+    transform: translateX(-1px) rotate(45deg);
+  }
+  .row-content :global(a:focus-visible) {
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reading-motion="reduced"])) .row-viewport {
+      scroll-behavior: smooth;
+    }
+  }
+</style>

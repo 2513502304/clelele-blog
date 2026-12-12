@@ -2,7 +2,7 @@
 // 导入所需的库和类型
 import { Badge } from '@components/ui/badge';
 import { Button } from '@components/ui/button';
-import { ScrollableRow } from '@components/ui/ScrollableRow';
+import ScrollableRow from '@components/ui/ScrollableRow.astro';
 import { Routes } from '@constants/router';
 import { createArticleStatsConfig, defaultCoverList } from '@constants/site-config';
 import { buildCategoryPath, buildTagPath, getCategoryArr, translateCategoryName } from '@lib/content';
@@ -114,10 +114,8 @@ const pageStatsConfig = createArticleStatsConfig(href);
     )}
   >
     <ScrollableRow
-      client:visible
       className={cn('w-full', { 'order-2 pb-3 md:pb-0': isSimple }, getStaggerPadding(0), 'md:pl-0 md:pr-0')}
-      innerClassName="items-center justify-between gap-4 w-full"
-      fadeWidth={20}
+      innerClassName="items-center justify-between gap-4"
     >
       {
         categoryStr && (
@@ -197,7 +195,6 @@ const pageStatsConfig = createArticleStatsConfig(href);
     {
       showTags && tags?.length && (
         <ScrollableRow
-          client:visible
           className={cn(
             'pt-1 pb-1',
             leftClip ? 'mr-18' : 'ml-18',
@@ -206,7 +203,6 @@ const pageStatsConfig = createArticleStatsConfig(href);
             'md:pl-0 md:pr-0',
           )}
           innerClassName="gap-2"
-          fadeWidth={16}
         >
           {tags.map((tag: string) => (
             <a href={localizedPath(buildTagPath(tag), locale)}>

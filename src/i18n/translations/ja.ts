@@ -36,6 +36,8 @@ export const uiStrings: UIStrings = {
   'common.toc': '目次',
   'common.expand': '展開する',
   'common.collapse': '折りたたむ',
+  'common.scrollLeft': '左へスクロール',
+  'common.scrollRight': '右へスクロール',
   'common.menuLabel': '{name}メニュー',
 
   // ── 投稿 ────────────────────────────────────────────────────

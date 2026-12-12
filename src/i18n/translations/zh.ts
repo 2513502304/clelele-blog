@@ -35,6 +35,8 @@ export const uiStrings = {
   'common.toc': '目录',
   'common.expand': '展开',
   'common.collapse': '收起',
+  'common.scrollLeft': '向左滚动',
+  'common.scrollRight': '向右滚动',
   'common.menuLabel': '{name}菜单',
 
   // ── Post ────────────────────────────────────────────────────
