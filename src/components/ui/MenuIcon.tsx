@@ -12,6 +12,7 @@
 'use client';
 
 import { animation } from '@constants/design-tokens';
+import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
 import { $isDrawerOpen, toggleDrawer } from '@store/modal';
@@ -66,6 +67,7 @@ interface MenuIconProps {
 
 const MenuIcon = ({ className, id }: MenuIconProps) => {
   const isOpen = useStore($isDrawerOpen);
+  const { t } = useTranslation();
 
   const handleToggle = () => {
     toggleDrawer();
@@ -76,7 +78,9 @@ const MenuIcon = ({ className, id }: MenuIconProps) => {
       <button
         className="size-10 flex-center cursor-pointer select-none rounded-full bg-white/20 text-shoka"
         onClick={handleToggle}
-        aria-label={isOpen ? '关闭菜单' : '打开菜单'}
+        aria-label={t(isOpen ? 'drawer.close' : 'drawer.openMenu')}
+        aria-controls="mobile-drawer"
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
         type="button"
         style={{
@@ -92,8 +96,7 @@ const MenuIcon = ({ className, id }: MenuIconProps) => {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          role="img"
-          aria-label={isOpen ? '关闭菜单' : '打开菜单'}
+          aria-hidden="true"
         >
           <motion.g
             variants={lineVariants}

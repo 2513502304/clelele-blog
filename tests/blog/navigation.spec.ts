@@ -120,3 +120,45 @@ test('heading tracking ignores surrounding navigation and refreshes in-place art
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect(page.locator('#site-header a:visible img')).toBeVisible();
 });
+
+test('a closed phone drawer leaves no focus stops or scroll lock behind', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/en/post/astro-koharu-guide');
+  const toggle = page.locator('#mobile-menu-container button');
+  const drawer = page.locator('#mobile-drawer');
+  const overlay = page.locator('#drawer-overlay');
+  const close = drawer.getByRole('button', { name: 'Close menu' });
+  const root = page.locator('html');
+  await expect(toggle).toHaveAccessibleName('Open menu');
+  await expect(drawer).toHaveJSProperty('inert', true);
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(root).toHaveCSS('overflow-y', 'hidden');
+  await page.keyboard.press('Shift+Tab');
+  expect(await drawer.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.mouse.move(364, 433);
+  await page.mouse.wheel(0, 810);
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(overlay).toBeHidden();
+  await expect(root).toHaveCSS('overflow-y', 'auto');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await toggle.click();
+  await expect(overlay).toBeVisible();
+  await page.setViewportSize({ width: 1240, height: 860 });
+  await expect(overlay).toBeHidden();
+  await expect(drawer).toHaveJSProperty('inert', true);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(root).toHaveCSS('overflow-y', 'auto');
+  await expect(page.locator('body')).not.toHaveCSS('overflow-y', 'hidden');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toggle.click();
+  await drawer.locator('a.heading-link').nth(2).click();
+  await expect(overlay).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+});
