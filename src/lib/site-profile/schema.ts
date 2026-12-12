@@ -103,6 +103,3 @@ export function bannerSlot(path: string): SiteAssetSlot {
   if (first === 'image-style-prompt-gallery') return 'gallery';
   return SITE_ASSET_SLOTS.includes(first as SiteAssetSlot) && first !== 'avatar' ? (first as SiteAssetSlot) : 'posts';
 }
-export function siteAssetUrl(slot: SiteAssetSlot, revision?: string): string {
-  return `/api/site-assets/${slot}${revision ? `?v=${encodeURIComponent(revision)}` : ''}`;
-}
