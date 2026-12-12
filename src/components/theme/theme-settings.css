@@ -345,12 +345,24 @@ html.dark .appearance-swatch[data-appearance="original"] {
   font-size: 12px;
   color: hsl(var(--muted-foreground));
 }
+.card-layout-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.card-layout-presets svg {
+  width: min(100%, 54px);
+  height: 32px;
+}
 .reading-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
   gap: 7px;
 }
+.card-layout-presets button,
 .reading-presets button {
   display: flex;
   flex-direction: column;
@@ -365,9 +377,11 @@ html.dark .appearance-swatch[data-appearance="original"] {
   font-size: 11px;
   letter-spacing: normal;
 }
+.card-layout-presets button:hover,
 .reading-presets button:hover {
   background: hsl(var(--card));
 }
+.card-layout-presets [aria-pressed="true"],
 .reading-presets [aria-pressed="true"] {
   color: hsl(var(--primary));
   border-color: currentColor;

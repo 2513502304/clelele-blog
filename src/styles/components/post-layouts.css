@@ -1,0 +1,168 @@
+/* Only full lists opt in. Weekly and other simple lists have their own hierarchy.
+   These modes use the same article, category, tag and pagination links. */
+html:is([data-reading-cards="album"], [data-reading-cards="compact"], [data-reading-cards="text"]) [data-post-list] {
+  .post-item-card {
+    min-width: 0;
+    border-radius: var(--reading-radius);
+  }
+  .post-item-card .post-cover {
+    order: 0;
+    min-height: 0;
+    width: 100%;
+    clip-path: none;
+  }
+  .post-item-card .post-card-body {
+    order: 1;
+    width: auto;
+    flex: 1;
+    margin-inline: 0;
+    padding: 1rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .post-card-body > :is(.post-meta, .post-title, .post-description, .post-tags) {
+    padding-inline: 0;
+  }
+  .post-item-card .post-card-body .post-tags {
+    grid-column: 1;
+  }
+  .post-item-card .post-card-body .post-more {
+    grid-column: 2;
+    align-self: center;
+    border-radius: min(var(--reading-radius), 1.25rem);
+    margin: 0;
+  }
+}
+
+/* The grid responds to the actual rail width and the reader's text scale.
+   The percentage floor caps the grid at two columns, including on ultrawide screens. */
+html[data-reading-cards="album"] [data-post-list] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19.5rem, 38%)), 1fr));
+  .post-item-card {
+    flex-direction: column;
+  }
+  .post-item-card .post-cover {
+    aspect-ratio: 2;
+    max-height: 20rem;
+    border-radius: var(--reading-radius) var(--reading-radius) 0 0;
+  }
+  .post-title h2 {
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+}
+
+html[data-reading-cards="compact"] [data-post-list] {
+  container: post-list / inline-size;
+  .post-item-card {
+    flex-direction: row;
+    align-items: center;
+  }
+  .post-item-card .post-cover {
+    width: clamp(7rem, 25%, 14rem);
+    align-self: stretch;
+    margin-block: 1rem;
+    margin-inline-start: 1rem;
+    border-radius: var(--reading-radius);
+  }
+  .post-description {
+    -webkit-line-clamp: 2;
+  }
+}
+
+@container post-list (width < 29rem) {
+  /* Give metadata and tags the whole line on phones. Only the title and
+     excerpt share their rows with the thumbnail. */
+  html[data-reading-cards="compact"] [data-post-list] .post-item-card {
+    display: grid;
+    grid-template-columns: min(26%, 6rem) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr auto;
+    gap: calc(0.5rem * var(--reading-density)) 0.625rem;
+    padding: 0.875rem;
+    .post-cover {
+      grid-area: 2 / 1 / 4 / 2;
+      width: 100%;
+      margin: 0;
+      align-self: center;
+      aspect-ratio: 1.1;
+      border-radius: min(var(--reading-radius), 1rem);
+    }
+    .post-card-body {
+      display: contents;
+    }
+    .post-meta {
+      grid-area: 1 / 1 / 2 / -1;
+    }
+    .post-meta .row-content {
+      gap: 0.5rem;
+    }
+    .post-meta .row-content > div {
+      gap: 0.5rem;
+    }
+    .post-title {
+      grid-area: 2 / 2 / 3 / -1;
+      column-gap: 0.25rem;
+    }
+    .post-title h2 {
+      font-size: 1.075rem;
+    }
+    .post-description {
+      grid-area: 3 / 2 / 4 / -1;
+    }
+    .post-card-body .post-tags {
+      grid-area: 4 / 1 / 5 / 3;
+    }
+    .post-card-body .post-more {
+      grid-area: 4 / 3 / 5 / -1;
+    }
+  }
+}
+
+@container post-list (width < 16rem) {
+  /* The full accessible label stays on the link, leaving space for tag navigation. */
+  [data-post-list] .post-card-body .post-more span {
+    display: none;
+  }
+}
+
+/* One sheet and a fine divider per entry keep text mode easy to scan. */
+html[data-reading-cards="text"] main [data-post-list].gap-4 {
+  gap: 0;
+  border: 1px solid hsl(var(--foreground) / 10%);
+  border-radius: var(--reading-radius);
+  background: hsl(var(--card) / 94%);
+  .post-item-card {
+    background: transparent;
+    box-shadow: none;
+  }
+  .post-item-card:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    inset: 0 1rem auto;
+    border-top: 1px solid hsl(var(--foreground) / 13%);
+  }
+  .post-item-card .post-card-body {
+    padding-block: calc(0.875rem * var(--reading-density));
+    row-gap: calc(0.375rem * var(--reading-density));
+  }
+  .post-cover {
+    display: none;
+  }
+  .post-title h2 {
+    font-family: var(--reading-font, inherit);
+    line-height: 1.45;
+    -webkit-line-clamp: 3;
+  }
+  .post-description {
+    -webkit-line-clamp: 2;
+    line-height: 1.6;
+  }
+  .post-item-card .post-card-body .post-more {
+    color: hsl(var(--foreground));
+    background: transparent;
+    box-shadow: none;
+  }
+  .post-item-card .post-card-body .post-more:is(:hover, :focus-visible) {
+    background: hsl(var(--primary) / 12%);
+  }
+}

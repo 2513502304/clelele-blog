@@ -5,6 +5,7 @@ import type { Page } from 'astro';
 import { shuffle } from 'es-toolkit';
 import type { BlogPost, PostCardData } from 'types/blog';
 import { getLocaleFromUrl, t } from '@/i18n';
+import '@/styles/components/post-layouts.css';
 import Paginator from './Paginator.astro';
 import PostItemCard from './PostItemCard.astro';
 
@@ -52,7 +53,7 @@ function getLeftClip(index: number): boolean {
 {
   posts && posts?.length > 0 && (
     <>
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-4" data-post-list={isSimple ? undefined : ''}>
         {posts.map((post, index) => (
           <PostItemCard
             key={post.slug}

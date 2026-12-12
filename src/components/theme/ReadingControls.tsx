@@ -1,3 +1,4 @@
+import { CardLayoutSample } from './CardLayoutSample';
 import { NumericSetting } from './NumericSetting';
 import { PresetUndo } from './PresetUndo';
 import { READING_RULES, type ReadingPreferences } from './reading-preferences';
@@ -10,6 +11,7 @@ const readingLabels = {
   zh: {
     presets: '阅读排版',
     interface: '界面',
+    cards: ['文章列表', '交错', '画册', '小图', '纯文'],
     fontSize: '字号',
     lineHeight: '正文行距',
     sample: ['把喜欢的事物，', '收进日常。'],
@@ -29,6 +31,7 @@ const readingLabels = {
   en: {
     presets: 'Reading layouts',
     interface: 'Interface',
+    cards: ['Post layout', 'Classic', 'Album', 'List', 'Text'],
     fontSize: 'Text size',
     lineHeight: 'Reading line height',
     sample: ['Keep the things', 'you love close.'],
@@ -48,6 +51,7 @@ const readingLabels = {
   ja: {
     presets: '組み方',
     interface: '表示設定',
+    cards: ['記事一覧', '標準', '写真帳', '小画像', '文字'],
     fontSize: '文字サイズ',
     lineHeight: '本文の行間',
     sample: ['好きなものを、', '日常に。'],
@@ -176,6 +180,26 @@ export function ReadingControls({
       {choice('sheet')}
       {choice('texture')}
       <h3>{copy.interface}</h3>
+      <div className="appearance-section-label">
+        <span className="setting-label">
+          {copy.cards[0]}
+          <SettingHelp setting="cards" lang={lang} label={copy.cards[0]} />
+        </span>
+      </div>
+      <fieldset className="card-layout-presets" aria-label={copy.cards[0]}>
+        {READING_RULES.cards.values.map((layout, index) => (
+          <button
+            type="button"
+            key={layout}
+            data-card-layout={layout}
+            aria-pressed={layout === value.cards}
+            onClick={() => onChange('cards', layout)}
+          >
+            <CardLayoutSample layout={layout} />
+            {copy.cards[index + 1]}
+          </button>
+        ))}
+      </fieldset>
       {choice('density')}
       {choice('corners')}
       {choice('transparency')}
