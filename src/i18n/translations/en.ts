@@ -572,6 +572,8 @@ export const uiStrings: UIStrings = {
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': 'If you enjoyed this, leave a comment~',
+  'comment.storageBlocked': 'Embedded comments need browser storage.',
+  'comment.openDiscussions': 'View discussions on GitHub',
 
   // ── Bangumi ───────────────────────────────────────────────
   'bangumi.title': 'Bangumi',

@@ -572,6 +572,8 @@ export const uiStrings: UIStrings = {
 
   // ── コメント ────────────────────────────────────────────────
   'comment.prompt': '気に入ったならばコメントを残してくださいね～',
+  'comment.storageBlocked': 'コメントの表示にはブラウザのストレージが必要です。',
+  'comment.openDiscussions': 'GitHub でディスカッションを見る',
 
   // ── Bangumi (Bangumiは日本語で提供されてないのでざっくりとした内容にしています) ──────
   'bangumi.title': 'オタ活の記録',
