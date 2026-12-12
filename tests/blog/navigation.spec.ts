@@ -163,3 +163,33 @@ test('a closed phone drawer leaves no focus stops or scroll lock behind', async 
   await expect(overlay).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
 });
+
+test('failed avatar and external icon requests still leave a usable public profile', async ({ page }) => {
+  const links = ['ri:github-fill', 'ri:github-line'].map((icon, index) => ({
+    id: String(index),
+    icon,
+    label: index ? 'Custom link' : 'GitHub',
+    url: 'https://example.com/',
+    color: '#456',
+  }));
+  await page.route('**/api/site-profile', (route) =>
+    route.fulfill({
+      json: {
+        version: 1,
+        revision: 'test',
+        name: '星影',
+        signature: '',
+        links,
+        assets: {},
+      },
+    }),
+  );
+  await page.route('**/api/site-assets/avatar*', (route) => route.abort());
+  await page.route('**/*iconify*/*', (route) => route.abort());
+  await page.goto('/en/');
+  const rail = page.locator('main .sidebar-profile');
+  await expect(rail.locator('.sidebar-monogram')).toHaveText('星');
+  await expect(rail.locator('.sidebar-avatar')).toHaveCSS('width', '88px');
+  await expect(rail.getByRole('link', { name: 'GitHub' }).locator('svg')).toBeVisible();
+  await expect(rail.getByRole('link', { name: 'Custom link' })).toHaveText('C');
+});
