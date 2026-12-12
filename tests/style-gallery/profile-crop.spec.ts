@@ -24,14 +24,18 @@ test('history deletion protects active images, enforces auth, CSRF and revision 
   expect((await request.delete('/api/site-profile/admin', { data: {} })).status()).toBe(404);
   expect((await request.get('/api/site-profile/source?key=images/x.png')).status()).toBe(404);
   await owner(context);
-  const initial = await (await context.request.get('/api/site-profile/admin')).json();
+  const response = await context.request.get('/api/site-profile/admin');
+  expect(response.status()).toBe(200);
+  const initial = await response.json();
   const upload = await context.request.post('/api/site-profile/admin', {
+    // Unlike a browser submitting the crop form, APIRequestContext omits Origin.
+    headers: { Origin: new URL(response.url()).origin },
     multipart: {
       revision: initial.revision,
       file: { name: 'remove-me.png', mimeType: 'image/png', buffer: await sharp(Buffer.from(svg)).png().toBuffer() },
     },
   });
-  expect(upload.ok()).toBe(true);
+  expect(upload.status()).toBe(200);
   const { profile, asset: removable } = await upload.json();
   const activeName = profile.history.find((asset: { key: string }) => asset.key === profile.assets.avatar).name;
   const active = { revision: profile.revision, key: profile.assets.avatar };
