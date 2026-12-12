@@ -67,7 +67,7 @@ test('common articles skip the tweet renderer and unavailable embeds retain a li
   await page.goto('/en/post/getting-started');
   await expect(page.locator('.code-block-wrapper').first()).toBeVisible();
   expect(modules).toHaveLength(0);
-  await page.goto('/post/markdown-features');
+  await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
   const link = page.locator('[data-tweet-embed] a').first();
   await expect(link).toHaveText('在 X 上查看原帖');
   await expect(link).toHaveAttribute('href', 'https://x.com/i/status/1997059920936775706');
@@ -75,8 +75,13 @@ test('common articles skip the tweet renderer and unavailable embeds retain a li
 });
 
 test('a spoiler toggles once per tap or key even after in-place content refresh', async ({ page }) => {
-  await page.goto('/post/markdown-features');
+  await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
+  // The code toolbars above this example are mounted at idle. Let those rows
+  // take their space before aiming a physical click at this short inline span.
+  await expect(page.locator('.code-block-wrapper button').first()).toBeAttached();
   const spoiler = page.locator('.spoiler.blur').first();
+  await spoiler.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.evaluate(() => document.fonts.ready);
   await expect(spoiler).toHaveAttribute('aria-pressed', 'false');
   await spoiler.click();
   await expect(spoiler).toHaveClass(/revealed/);
@@ -141,4 +146,66 @@ test('code tools stay visible offline, announce clipboard failures and copy the 
   await expect(dialog).toHaveCount(0);
   await expect(full.first()).toBeFocused();
   expect(icons).toEqual([]);
+});
+
+test('the cover copies a clean localized article address and offers manual selection on failure', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text: string) {
+          Reflect.set(window, 'pageAddress', text);
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/en/post/getting-started?utm_source=sample');
+  const trigger = page.getByRole('button', { name: 'Copy link', exact: true });
+  await expect(trigger).toBeEnabled();
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const url = new URL(page.url());
+  const expected = url.origin + url.pathname;
+  await expect(page.locator('copy-page-link output')).toHaveText('Copied');
+  expect(await page.evaluate(() => Reflect.get(window, 'pageAddress'))).toEqual(expected);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: /Copy failed/ });
+  const input = dialog.getByRole('textbox', { name: 'Copy link' });
+  await expect(input).toHaveValue(expected);
+  await expect(input).toBeFocused();
+  expect(await input.evaluate((el: HTMLInputElement) => (el.selectionEnd ?? 0) - (el.selectionStart ?? 0))).toBe(
+    expected.length,
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('page link sharing retains public gallery filters, titles and real section targets', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text: string) {
+          Reflect.set(window, 'shared', text);
+        },
+      },
+    });
+  });
+  await page.goto('/ja/categories');
+  const button = page.getByRole('button', { name: 'リンクをコピー', exact: true });
+  await expect(button).toBeEnabled();
+  // Use the same cover with synthetic history entries so no gallery service is required.
+  for (const suffix of ['', '/index', '/examples/']) {
+    const base = new URL(`/ja/image-style-prompt-gallery${suffix}`, page.url());
+    await page.evaluate((path) => {
+      history.replaceState(history.state, '', path);
+    }, `${base.pathname}?tag=art&layout=grid&edit=1&dir=asc&utm_source=test#site-header`);
+    await button.click();
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, 'shared')))
+      .toEqual(`${base.href}?tag=art&layout=grid&dir=asc#site-header`);
+  }
 });
