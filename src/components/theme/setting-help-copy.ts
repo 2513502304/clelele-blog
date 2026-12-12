@@ -15,6 +15,8 @@ const zh = {
   font: '选择全站文字风格。跟随主题使用预设字体；其他选项保留你的选择。实际字形取决于设备安装的字体。',
   cards:
     '交错沿用站点的图文布局。画册在空间足够时并排显示两篇，小图保留封面缩略图，纯文只显示文字与标签。周刊等简洁列表维持原样。',
+  toolbar:
+    '决定打开页面时右下角工具栏是否展开。「手机收起」在较窄的屏幕上只留一个按钮，点它即可展开。点开或收起只影响当前页面。',
   readingDensity: '同时调整内容卡片内部、卡片之间和区块之间的留白。紧凑容纳更多内容，宽松更舒展。',
   corners: '改变主要内容卡片的圆角。利落更方正、柔和更圆润；圆形头像保持不变。',
   transparency:
@@ -87,6 +89,8 @@ const en: Record<HelpKey, string> = {
   font: 'Site typeface. Theme follows the palette; other choices remain independent. Exact glyphs depend on installed fonts.',
   cards:
     'Classic follows the site layout. Album puts two posts side by side when space allows. List uses thumbnails. Text hides covers. Simple lists such as weekly editions keep their own layout.',
+  toolbar:
+    'Choose how the toolbar starts on each page. Fold on phones leaves one button on narrow screens. Use that button to expand or collapse the tools for this page.',
   readingDensity:
     'Changes padding inside cards and gaps between cards and sections. Compact fits more; spacious adds breathing room.',
   corners: 'Changes content-card corner rounding, from crisp to soft. Circular avatars stay circular.',
@@ -177,6 +181,8 @@ const ja: Record<HelpKey, string> = {
   font: '全体の字体です。テーマに従う以外の選択はテーマ変更後も維持します。実際の字形は端末のフォントによります。',
   cards:
     '標準はサイトの設定に従います。写真帳は幅に余裕があれば2列、小画像はサムネイル付き、文字は表紙なしです。週刊などの簡易一覧はそのままです。',
+  toolbar:
+    'ページを開いたときの右下のツールバーの状態を選びます。「スマホで閉じる」は狭い画面でボタンだけを残します。ボタン操作は今のページだけに反映されます。',
   readingDensity:
     'カード内の余白、カード間、セクション間の間隔を調整します。コンパクトは情報量を増やし、ゆったりは余白を増やします。',
   corners: '主要カードの角を変更します。シャープから柔らかな丸みへ変化し、円形アバターは維持されます。',

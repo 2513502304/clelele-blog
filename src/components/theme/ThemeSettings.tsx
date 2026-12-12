@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RiCheckboxCircleFill, RiCloseLine, RiDragMove2Line, RiPaletteLine } from 'react-icons/ri';
@@ -243,10 +244,10 @@ function ThemePanel({ onClose }: { onClose: () => void }) {
 }
 
 /** Portal the panel out of the animated toolbar so its fixed-position drag coordinates remain viewport-relative. */
-export default function ThemeSettings() {
+export default function ThemeSettings({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const present = useIsPresent();
   const { locale } = useTranslation();
   const text = labels[locale === 'ja' ? 'ja' : locale === 'en' ? 'en' : 'zh'];
-  const [open, setOpen] = useState(false);
   return (
     <>
       <button
@@ -255,21 +256,12 @@ export default function ThemeSettings() {
         aria-label={text.title}
         title={text.title}
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={onToggle}
         data-appearance-toggle
       >
         <RiPaletteLine aria-hidden="true" className="h-5 w-5" />
       </button>
-      {open &&
-        createPortal(
-          <ThemePanel
-            onClose={() => {
-              setOpen(false);
-              document.querySelector<HTMLButtonElement>('[data-appearance-toggle]')?.focus();
-            }}
-          />,
-          document.body,
-        )}
+      {open && present && createPortal(<ThemePanel onClose={onToggle} />, document.body)}
     </>
   );
 }

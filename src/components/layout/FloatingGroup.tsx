@@ -9,6 +9,7 @@
 
 import { bgmConfig, christmasConfig } from '@constants/site-config';
 import { useIsMounted } from '@hooks/useIsMounted';
+import { useIsMobile, usePrefersReducedMotion } from '@hooks/useMediaQuery';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
@@ -16,7 +17,7 @@ import { $bgmPanelOpen, toggleBgmPanel } from '@store/bgm';
 import { christmasEnabled, disableChristmasCompletely, enableChristmas, initChristmasState } from '@store/christmas';
 import { $isDrawerOpen } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   RiArrowDownSLine,
   RiArrowUpSLine,
@@ -37,9 +38,10 @@ interface FloatingButtonProps {
   className?: string;
   /** Optional data attribute for identifying BGM toggle button */
   dataBgmToggle?: boolean;
+  expanded?: boolean;
 }
 
-function FloatingButton({ onClick, ariaLabel, title, children, className, dataBgmToggle }: FloatingButtonProps) {
+function FloatingButton({ onClick, ariaLabel, title, children, className, dataBgmToggle, expanded }: FloatingButtonProps) {
   const isMounted = useIsMounted();
 
   return (
@@ -50,15 +52,37 @@ function FloatingButton({ onClick, ariaLabel, title, children, className, dataBg
       aria-label={ariaLabel}
       title={isMounted ? title : undefined}
       data-bgm-toggle={dataBgmToggle || undefined}
+      data-toolbar-toggle={expanded === undefined ? undefined : ''}
+      aria-expanded={expanded}
+      aria-controls={expanded === undefined ? undefined : 'floating-tools'}
     >
       {children}
     </button>
   );
 }
 
+function subscribeToReading(callback: () => void) {
+  window.addEventListener('reading-change', callback);
+  return () => window.removeEventListener('reading-change', callback);
+}
+
+const toolbarMode = () => document.documentElement.dataset.readingToolbar ?? 'expanded';
+const reduceEffects = () => document.documentElement.dataset.readingMotion === 'reduced';
+
 export default function FloatingGroup() {
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = useState(true);
+  const toolbar = useSyncExternalStore(subscribeToReading, toolbarMode, () => 'expanded');
+  const reduceThemeMotion = useSyncExternalStore(subscribeToReading, reduceEffects, () => false);
+  const reduceMotion = usePrefersReducedMotion() || reduceThemeMotion;
+  const mobile = useIsMobile();
+  const foldOnPhone = toolbar === 'mobile' && mobile;
+  const [expanded, setExpanded] = useState(toolbar !== 'compact' && !foldOnPhone);
+  const [editing, setEditing] = useState(false);
+  // The panel must stay usable when the reader selects a folded toolbar.
+  const isExpanded = expanded || editing;
+  useEffect(() => {
+    setExpanded(toolbar !== 'compact' && !foldOnPhone);
+  }, [toolbar, foldOnPhone]);
   const isDrawerOpen = useStore($isDrawerOpen);
   const isChristmasEnabled = useStore(christmasEnabled);
   const isBgmPanelOpen = useStore($bgmPanelOpen);
@@ -72,9 +96,10 @@ export default function FloatingGroup() {
     initChristmasState();
   }, []);
 
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const behavior = reduceMotion ? 'instant' : 'smooth';
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior });
 
-  const scrollToBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  const scrollToBottom = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
 
   const toggleChristmas = () => {
     if (christmasEnabled.get()) {
@@ -84,7 +109,18 @@ export default function FloatingGroup() {
     }
   };
 
-  const toggleExpand = () => setIsExpanded((prev) => !prev);
+  function toggleExpand() {
+    setEditing(false);
+    setExpanded(!isExpanded);
+  }
+
+  function toggleSettings() {
+    if (editing) {
+      const selector = expanded ? '[data-appearance-toggle]' : '[data-toolbar-toggle]';
+      document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
+    }
+    setEditing(!editing);
+  }
 
   // Hide when drawer is open
   const isHidden = isDrawerOpen;
@@ -93,49 +129,53 @@ export default function FloatingGroup() {
     <motion.div
       className="fixed right-4 bottom-4 z-50 flex flex-col gap-2 text-primary"
       data-live2d-exclusion
+      inert={isHidden}
       animate={{
         x: isHidden ? 200 : 0,
         opacity: isHidden ? 0 : 1,
         pointerEvents: isHidden ? 'none' : 'auto',
       }}
-      transition={{ duration: 0.3, ease: 'easeInOut' }}
+      transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
     >
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div
-            className="flex flex-col gap-2"
-            initial={{ y: 50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 50, opacity: 0 }}
-            transition={{ duration: 0.15, ease: 'easeInOut' }}
-          >
-            <ThemeSettings />
-            {christmasConfig.enabled && (
-              <FloatingButton onClick={toggleChristmas} ariaLabel={t('floating.christmas')} title={t('floating.christmas')}>
-                <SnowIcon aria-hidden="true" className="h-5 w-5" />
-              </FloatingButton>
-            )}
-            {bgmConfig.enabled && bgmConfig.audio.length > 0 && (
-              <FloatingButton onClick={toggleBgmPanel} ariaLabel={t('floating.bgm')} title={t('floating.bgm')} dataBgmToggle>
-                <MusicIcon aria-hidden="true" className="h-5 w-5" />
-              </FloatingButton>
-            )}
-            <FloatingButton onClick={scrollToTop} ariaLabel={t('floating.backToTop')} title={t('floating.backToTop')}>
-              <RiArrowUpSLine aria-hidden="true" className="h-5 w-5" />
-            </FloatingButton>
-            <FloatingButton
-              onClick={scrollToBottom}
-              ariaLabel={t('floating.scrollToBottom')}
-              title={t('floating.scrollToBottom')}
+      <div id="floating-tools" className="contents" inert={!isExpanded}>
+        <AnimatePresence>
+          {isExpanded && (
+            <motion.div
+              className="flex flex-col gap-2"
+              initial={reduceMotion ? false : { y: 50, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 50, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.15, ease: 'easeInOut' }}
             >
-              <RiArrowDownSLine aria-hidden="true" className="h-5 w-5" />
-            </FloatingButton>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <ThemeSettings open={editing} onToggle={toggleSettings} />
+              {christmasConfig.enabled && (
+                <FloatingButton onClick={toggleChristmas} ariaLabel={t('floating.christmas')} title={t('floating.christmas')}>
+                  <SnowIcon aria-hidden="true" className="h-5 w-5" />
+                </FloatingButton>
+              )}
+              {bgmConfig.enabled && bgmConfig.audio.length > 0 && (
+                <FloatingButton onClick={toggleBgmPanel} ariaLabel={t('floating.bgm')} title={t('floating.bgm')} dataBgmToggle>
+                  <MusicIcon aria-hidden="true" className="h-5 w-5" />
+                </FloatingButton>
+              )}
+              <FloatingButton onClick={scrollToTop} ariaLabel={t('floating.backToTop')} title={t('floating.backToTop')}>
+                <RiArrowUpSLine aria-hidden="true" className="h-5 w-5" />
+              </FloatingButton>
+              <FloatingButton
+                onClick={scrollToBottom}
+                ariaLabel={t('floating.scrollToBottom')}
+                title={t('floating.scrollToBottom')}
+              >
+                <RiArrowDownSLine aria-hidden="true" className="h-5 w-5" />
+              </FloatingButton>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       <FloatingButton
         onClick={toggleExpand}
+        expanded={isExpanded}
         ariaLabel={t('floating.toggleToolbar')}
         title={t('floating.toggleToolbar')}
         className="size-9 flex-center"

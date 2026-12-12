@@ -145,3 +145,77 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test('folding settings keep the panel open, return focus and follow phone breakpoints', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/en/');
+  const tools = page.locator('#floating-tools');
+  const toggle = page.getByRole('button', { name: 'Toggle toolbar', exact: true });
+  const trigger = page.locator('[data-appearance-toggle]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const panel = await openInterface(page);
+  await panel.getByRole('combobox', { name: 'Toolbar', exact: true }).selectOption('mobile');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-reading-toolbar', 'mobile');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(tools).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(trigger).toBeVisible();
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).toBeHidden();
+  await page.setViewportSize({ width: 768, height: 720 });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 769, height: 720 });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await openInterface(page);
+  await panel.getByRole('combobox', { name: 'Toolbar', exact: true }).selectOption('compact');
+  await panel.locator('.appearance-icon').click();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 1440, height: 820 });
+  await expect(trigger).toBeHidden();
+  await toggle.click();
+  await openInterface(page);
+  await panel.locator('[data-reading-preset="book"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-reading-toolbar', 'compact');
+  await panel.locator('.appearance-footer button').click();
+  await panel.locator('.appearance-icon').click();
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a second tab can fold the toolbar and update a layout without stranding an open panel', async ({ page, context }) => {
+  await page.goto('/ja/');
+  const panel = await openInterface(page);
+  const other = await context.newPage();
+  try {
+    await other.goto('/robots.txt');
+    await other.evaluate(() =>
+      localStorage.setItem(
+        'appearance-reading',
+        JSON.stringify({
+          scaleVersion: 2,
+          toolbar: 'compact',
+          cards: 'album',
+          fontSize: 114,
+        }),
+      ),
+    );
+    await expect(panel.locator('[data-card-layout="album"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-reading-font-size', '114');
+    await panel.locator('[data-card-layout="compact"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-reading-toolbar', 'compact');
+    await panel.locator('.appearance-icon').click();
+    await expect(page.locator('[data-toolbar-toggle]')).toHaveAttribute('aria-expanded', 'false');
+    await other.evaluate(() => localStorage.removeItem('appearance-reading'));
+    await expect(page.locator('[data-appearance-toggle]')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-reading-cards', 'theme');
+  } finally {
+    await other.close();
+  }
+});
