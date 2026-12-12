@@ -33,8 +33,18 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
     const controller = new AbortController();
     const { signal } = controller;
     const onSize = new Map<Element, () => void>();
+    const pending = new Map<HTMLElement, { overflow: boolean; updateEdges: () => void }>();
+    let frame = 0;
     const observer = new ResizeObserver((entries) => {
       for (const sync of new Set(entries.map(({ target }) => onSize.get(target)))) sync?.();
+      // Revealing the arrows resizes the viewport. Writing inside the observer
+      // can cause a second resize in the same delivery cycle on WebKit.
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        for (const [row, { overflow }] of pending) row.toggleAttribute('data-overflow', overflow);
+        for (const { updateEdges } of pending.values()) updateEdges();
+        pending.clear();
+      });
     });
 
     for (const row of rows) {
@@ -45,8 +55,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
       const sync = () => {
         // Compare against the whole row, including the space used by visible controls.
         // Otherwise a row just wide enough for its links can get stuck with both arrows.
-        row.toggleAttribute('data-overflow', content.scrollWidth > row.clientWidth + 1);
-        updateEdges();
+        pending.set(row, { overflow: content.scrollWidth > row.clientWidth + 1, updateEdges });
       };
       const updateEdges = () => {
         const { scrollLeft, scrollWidth, clientWidth } = viewport;
@@ -74,6 +83,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
     dispose = () => {
       controller.abort();
       observer.disconnect();
+      cancelAnimationFrame(frame);
       dispose = undefined;
     };
   }
