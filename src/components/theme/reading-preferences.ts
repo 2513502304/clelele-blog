@@ -10,6 +10,8 @@ export const READING_RULES = {
   paragraphs: { default: 'normal', values: ['tight', 'normal', 'open'] },
   sheet: { default: 'clear', values: ['clear', 'soft', 'paper'] },
   texture: { default: 'theme', values: ['theme', 'plain', 'ruled', 'grid', 'dots'] },
+  cards: { default: 'theme', values: ['theme', 'album', 'compact', 'text'] },
+  toolbar: { default: 'expanded', values: ['expanded', 'mobile', 'compact'] },
   density: { default: 'normal', values: ['compact', 'normal', 'spacious'] },
   corners: { default: 'rounded', values: ['square', 'rounded', 'soft'] },
   transparency: { default: 'glass', values: ['glass', 'solid'] },

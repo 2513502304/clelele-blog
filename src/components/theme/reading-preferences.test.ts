@@ -38,6 +38,8 @@ test('old profiles retain their scale and new layout fields default to the exist
     tracking: 'normal',
     sheet: 'clear',
     texture: 'theme',
+    cards: 'theme',
+    toolbar: 'expanded',
   });
   assert.deepEqual(
     normalizeReadingPreferences({
@@ -46,6 +48,8 @@ test('old profiles retain their scale and new layout fields default to the exist
       tracking: 'initial',
       sheet: {},
       texture: 'url(example)',
+      cards: 'unknown',
+      toolbar: 123,
     }),
     DEFAULT_READING,
   );
@@ -59,6 +63,8 @@ test('reading presets are unique, bounded and reversible without changing indepe
     density: 'spacious',
     transparency: 'solid',
     texture: 'dots',
+    cards: 'album',
+    toolbar: 'mobile',
   });
   assert.equal(new Set(READING_PRESETS.map(({ id }) => id)).size, READING_PRESETS.length);
   assert.equal(matchesLayout(DEFAULT_READING, READING_PRESETS[0].layout), true);

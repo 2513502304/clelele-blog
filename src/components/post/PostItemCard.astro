@@ -229,6 +229,15 @@ const pageStatsConfig = createArticleStatsConfig(href);
   .post-card-body[data-simple="true"] {
     grid-template-rows: auto 1fr auto;
   }
+  /* Draft and fallback-language badges can coexist. Wrap them below a
+     readable title instead of letting two inflexible pills consume its line. */
+  .post-title {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .post-title > a {
+    flex-basis: min(100%, 9rem);
+  }
   .post-title h2,
   .post-description {
     overflow-wrap: anywhere;

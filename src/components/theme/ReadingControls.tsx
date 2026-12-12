@@ -1,3 +1,4 @@
+import { CardLayoutSample } from './CardLayoutSample';
 import { NumericSetting } from './NumericSetting';
 import { PresetUndo } from './PresetUndo';
 import { READING_RULES, type ReadingPreferences } from './reading-preferences';
@@ -10,6 +11,7 @@ const readingLabels = {
   zh: {
     presets: '阅读排版',
     interface: '界面',
+    cards: ['文章列表', '交错', '画册', '小图', '纯文'],
     fontSize: '字号',
     lineHeight: '正文行距',
     sample: ['把喜欢的事物，', '收进日常。'],
@@ -20,6 +22,7 @@ const readingLabels = {
       paragraphs: ['段落间距', '紧凑', '常规', '宽松'],
       sheet: ['阅读底色', '透出背景', '半透纸面', '实色纸面'],
       texture: ['纸张纹理', '跟随主题', '素面', '横线', '方格', '点阵'],
+      toolbar: ['悬浮工具栏', '默认展开', '手机收起', '默认收起'],
       density: ['界面密度', '紧凑', '常规', '宽松'],
       corners: ['卡片圆角', '利落', '圆润', '柔和'],
       transparency: ['控制面板', '毛玻璃', '实色'],
@@ -29,6 +32,7 @@ const readingLabels = {
   en: {
     presets: 'Reading layouts',
     interface: 'Interface',
+    cards: ['Post layout', 'Classic', 'Album', 'List', 'Text'],
     fontSize: 'Text size',
     lineHeight: 'Reading line height',
     sample: ['Keep the things', 'you love close.'],
@@ -39,6 +43,7 @@ const readingLabels = {
       paragraphs: ['Paragraph gap', 'Tight', 'Normal', 'Open'],
       sheet: ['Reading surface', 'Transparent', 'Translucent', 'Paper'],
       texture: ['Paper texture', 'Theme', 'Plain', 'Ruled', 'Grid', 'Dots'],
+      toolbar: ['Toolbar', 'Start open', 'Fold on phones', 'Start folded'],
       density: ['Density', 'Compact', 'Normal', 'Spacious'],
       corners: ['Card corners', 'Square', 'Rounded', 'Soft'],
       transparency: ['Control surfaces', 'Glass', 'Solid'],
@@ -48,6 +53,7 @@ const readingLabels = {
   ja: {
     presets: '組み方',
     interface: '表示設定',
+    cards: ['記事一覧', '標準', '写真帳', '小画像', '文字'],
     fontSize: '文字サイズ',
     lineHeight: '本文の行間',
     sample: ['好きなものを、', '日常に。'],
@@ -58,6 +64,7 @@ const readingLabels = {
       paragraphs: ['段落の間隔', '狭め', '標準', '広め'],
       sheet: ['本文の背景', '透明', '半透明の紙', '不透明な紙'],
       texture: ['紙の模様', 'テーマに従う', '無地', '横罫', '方眼', 'ドット'],
+      toolbar: ['ツールバー', '展開', 'スマホで閉じる', '折りたたむ'],
       density: ['表示密度', 'コンパクト', '標準', 'ゆったり'],
       corners: ['カードの角', '角形', '丸み', '柔らか'],
       transparency: ['パネル', 'すりガラス', '不透明'],
@@ -176,6 +183,27 @@ export function ReadingControls({
       {choice('sheet')}
       {choice('texture')}
       <h3>{copy.interface}</h3>
+      <div className="appearance-section-label">
+        <span className="setting-label">
+          {copy.cards[0]}
+          <SettingHelp setting="cards" lang={lang} label={copy.cards[0]} />
+        </span>
+      </div>
+      <fieldset className="card-layout-presets" aria-label={copy.cards[0]}>
+        {READING_RULES.cards.values.map((layout, index) => (
+          <button
+            type="button"
+            key={layout}
+            data-card-layout={layout}
+            aria-pressed={layout === value.cards}
+            onClick={() => onChange('cards', layout)}
+          >
+            <CardLayoutSample layout={layout} />
+            {copy.cards[index + 1]}
+          </button>
+        ))}
+      </fieldset>
+      {choice('toolbar')}
       {choice('density')}
       {choice('corners')}
       {choice('transparency')}
