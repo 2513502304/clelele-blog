@@ -256,11 +256,6 @@ html[data-reading-corners="soft"] {
 html[data-reading-corners]:not([data-reading-corners="rounded"]) main :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
   border-radius: var(--reading-radius);
 }
-html[data-reading-transparency="solid"] :is(.glass-surface, .appearance-panel, .gallery-selection-dock) {
-  background: hsl(var(--card));
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
 html[data-reading-motion="reduced"] :is(.appearance-panel, .appearance-reveal, .appearance-swatch) {
   animation: none;
   transition: none;

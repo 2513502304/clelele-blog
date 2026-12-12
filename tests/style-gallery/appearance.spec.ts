@@ -286,15 +286,23 @@ test('diagonal reveal has old upper-left and new lower-right pixels after scroll
   await page.getByRole('button', { name: '主题与阅读', exact: true }).click();
   await page.evaluate(() => scrollTo(0, 480));
   const sharp = (await import('sharp')).default;
-  // With ambient light enabled, outer corners reflect the image rather than the
-  // palette. Compare actual themed surfaces against both settled page snapshots.
+  // A single coordinate can land on a thumbnail, a glyph or an almost unchanged background.
+  // Sample the same two regions outside the live panel, and compare only pixels that distinguish both palettes.
   const colors = async () => {
     const { data, info } = await sharp(await page.screenshot({ scale: 'css' }))
       .raw()
       .toBuffer({ resolveWithObject: true });
-    const at = (x: number, y: number) =>
-      Array.from(data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3));
-    return [at(200, 80), at(800, 800)];
+    const region = (left: number, top: number) => {
+      const pixels: number[][] = [];
+      for (let y = top; y < top + 96; y += 4) {
+        for (let x = left; x < left + 240; x += 4) {
+          const start = (y * info.width + x) * info.channels;
+          pixels.push(Array.from(data.subarray(start, start + 3)));
+        }
+      }
+      return pixels;
+    };
+    return [region(100, 80), region(750, 718)];
   };
   const delta = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   await page.getByRole('button', { name: '蓝调印刷', exact: true }).click();
@@ -303,8 +311,6 @@ test('diagonal reveal has old upper-left and new lower-right pixels after scroll
   await page.getByRole('button', { name: '纸上画廊', exact: true }).click();
   await expect(page.locator('html')).not.toHaveClass(/appearance-transition/);
   const paper = await colors();
-  expect(delta(blueprint[0], paper[0])).toBeGreaterThan(8);
-  expect(delta(blueprint[1], paper[1])).toBeGreaterThan(8);
   await page.getByRole('button', { name: '蓝调印刷', exact: true }).click();
   await page.waitForFunction(() =>
     document.getAnimations().some((a) => a instanceof CSSAnimation && a.animationName === 'appearance-diagonal'),
@@ -318,8 +324,12 @@ test('diagonal reveal has old upper-left and new lower-right pixels after scroll
     animation.currentTime = 250;
   });
   const during = await colors();
-  expect(delta(during[0], paper[0])).toBeLessThanOrEqual(5);
-  expect(delta(during[1], blueprint[1])).toBeLessThanOrEqual(5);
+  for (const [region, expected] of [paper[0], blueprint[1]].entries()) {
+    const changed = expected.flatMap((_, i) => (delta(blueprint[region][i], paper[region][i]) > 8 ? [i] : []));
+    expect(changed.length).toBeGreaterThan(100);
+    const matching = changed.filter((i) => delta(during[region][i], expected[i]) <= 5);
+    expect(matching.length / changed.length).toBeGreaterThan(0.85);
+  }
   await page.screenshot({ path: '/tmp/appearance-diagonal-verified.png', scale: 'css' });
   // The live settings remain visible and clickable during the paused snapshot.
   await page.getByRole('button', { name: '阅读与界面', exact: true }).click();
