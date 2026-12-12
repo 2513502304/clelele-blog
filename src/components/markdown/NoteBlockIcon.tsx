@@ -1,15 +1,23 @@
-import { Icon } from '@iconify/react';
+import type { IconType } from 'react-icons';
+import {
+  RiAddCircleFill,
+  RiArrowRightCircleFill,
+  RiCheckboxCircleFill,
+  RiErrorWarningFill,
+  RiIndeterminateCircleFill,
+  RiInformationFill,
+} from 'react-icons/ri';
 
 const NOTE_TYPES = ['default', 'primary', 'info', 'success', 'warning', 'danger'] as const;
 export type NoteType = (typeof NOTE_TYPES)[number];
 
-const NOTE_ICON_MAP: Record<NoteType, { icon: string; colorVar: string }> = {
-  default: { icon: 'ri:arrow-right-circle-fill', colorVar: '--shoka-default' },
-  primary: { icon: 'ri:add-circle-fill', colorVar: '--primary' },
-  info: { icon: 'ri:information-fill', colorVar: '--shoka-info' },
-  success: { icon: 'ri:checkbox-circle-fill', colorVar: '--shoka-success' },
-  warning: { icon: 'ri:error-warning-fill', colorVar: '--shoka-warning' },
-  danger: { icon: 'ri:indeterminate-circle-fill', colorVar: '--shoka-danger' },
+const NOTE_ICON_MAP: Record<NoteType, { icon: IconType; colorVar: string }> = {
+  default: { icon: RiArrowRightCircleFill, colorVar: '--shoka-default' },
+  primary: { icon: RiAddCircleFill, colorVar: '--primary' },
+  info: { icon: RiInformationFill, colorVar: '--shoka-info' },
+  success: { icon: RiCheckboxCircleFill, colorVar: '--shoka-success' },
+  warning: { icon: RiErrorWarningFill, colorVar: '--shoka-warning' },
+  danger: { icon: RiIndeterminateCircleFill, colorVar: '--shoka-danger' },
 };
 
 export function extractNoteType(element: HTMLElement): NoteType {
@@ -24,6 +32,6 @@ interface NoteBlockIconProps {
 }
 
 export function NoteBlockIcon({ noteType }: NoteBlockIconProps) {
-  const { icon, colorVar } = NOTE_ICON_MAP[noteType];
-  return <Icon icon={icon} width="1.1em" height="1.1em" style={{ color: `hsl(var(${colorVar}))` }} aria-hidden="true" />;
+  const { icon: Icon, colorVar } = NOTE_ICON_MAP[noteType];
+  return <Icon size="1.1em" style={{ color: `hsl(var(${colorVar}))` }} aria-hidden="true" />;
 }

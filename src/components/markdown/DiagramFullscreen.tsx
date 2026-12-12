@@ -12,14 +12,15 @@ import { FloatingFocusManager, FloatingPortal, useFloating, useInteractions, use
 import { useLive2DAwareDismiss } from '@hooks/useLive2DAwareDismiss';
 import { useTranslation } from '@hooks/useTranslation';
 import { useZoomPan } from '@hooks/useZoomPan';
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
 import { $diagramFullscreenData, closeModal, type DiagramFullscreenData } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
+import { RiRefreshLine } from 'react-icons/ri';
 
 export default function DiagramFullscreen() {
+  const { t } = useTranslation();
   const data = useStore($diagramFullscreenData);
   const isOpen = data !== null;
   const { containerRef, state, reset, zoomLevel } = useZoomPan(isOpen);
@@ -69,7 +70,7 @@ export default function DiagramFullscreen() {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
-                  {...getFloatingProps()}
+                  {...getFloatingProps({ 'aria-label': t('diagram.fullscreen') })}
                 >
                   <DiagramToolbar data={data} zoomLevel={zoomLevel} onReset={reset} />
                   <div
@@ -115,7 +116,7 @@ function DiagramToolbar({ data, zoomLevel, onReset }: { data: DiagramFullscreenD
           className="flex items-center gap-2 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           title={t('diagram.resetZoom')}
         >
-          <Icon icon="ri:refresh-line" className="size-4" />
+          <RiRefreshLine aria-hidden="true" className="size-4" />
           <span className="text-sm">{t('diagram.resetZoom')}</span>
         </button>
         <CopyButton text={data.source} showLabel />

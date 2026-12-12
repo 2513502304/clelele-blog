@@ -24,6 +24,7 @@ export const uiStrings = {
   'common.search': '搜索',
   'common.close': '关闭',
   'common.copy': '复制',
+  'common.copyFailed': '复制失败，请手动复制',
   'common.copied': '已复制',
   'common.loading': '加载中...',
   'common.noResults': '没有找到结果',
@@ -557,6 +558,7 @@ export const uiStrings = {
   'toc.empty': '暂无目录',
 
   // ── Embed ─────────────────────────────────────────────────
+  'embed.openTweet': '在 X 上查看原帖',
   'embed.loadingTweet': '正在加载 Tweet',
 
   // ── Search Shortcut ───────────────────────────────────────

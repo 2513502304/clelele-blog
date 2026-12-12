@@ -1,5 +1,17 @@
 import { Icon } from '@iconify/react';
 import { useEffect, useState } from 'react';
+import type { IconType } from 'react-icons';
+import {
+  RiBilibiliFill,
+  RiBrushFill,
+  RiGithubFill,
+  RiLinkedinBoxFill,
+  RiMailLine,
+  RiRssLine,
+  RiSparklingFill,
+  RiTwitterFill,
+  RiYoutubeFill,
+} from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AVATAR_DISPLAY_SIZE } from '@/lib/site-profile/image-crop';
@@ -8,6 +20,54 @@ import { siteAssetUrl } from '@/lib/site-profile/schema';
 import { ProfileQuickEdit } from './ProfileQuickEdit';
 
 export type PublicProfile = Omit<SiteProfile, 'history' | 'pendingDeletion'>;
+// The public profile remains editable. Ship the current icons and let custom ones
+// resolve via Iconify, with a visible initial when that service cannot be reached.
+const socialIcons = new Map<string, IconType>([
+  ['ri:github-fill', RiGithubFill],
+  ['ri:bilibili-fill', RiBilibiliFill],
+  ['ri:youtube-fill', RiYoutubeFill],
+  ['ri:twitter-fill', RiTwitterFill],
+  ['ri:sparkling-fill', RiSparklingFill],
+  ['ri:brush-fill', RiBrushFill],
+  ['ri:linkedin-box-fill', RiLinkedinBoxFill],
+  ['ri:mail-line', RiMailLine],
+  ['ri:rss-line', RiRssLine],
+]);
+
+function SocialIcon({ icon, label }: { icon: string; label: string }) {
+  const Glyph = socialIcons.get(icon);
+  return Glyph ? (
+    <Glyph aria-hidden="true" className={icon === 'ri:github-fill' ? 'dark:text-white' : undefined} />
+  ) : (
+    <Icon icon={icon} aria-hidden="true" fallback={<span aria-hidden="true">{Array.from(label)[0]}</span>} />
+  );
+}
+
+function Avatar({ name, revision }: Pick<PublicProfile, 'name' | 'revision'>) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span aria-hidden="true" className="sidebar-monogram">
+        {Array.from(name.trim())[0]}
+      </span>
+    );
+  return (
+    <img
+      className="size-full rounded-full object-cover shadow-card-darker motion-safe:hover:animate-shake"
+      src={siteAssetUrl('avatar', revision)}
+      alt=""
+      width={AVATAR_DISPLAY_SIZE}
+      height={AVATAR_DISPLAY_SIZE}
+      fetchPriority="high"
+      onError={() => setFailed(true)}
+      ref={(image) => {
+        // A cached failure may predate hydration and never fire another event.
+        if (image?.complete && !image.naturalWidth) setFailed(true);
+      }}
+    />
+  );
+}
+
 let request: Promise<PublicProfile> | undefined;
 let expiresAt = 0;
 /** One small cacheable read is shared by sidebar/mobile/About islands, including prerendered pages. */
@@ -77,14 +137,7 @@ export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteP
     <div className="sidebar-profile">
       <div className="sidebar-identity">
         <div data-profile-asset className="sidebar-avatar group/profile relative rounded-full">
-          <img
-            className="size-full rounded-full object-cover shadow-card-darker motion-safe:hover:animate-shake"
-            src={siteAssetUrl('avatar', profile.revision)}
-            alt={`${profile.name} avatar`}
-            width={AVATAR_DISPLAY_SIZE}
-            height={AVATAR_DISPLAY_SIZE}
-            fetchPriority="high"
-          />
+          <Avatar key={profile.revision} name={profile.name} revision={profile.revision} />
           <ProfileQuickEdit slot="avatar" />
         </div>
         <div className="sidebar-identity-copy" aria-busy={loading}>
@@ -107,7 +160,7 @@ export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteP
             className="sidebar-social-link"
             style={{ color: link.color }}
           >
-            <Icon icon={link.icon} className={link.icon === 'ri:github-fill' ? 'dark:text-white' : undefined} />
+            <SocialIcon icon={link.icon} label={link.label} />
           </a>
         ))}
       </nav>

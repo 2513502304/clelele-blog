@@ -25,6 +25,7 @@ export const uiStrings: UIStrings = {
   'common.search': '検索',
   'common.close': '閉じる',
   'common.copy': 'コピー',
+  'common.copyFailed': 'コピーできません。選択して手動でコピーしてください。',
   'common.copied': 'コピーしました',
   'common.loading': '読み込み中...',
   'common.noResults': '結果が見つかりません',
@@ -562,6 +563,7 @@ export const uiStrings: UIStrings = {
   'toc.empty': '見出しはありません',
 
   // ── 埋め込み ─────────────────────────────────────────────────
+  'embed.openTweet': 'X で元の投稿を見る',
   'embed.loadingTweet': 'ポストを読み込み中',
 
   // ── 検索ショートカット ───────────────────────────────────────

@@ -638,6 +638,9 @@
 /* Title bar for code blocks with data-title */
 .code-block-title {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75em;
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   padding: 0.35em 1em;

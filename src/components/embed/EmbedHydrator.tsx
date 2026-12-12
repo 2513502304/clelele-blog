@@ -4,10 +4,13 @@
  * Note: Link previews are now server-rendered, only tweets need client hydration
  */
 
-import { ErrorBoundary, ErrorFallback } from '@components/common';
-import { useEffect, useState } from 'react';
+import { ErrorBoundary } from '@components/common';
+import { useTranslation } from '@hooks/useTranslation';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import TweetEmbed from './TweetEmbed';
+
+// Keep the embed renderer out of ordinary articles.
+const TweetEmbed = lazy(() => import('./TweetEmbed'));
 
 interface TweetPlaceholder {
   element: Element;
@@ -15,40 +18,42 @@ interface TweetPlaceholder {
 }
 
 export function EmbedHydrator() {
+  const { t } = useTranslation();
   const [tweetPlaceholders, setTweetPlaceholders] = useState<TweetPlaceholder[]>([]);
 
   useEffect(() => {
-    // Find all tweet embed placeholders
-    const tweetEmbeds = document.querySelectorAll('[data-tweet-embed]');
-    const placeholders: TweetPlaceholder[] = [];
-
-    tweetEmbeds.forEach((element) => {
-      const tweetId = element.getAttribute('data-tweet-id');
-      if (!tweetId) return;
-
-      // Check if already hydrated
-      if (element.getAttribute('data-hydrated') === 'true') return;
-
-      placeholders.push({ element, tweetId });
-
-      // Mark as hydrated
-      element.setAttribute('data-hydrated', 'true');
-    });
-
-    setTweetPlaceholders(placeholders);
+    // Decrypted posts replace their placeholders after the initial scan.
+    const scan = () => {
+      const placeholders: TweetPlaceholder[] = [];
+      document.querySelectorAll<HTMLElement>('.custom-content [data-tweet-embed]').forEach((element) => {
+        const tweetId = element.dataset.tweetId;
+        if (tweetId && /^\d+$/.test(tweetId)) placeholders.push({ element, tweetId });
+      });
+      setTweetPlaceholders(placeholders);
+    };
+    scan();
+    document.addEventListener('content:decrypted', scan);
+    return () => document.removeEventListener('content:decrypted', scan);
   }, []);
 
   // Render tweets using portals instead of creating new roots
   return (
     <>
-      {tweetPlaceholders.map(({ element, tweetId }) =>
-        createPortal(
-          <ErrorBoundary fallbackRender={(props) => <ErrorFallback {...props} title="TweetEmbed Error" />}>
-            <TweetEmbed tweetId={tweetId} />
+      {tweetPlaceholders.map(({ element, tweetId }) => {
+        const link = (
+          <a className="break-all" href={`https://x.com/i/status/${encodeURIComponent(tweetId)}`} rel="noopener noreferrer">
+            {t('embed.openTweet')}
+          </a>
+        );
+        return createPortal(
+          <ErrorBoundary fallback={link}>
+            <Suspense fallback={<output aria-busy="true">{t('embed.loadingTweet')}</output>}>
+              <TweetEmbed tweetId={tweetId} unavailable={link} />
+            </Suspense>
           </ErrorBoundary>,
           element,
-        ),
-      )}
+        );
+      })}
     </>
   );
 }

@@ -1,33 +1,35 @@
-/**
- * Hook for clipboard copy with visual feedback state.
- * Encapsulates the copy-to-clipboard logic and manages the "copied" state timer.
- */
-
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const FEEDBACK_DURATION = 2000;
+// New objects restart the timer even for two identical, immediately resolved writes.
+type Feedback = { state: 'copied' | 'failed' };
 
+/** Announce a rejected write as well as a successful one. Only the latest click owns the feedback. */
 export function useCopyToClipboard() {
-  const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [feedback, setFeedback] = useState<Feedback>();
+  const attempt = useRef(0);
 
-  // Clear pending timeout on unmount to prevent setState on unmounted component
+  useEffect(
+    () => () => {
+      attempt.current++;
+    },
+    [],
+  );
   useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+    if (!feedback) return;
+    const timeout = setTimeout(() => setFeedback(undefined), feedback.state === 'failed' ? 4500 : 2000);
+    return () => clearTimeout(timeout);
+  }, [feedback]);
 
   const copy = useCallback(async (text: string) => {
+    const id = ++attempt.current;
+    setFeedback(undefined);
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => setCopied(false), FEEDBACK_DURATION);
+      if (id === attempt.current) setFeedback({ state: 'copied' });
     } catch {
-      console.warn('Clipboard write failed — clipboard API may not be available in this context');
+      if (id === attempt.current) setFeedback({ state: 'failed' });
     }
   }, []);
 
-  return { copied, copy };
+  return { copied: feedback?.state === 'copied', failed: feedback?.state === 'failed', copy };
 }

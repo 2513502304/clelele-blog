@@ -6,10 +6,10 @@
 import { CopyButton } from '@components/markdown/shared/CopyButton';
 import { MacToolbar } from '@components/markdown/shared/MacToolbar';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import { extractCode, extractCodeClassName, extractCodeHTML, extractLanguage } from '@lib/content-enhancer-utils';
 import { openModal } from '@store/modal';
 import { useMemo } from 'react';
+import { RiFullscreenLine } from 'react-icons/ri';
 
 interface CodeBlockToolbarProps {
   preElement: HTMLElement;
@@ -54,7 +54,7 @@ export function CodeBlockToolbar({ preElement, enableCopy = true, enableFullscre
           aria-label={t('code.fullscreen')}
           title={t('code.fullscreen')}
         >
-          <Icon icon="ri:fullscreen-line" className="size-4" />
+          <RiFullscreenLine aria-hidden="true" className="size-4" />
         </button>
       )}
       {enableCopy && <CopyButton text={info.code} />}

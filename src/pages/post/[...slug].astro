@@ -1,7 +1,7 @@
 ---
 import CustomContent from '@components/common/CustomContent.astro';
 import HomeSider from '@components/layout/HomeSider.astro';
-import SummaryPanel, { type SummarySource } from '@components/post/SummaryPanel';
+import SummaryPanel, { type SummarySource } from '@components/post/SummaryPanel.astro';
 import Cover from '@components/ui/cover/Cover.astro';
 import { defaultContentConfig } from '@constants/content-config';
 import { HomeSiderType } from '@constants/enum';
@@ -200,7 +200,7 @@ if (post.data.description) {
       )}
       {
         !post.data.password && summaryText && summarySource && (
-          <SummaryPanel client:visible locale={locale} summary={summaryText} source={summarySource} className="mt-2" />
+          <SummaryPanel locale={locale} summary={summaryText} source={summarySource} className="mt-2" />
         )
       }
       <article class="prose md:prose-sm dark:prose-invert" data-pagefind-body>

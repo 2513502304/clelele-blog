@@ -1,0 +1,97 @@
+---
+import { Icon } from 'astro-icon/components';
+import { getLocaleFromUrl, t } from '@/i18n';
+
+const locale = getLocaleFromUrl(Astro.url.pathname);
+const label = t(locale, 'cover.copyLink');
+---
+
+<copy-page-link class="relative inline-flex shrink-0">
+  <button
+    type="button"
+    class="inline-flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/15 focus-visible:outline-2"
+    data-confirmation={t(locale, 'common.copied')}
+    aria-label={label}
+    title={label}
+    disabled
+  >
+    <Icon name="ri:link" class="link-icon size-[1.4rem]" aria-hidden="true" />
+    <Icon name="ri:check-line" class="check-icon size-[1.4rem]" aria-hidden="true" />
+  </button>
+  <output class="sr-only"></output>
+</copy-page-link>
+
+<script>
+  function shareUrl() {
+    const url = new URL(location.origin + location.pathname);
+    // Keep shareable gallery filters. Omit tracking, sign-in and editing parameters.
+    if (/\/image-style-prompt-gallery(?:\/(?:examples|index))?\/?$/.test(url.pathname)) {
+      for (const [key, value] of new URLSearchParams(location.search)) {
+        if (['q', 'tag', 'from', 'to', 'platform', 'dir', 'sort', 'grouped', 'layout'].includes(key)) url.searchParams.append(key, value);
+      }
+    }
+    // Keep genuine in-page targets without forwarding arbitrary fragments.
+    if (location.hash) {
+      try {
+        if (document.getElementById(decodeURIComponent(location.hash.slice(1)))) url.hash = location.hash;
+      } catch {
+        // A malformed fragment should not stop a reader copying the page address.
+      }
+    }
+    return url.href;
+  }
+
+  /** A failed clipboard write leaves the localized URL selected for manual copying. */
+  class CopyPageLink extends HTMLElement {
+    private timer?: ReturnType<typeof setTimeout>;
+    private attempt = 0;
+
+    connectedCallback() {
+      const button = this.querySelector('button');
+      const status = this.querySelector('output');
+      if (!button || !status) return;
+      button.disabled = false;
+      button.onclick = async () => {
+        const id = ++this.attempt;
+        const url = shareUrl();
+        clearTimeout(this.timer);
+        button.removeAttribute('data-copied');
+        status.textContent = '';
+        try {
+          await navigator.clipboard.writeText(url);
+          if (!this.isConnected || id !== this.attempt) return;
+          button.dataset.copied = '';
+          status.textContent = button.dataset.confirmation ?? '';
+          this.timer = setTimeout(() => {
+            button.removeAttribute('data-copied');
+            status.textContent = '';
+          }, 2000);
+        } catch {
+          if (!this.isConnected || id !== this.attempt) return;
+          const dialog = document.querySelector<HTMLDialogElement>('#copy-link-fallback');
+          const input = dialog?.querySelector('input');
+          if (!dialog || !input) return;
+          input.value = url;
+          // WebKit does not focus buttons on pointer activation. Give the native
+          // dialog an explicit return target for Escape and the close button.
+          button.focus({ preventScroll: true });
+          dialog.showModal();
+          input.select();
+        }
+      };
+    }
+
+    disconnectedCallback() {
+      this.attempt++;
+      clearTimeout(this.timer);
+    }
+  }
+  if (!customElements.get('copy-page-link')) customElements.define('copy-page-link', CopyPageLink);
+</script>
+
+<style>
+  button:not([data-copied]) :global(.check-icon),
+  button[data-copied] :global(.link-icon) {
+    display: none;
+  }
+</style>

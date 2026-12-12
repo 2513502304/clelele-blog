@@ -1,0 +1,69 @@
+---
+import { Routes } from '@constants/router';
+import { routeBuilder } from '@lib/route';
+import { cn } from '@lib/utils';
+import { Icon } from 'astro-icon/components';
+import { localizedPath, t } from '@/i18n';
+import type { PostRef } from '@/types/blog';
+
+interface Props {
+  prevPost?: PostRef | null;
+  nextPost?: PostRef | null;
+  locale: string;
+}
+
+const { prevPost, nextPost, locale } = Astro.props;
+const links = [
+  { post: prevPost, icon: 'ri:arrow-left-s-line', label: t(locale, 'post.seriesPrev') },
+  { post: nextPost, icon: 'ri:arrow-right-s-line', label: t(locale, 'post.seriesNext') },
+];
+const jumps = [
+  { to: 'top', icon: 'ri:arrow-up-s-line', label: t(locale, 'floating.backToTop') },
+  { to: 'bottom', icon: 'ri:arrow-down-s-line', label: t(locale, 'floating.scrollToBottom') },
+];
+---
+
+<div class="mt-4 flex w-full flex-col gap-3 border-t border-border px-2 pt-4 md:mt-0 md:pt-2" data-series-nav>
+  <div class="flex justify-between gap-2">
+    {links.map(({ post, icon, label }, i) => post ? (
+      <a
+        href={localizedPath(routeBuilder(Routes.Post, post), locale)}
+        class={cn(
+          'text-muted-foreground hover:bg-accent hover:text-primary flex min-w-0 max-w-[45%] flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors',
+          i === 1 && 'flex-row-reverse text-right',
+        )}
+        title={post.title}
+        aria-label={`${label} · ${post.title}`}
+      >
+        <Icon name={icon} class="size-4 shrink-0" aria-hidden="true" />
+        <span class="truncate text-xs">{post.title}</span>
+      </a>
+    ) : <span />)}
+  </div>
+  <div class="flex justify-center gap-2">
+    {jumps.map(({ to, icon, label }) => (
+      <button
+        type="button"
+        data-series-scroll={to}
+        class="text-muted-foreground hover:bg-accent hover:text-primary flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors"
+      >
+        <Icon name={icon} class="size-4 shrink-0" aria-hidden="true" />
+        {label}
+      </button>
+    ))}
+  </div>
+</div>
+
+<script>
+  // The desktop rail and the drawer share one handler across Astro swaps.
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const jump = event.target.closest<HTMLButtonElement>('[data-series-nav] [data-series-scroll]');
+    if (!jump) return;
+    const reduced = document.documentElement.dataset.readingMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: jump.dataset.seriesScroll === 'top' ? 0 : document.documentElement.scrollHeight,
+      behavior: reduced ? 'instant' : 'smooth',
+    });
+  });
+</script>

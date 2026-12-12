@@ -8,9 +8,9 @@ import { MacToolbar } from '@components/markdown/shared/MacToolbar';
 import { ViewSourceToggle } from '@components/markdown/shared/ViewSourceToggle';
 import { useIsDarkTheme } from '@hooks/useIsDarkTheme';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import { openModal } from '@store/modal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RiFullscreenLine } from 'react-icons/ri';
 
 function getFontConfig(locale: string) {
   const fontFamily = locale === 'ja' ? 'Gen Jyuu Gothic P' : '寒蝉全圆体';
@@ -133,7 +133,7 @@ export function InfographicToolbar({ preElement }: InfographicToolbarProps) {
         aria-label={t('diagram.fullscreen')}
         title={t('diagram.fullscreen')}
       >
-        <Icon icon="ri:fullscreen-line" className="size-4" />
+        <RiFullscreenLine aria-hidden="true" className="size-4" />
       </button>
       <CopyButton text={source} />
       <ViewSourceToggle isSourceView={isSourceView} onToggle={handleToggleSource} disabled={!source} />

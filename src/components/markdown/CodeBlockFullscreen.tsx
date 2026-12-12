@@ -9,6 +9,7 @@ import { CopyButton } from '@components/markdown/shared/CopyButton';
 import { MacToolbar } from '@components/markdown/shared/MacToolbar';
 import { FloatingFocusManager, FloatingPortal, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { useLive2DAwareDismiss } from '@hooks/useLive2DAwareDismiss';
+import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
 import { $codeFullscreenData, type CodeBlockData, closeModal, openModal } from '@store/modal';
@@ -40,6 +41,7 @@ function parseInlineStyles(styleString: string): React.CSSProperties {
 }
 
 export default function CodeBlockFullscreen() {
+  const { t } = useTranslation();
   const data = useStore($codeFullscreenData);
   const isOpen = data !== null;
 
@@ -94,7 +96,7 @@ export default function CodeBlockFullscreen() {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
-                  {...getFloatingProps()}
+                  {...getFloatingProps({ 'aria-label': t('code.fullscreen') })}
                 >
                   <MacToolbar language={data.language} onClose={closeModal}>
                     <CopyButton text={data.code} showLabel />

@@ -1,0 +1,107 @@
+---
+import { MingcuteAiFillSvg } from '@components/svg/MingcuteAiFillSvg';
+import { Icon } from 'astro-icon/components';
+import { t } from '@/i18n';
+
+export type SummarySource = 'description' | 'ai' | 'auto';
+interface Props {
+  locale: string;
+  summary: string;
+  source?: SummarySource;
+  typingSpeed?: number;
+  className?: string;
+}
+const { locale, summary, source = 'ai', typingSpeed = 25, className } = Astro.props;
+const label = t(locale, `summary.${source}`);
+---
+
+<details
+  data-article-summary
+  data-speed={typingSpeed}
+  class:list={['overflow-hidden rounded-lg bg-foreground/5 text-sm text-muted-foreground', className]}
+>
+  <summary
+    class="flex w-full cursor-pointer items-center justify-between px-4 py-3 font-medium transition-colors hover:bg-foreground/5"
+    aria-controls="summary-panel-content"
+  >
+    <span class="flex items-center gap-1.5">
+      {source === 'ai' ? (
+        <MingcuteAiFillSvg className="size-4 text-primary" />
+      ) : (
+        <Icon name={source === 'description' ? 'ri:book-2-fill' : 'ri:file-text-fill'} class="size-4 text-primary" aria-hidden="true" />
+      )}
+      {label}
+    </span>
+    <Icon name="ri:arrow-down-s-fill" class="summary-arrow size-4" aria-hidden="true" />
+  </summary>
+  <p id="summary-panel-content" class="p-4"><span data-summary-text>{summary}</span></p>
+</details>
+
+<script>
+  // The complete summary is in HTML, including when scripts are blocked or the
+  // panel opens before the enhancement loads. Animate only the first reveal.
+  document.addEventListener('toggle', (event) => {
+    const panel = event.target;
+    if (!(panel instanceof HTMLDetailsElement) || !panel.matches('[data-article-summary]') || !panel.open) return;
+    if (panel.dataset.seen) return;
+    panel.dataset.seen = 'true';
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = () => media.matches || document.documentElement.dataset.readingMotion === 'reduced';
+    const original = panel.querySelector<HTMLElement>('[data-summary-text]');
+    const text = original?.textContent;
+    const speed = Number(panel.dataset.speed);
+    if (!original || !text || reduced() || !(speed > 0)) return;
+
+    // Keep one real, accessible copy and reserve the final line breaks while typing.
+    const visible = document.createElement('span');
+    visible.setAttribute('aria-hidden', 'true');
+    const prefix = document.createTextNode('');
+    const cursor = document.createElement('span');
+    cursor.className = 'typewriter-cursor absolute';
+    const tail = document.createElement('span');
+    tail.style.visibility = 'hidden';
+    visible.append(prefix, cursor, tail);
+    original.after(visible);
+    original.classList.add('sr-only');
+    const offsets = typeof Intl.Segmenter === 'function'
+      ? Array.from(new Intl.Segmenter().segment(text), ({ index }) => index)
+      : Array.from(text.matchAll(/./gsu), ({ index }) => index);
+    const start = performance.now();
+    let last = 0;
+    const type = (now: number) => {
+      const count = Math.max(1, Math.floor((now - start) / speed) + 1);
+      if (!panel.isConnected || !panel.open || reduced() || count >= offsets.length) {
+        original.classList.remove('sr-only');
+        visible.remove();
+        return;
+      }
+      if (count !== last) {
+        prefix.data = text.slice(0, offsets[count]);
+        tail.textContent = text.slice(offsets[count]);
+        last = count;
+      }
+      requestAnimationFrame(type);
+    };
+    type(start);
+  }, true);
+</script>
+
+<style>
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:focus-visible {
+    outline-offset: -3px;
+  }
+  details[open] summary {
+    background: hsl(var(--foreground) / 5%);
+  }
+  details[open] :global(.summary-arrow) {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-reading-motion="reduced"])) :global(.summary-arrow) {
+      transition: transform 220ms ease;
+    }
+  }
+</style>

@@ -25,6 +25,7 @@ export const uiStrings: UIStrings = {
   'common.search': 'Search',
   'common.close': 'Close',
   'common.copy': 'Copy',
+  'common.copyFailed': 'Copy failed. Select and copy manually.',
   'common.copied': 'Copied',
   'common.loading': 'Loading...',
   'common.noResults': 'No results found',
@@ -562,6 +563,7 @@ export const uiStrings: UIStrings = {
   'toc.empty': 'No headings',
 
   // ── Embed ─────────────────────────────────────────────────
+  'embed.openTweet': 'View post on X',
   'embed.loadingTweet': 'Loading Tweet',
 
   // ── Search Shortcut ───────────────────────────────────────

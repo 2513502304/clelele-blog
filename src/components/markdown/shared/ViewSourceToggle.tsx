@@ -4,8 +4,8 @@
  */
 
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
+import { RiBarChartBoxLine, RiCodeSSlashLine } from 'react-icons/ri';
 
 interface ViewSourceToggleProps {
   isSourceView: boolean;
@@ -33,9 +33,9 @@ export function ViewSourceToggle({ isSourceView, onToggle, disabled, className }
       title={label}
     >
       {isSourceView ? (
-        <Icon icon="ri:bar-chart-box-line" className="size-4" />
+        <RiBarChartBoxLine aria-hidden="true" className="size-4" />
       ) : (
-        <Icon icon="ri:code-s-slash-line" className="size-4" />
+        <RiCodeSSlashLine aria-hidden="true" className="size-4" />
       )}
     </button>
   );

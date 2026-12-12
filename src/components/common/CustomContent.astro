@@ -34,13 +34,14 @@ const finalConfig = { ...defaultContentConfig, ...config };
 )}
 
 {/* Only load EmbedHydrator if tweet embeds are enabled (link previews are now server-rendered) */}
-{finalConfig.enableTweetEmbed && <EmbedHydrator client:load />}
+{finalConfig.enableTweetEmbed && <EmbedHydrator client:only="react" />}
 
 <script>
   import { enhanceImages } from '@lib/image-enhancer';
   import { enhanceLinkPreviews } from '@lib/link-preview-enhancer';
 
   let spoilerJsLoaded = false;
+  const bound = new WeakSet<Element>();
 
   // Content enhancement script - handles non-React enhancements
   function enhanceContent() {
@@ -81,13 +82,16 @@ const finalConfig = { ...defaultContentConfig, ...config };
       const anchorLinks = contentContainer.querySelectorAll('a.anchor-link[href^="#"]');
       anchorLinks.forEach((link: Element) => {
         const anchor = link as HTMLAnchorElement;
+        if (bound.has(anchor)) return;
+        bound.add(anchor);
         anchor.addEventListener('click', (e) => {
           e.preventDefault();
           const targetId = anchor.getAttribute('href')?.substring(1);
           if (!targetId) return;
           const targetElement = document.getElementById(targetId);
           if (targetElement) {
-            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.readingMotion === 'reduced';
+            targetElement.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
             history.pushState(null, '', `#${targetId}`);
           }
         });
@@ -112,6 +116,8 @@ const finalConfig = { ...defaultContentConfig, ...config };
     // Tab group switching logic
     const tabHeaders = contentContainer.querySelectorAll<HTMLElement>('.tab-header[role="tab"]');
     tabHeaders.forEach((header) => {
+      if (bound.has(header)) return;
+      bound.add(header);
       header.addEventListener('click', () => {
         const groupId = header.dataset.tabGroup;
         const tabIndex = header.dataset.tabIndex;
@@ -137,21 +143,27 @@ const finalConfig = { ...defaultContentConfig, ...config };
     // Blur spoiler click-to-reveal (default spoilers handled by spoilerjs)
     const blurSpoilers = contentContainer.querySelectorAll<HTMLElement>('.spoiler.blur');
     blurSpoilers.forEach((spoiler) => {
-      spoiler.addEventListener('click', () => spoiler.classList.toggle('revealed'));
+      if (bound.has(spoiler)) return;
+      bound.add(spoiler);
+      spoiler.setAttribute('role', 'button');
+      spoiler.tabIndex = 0;
+      spoiler.setAttribute('aria-pressed', String(spoiler.classList.contains('revealed')));
+      spoiler.addEventListener('click', () => {
+        spoiler.setAttribute('aria-pressed', String(spoiler.classList.toggle('revealed')));
+      });
+      spoiler.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) spoiler.click();
+      });
     });
 
     // Mark as enhanced
     contentContainer.setAttribute('data-enhanced', 'true');
   }
 
-  // Run on page load
-  document.addEventListener('astro:page-load', () => {
-    const contentContainer = document.querySelector('.custom-content');
-    if (contentContainer) {
-      contentContainer.removeAttribute('data-enhanced');
-    }
-    enhanceContent();
-  });
+  // Initial page-load also follows DOMContentLoaded. Keep handlers attached just once.
+  document.addEventListener('astro:page-load', enhanceContent);
 
   // Re-enhance after encrypted post decryption (new DOM needs external links, anchors, etc.)
   document.addEventListener('content:decrypted', () => {

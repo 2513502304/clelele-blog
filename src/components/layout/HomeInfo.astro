@@ -41,7 +41,8 @@ const activeRoute = (path?: string) =>
 
 <div class={cn('sidebar-cabinet', className)} data-home-info-container={uniqueId}>
   <div class="sidebar-profile-wrap">
-    <SiteProfileView initial={profile} locale={locale} client:load />
+    <!-- The public identity is already in HTML. Refresh it after the navigation controls are interactive. -->
+    <SiteProfileView initial={profile} locale={locale} client:idle={{ timeout: 500 }} />
     {christmasConfig.enabled && christmasConfig.features.christmasHat && (
       <div class="sidebar-hat pointer-events-none absolute top-0"><ChristmasHat /></div>
     )}
