@@ -6,7 +6,7 @@
  */
 
 import { animation } from '@constants/design-tokens';
-import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree, useMediaQuery } from '@hooks/index';
+import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree, useIsTablet } from '@hooks/index';
 import { useCurrentHeading } from '@hooks/useCurrentHeading';
 import { useTranslation } from '@hooks/useTranslation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -15,8 +15,7 @@ import { MobileTOCDropdown } from './MobileTOCDropdown';
 import { ProgressCircle } from './ProgressCircle';
 
 interface MobilePostHeaderProps {
-  /** Whether the current page is a post page */
-  isPostPage: boolean;
+  homeHref: string;
   /** Type of logo element to display */
   logoElement: 'image' | 'text';
   /** Text to display when logoElement is 'text' */
@@ -27,30 +26,30 @@ interface MobilePostHeaderProps {
   enableNumbering?: boolean;
 }
 
-// Scroll offset for detecting active heading
-const SCROLL_OFFSET_TOP = 80;
+function Logo({ homeHref, logoElement, logoSrc, logoText }: MobilePostHeaderProps) {
+  return (
+    <a href={homeHref} className="flex items-center gap-1">
+      {logoElement === 'image' && logoSrc ? (
+        <img src={logoSrc} alt="clelele" className="h-8 w-auto" width={89} height={32} />
+      ) : (
+        <span className="logo-text">{logoText}</span>
+      )}
+    </a>
+  );
+}
 
-export function MobilePostHeader({
-  isPostPage,
-  logoElement,
-  logoText,
-  logoSrc,
-  enableNumbering = true,
-}: MobilePostHeaderProps) {
+/** Astro hydrates on the first media match. Unmount observers again when a reader widens the window. */
+export function MobilePostHeader(props: MobilePostHeaderProps) {
+  return useIsTablet() ? <MobileHeadings {...props} /> : <Logo {...props} />;
+}
+
+function MobileHeadings({ enableNumbering = true, ...logo }: MobilePostHeaderProps) {
   const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
 
-  // Check if we're on mobile (tablet breakpoint: max-width 992px)
-  const isMobile = useMediaQuery('(max-width: 992px)');
-
-  // Get current H2/H3 heading for title display
-  const currentHeading = useCurrentHeading({ offsetTop: SCROLL_OFFSET_TOP });
-
-  // Get full heading tree for TOC dropdown
   const headings = useHeadingTree();
-
-  // Get active heading ID for TOC highlighting
-  const activeId = useActiveHeading({ offsetTop: SCROLL_OFFSET_TOP + 40 });
+  const activeId = useActiveHeading();
+  const currentHeading = useCurrentHeading({ headings, activeId });
 
   // Get expanded state for TOC accordion
   const { expandedIds, setExpandedIds } = useExpandedState({
@@ -60,26 +59,10 @@ export function MobilePostHeader({
   });
 
   // Determine if we should show heading mode
-  const showHeadingMode = isPostPage && isMobile && headings.length > 0 && currentHeading !== null;
+  const showHeadingMode = headings.length > 0 && currentHeading !== null;
 
   // Handle heading click in TOC dropdown
   const handleHeadingClick = useHeadingClickHandler({ headings, setExpandedIds });
-
-  // Logo component
-  const Logo = () => (
-    <a href="/" className="flex items-center gap-1">
-      {logoElement === 'image' && logoSrc ? (
-        <img src={logoSrc} alt="clelele" className="h-8 w-auto" width={89} height={32} />
-      ) : (
-        <span className="logo-text">{logoText}</span>
-      )}
-    </a>
-  );
-
-  // If not mobile or not a post page, always show logo
-  if (!isMobile) {
-    return <Logo />;
-  }
 
   return (
     <div className="flex items-center gap-2">
@@ -124,7 +107,7 @@ export function MobilePostHeader({
             exit={{ opacity: 0 }}
             transition={shouldReduceMotion ? { duration: 0 } : animation.spring.gentle}
           >
-            <Logo />
+            <Logo {...logo} />
           </motion.div>
         )}
       </AnimatePresence>

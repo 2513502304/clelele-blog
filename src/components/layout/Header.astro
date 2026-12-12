@@ -7,7 +7,7 @@ import { MobilePostHeader } from '@components/layout/MobilePostHeader';
 import { MenuIcon } from '@components/ui/MenuIcon';
 import { MAX_WIDTH } from '@constants/layout';
 import { christmasConfig, siteConfig } from 'constants/site-config';
-import { getLocaleFromUrl } from '@/i18n';
+import { getLocaleFromUrl, localizedPath } from '@/i18n';
 import Navigator from './Navigator';
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 const { isPostPage = false, tocNumbering = true } = Astro.props;
 const { alternate, title, showLogo } = siteConfig;
 const locale = getLocaleFromUrl(Astro.url.pathname);
+const homeHref = localizedPath('/', locale);
 // Share one retina-sized asset between desktop and the hydrated mobile header.
 const logoImage = await getImage({ src: logo, width: 270, format: 'webp', quality: 90 });
 const logoSrc = logoImage.src;
@@ -29,28 +30,32 @@ const logoSrc = logoImage.src;
   transition:name="site-header"
 >
   <div class={`mx-auto flex items-center justify-between tablet:w-full px-6 tablet:pl-10 tablet:pr-3 ${MAX_WIDTH.content}`}>
-    <!-- Desktop: Always show logo -->
+    <!-- A static home link also covers phones outside an article. -->
     <a
-      transition:persist="page-header-avatar"
-      class="tablet:hidden -my-4 mr-4 flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap"
-      href="/"
+      transition:persist={`page-header-avatar-${locale}-${isPostPage ? 'post' : 'list'}`}
+      class:list={[
+        '-my-4 mr-4 flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap',
+        isPostPage ? 'tablet:hidden' : 'tablet:m-0 tablet:grow',
+      ]}
+      href={homeHref}
       target="_self"
       title={alternate || title}
       aria-label={alternate || title}
     >
       {showLogo ? <img src={logoSrc} alt="clelele" class="h-8 w-auto" width={89} height={32} /> : <p class="logo-text">{alternate || title}</p>}
     </a>
-    <!-- Mobile: MobilePostHeader (shows heading on post pages, logo otherwise) -->
-    <div class="tablet:flex tablet:grow hidden items-center justify-center">
-      <MobilePostHeader
-        client:only="react"
-        isPostPage={isPostPage}
-        enableNumbering={tocNumbering}
-        logoElement={showLogo ? 'image' : 'text'}
-        logoText={alternate || title}
-        logoSrc={logoSrc}
-      />
-    </div>
+    {isPostPage && (
+      <div class="tablet:flex tablet:grow hidden items-center justify-center">
+        <MobilePostHeader
+          client:media="(max-width: 992px)"
+          homeHref={homeHref}
+          enableNumbering={tocNumbering}
+          logoElement={showLogo ? 'image' : 'text'}
+          logoText={alternate || title}
+          logoSrc={logoSrc}
+        />
+      </div>
+    )}
     <Navigator client:load currentPath={Astro.url.pathname} locale={locale} />
   </div>
   {christmasConfig.enabled && christmasConfig.features.christmasCoverDecoration && <ChristmasLights />}

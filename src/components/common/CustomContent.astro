@@ -129,6 +129,8 @@ const finalConfig = { ...defaultContentConfig, ...config };
         group.querySelectorAll<HTMLElement>('.tab-panel').forEach((panel) => {
           panel.classList.toggle('active', panel.dataset.tabIndex === tabIndex);
         });
+        // Both panels can be above the viewport, where no intersection change is guaranteed.
+        document.dispatchEvent(new Event('content:tab-change'));
       });
     });
 

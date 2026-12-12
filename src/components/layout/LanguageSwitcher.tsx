@@ -13,7 +13,7 @@ import Popover from '@components/ui/popover';
 import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
 import { memo, useCallback, useSyncExternalStore } from 'react';
-import { getAlternateUrl, getLocaleFromUrl, localeEntries } from '@/i18n';
+import { getAlternateUrl, getLocaleFromUrl, localeEntries, t } from '@/i18n';
 
 /** Subscribe to pathname changes via Astro's `astro:page-load` event. */
 function subscribePathname(callback: () => void) {
@@ -25,21 +25,14 @@ function getPathname() {
   return window.location.pathname;
 }
 
-function getServerPathname() {
-  return '/';
-}
-
 interface LanguageSwitcherProps {
-  /** Initial locale code from SSR (e.g., 'zh', 'en') */
-  locale: string;
+  initialPath: string;
   className?: string;
 }
 
-const LanguageSwitcherComponent = ({ locale: _ssrLocale, className }: LanguageSwitcherProps) => {
-  const currentPath = useSyncExternalStore(subscribePathname, getPathname, getServerPathname);
-
-  // Derive locale from live URL so it stays in sync after View Transition navigations
-  const locale = typeof window !== 'undefined' ? getLocaleFromUrl(currentPath) : _ssrLocale;
+const LanguageSwitcherComponent = ({ initialPath, className }: LanguageSwitcherProps) => {
+  const currentPath = useSyncExternalStore(subscribePathname, getPathname, () => initialPath);
+  const locale = getLocaleFromUrl(currentPath);
 
   // Find current locale label
   const currentLabel = localeEntries.find((l) => l.code === locale)?.label ?? locale;
@@ -54,6 +47,8 @@ const LanguageSwitcherComponent = ({ locale: _ssrLocale, className }: LanguageSw
             <a
               key={entry.code}
               href={targetUrl}
+              lang={entry.code}
+              aria-current={isActive ? 'true' : undefined}
               className={cn(
                 'group px-4 py-2 text-sm outline-hidden transition-colors duration-300 hover:bg-gradient-shoka-button',
                 {
@@ -63,7 +58,12 @@ const LanguageSwitcherComponent = ({ locale: _ssrLocale, className }: LanguageSw
                 },
               )}
             >
-              <div className="flex items-center gap-2 text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-white">
+              <div
+                className={cn(
+                  'flex items-center gap-2 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-white',
+                  isActive ? 'text-white' : 'text-foreground',
+                )}
+              >
                 {entry.label}
                 {isActive && <Icon icon="ri:check-line" className="size-3.5" />}
               </div>
@@ -85,7 +85,7 @@ const LanguageSwitcherComponent = ({ locale: _ssrLocale, className }: LanguageSw
       <button
         type="button"
         className={cn('cursor-pointer transition duration-300 hover:scale-110', className)}
-        aria-label={`Language: ${currentLabel}`}
+        aria-label={`${t(locale, 'common.language')} · ${currentLabel}`}
         aria-haspopup="true"
       >
         <Icon icon="ri:translate" className="size-8" />

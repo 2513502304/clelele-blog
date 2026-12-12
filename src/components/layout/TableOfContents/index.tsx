@@ -5,12 +5,14 @@
  * Uses custom hooks for state management and sub-components for better organization.
  */
 
-import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree } from '@hooks/index';
+import { HomeSiderSegmentType } from '@constants/enum';
+import { useActiveHeading, useExpandedState, useHeadingClickHandler, useHeadingTree, useIsTablet } from '@hooks/index';
 import { useTranslation } from '@hooks/useTranslation';
+import { useStore } from '@nanostores/react';
+import { homeSiderSegmentType } from '@store/app';
+import { $isDrawerOpen } from '@store/modal';
+import { useEffect, useState } from 'react';
 import { HeadingList } from './HeadingList';
-
-// Constants
-const SCROLL_OFFSET_TOP = 120; // Offset for header height when detecting active heading
 
 interface TableOfContentsProps {
   /** Whether headings should be expanded by default */
@@ -19,17 +21,31 @@ interface TableOfContentsProps {
   enableNumbering?: boolean;
 }
 
-/**
- * TableOfContents Component
- *
- * Main container for the table of contents. Manages heading state and
- * delegates rendering to HeadingList sub-component.
- */
-export function TableOfContents({ defaultExpanded = false, enableNumbering = true }: TableOfContentsProps = {}) {
+/** The desktop rail and phone drawer share markup but only the visible one needs to track headings. */
+export function TableOfContents({ isDrawer = false, ...props }: TableOfContentsProps & { isDrawer?: boolean }) {
+  const isTablet = useIsTablet();
+  const drawerOpen = useStore($isDrawerOpen);
+  const segment = useStore(homeSiderSegmentType);
+  const visible = isDrawer === isTablet && (!isDrawer || drawerOpen) && segment === HomeSiderSegmentType.DIRECTORY;
+  // Defer the hidden tree until first use. Retain its scroll element and accordion state
+  // when switching tabs or closing the drawer, while releasing the heading subscription.
+  const [visited, setVisited] = useState(false);
+  useEffect(() => {
+    if (visible) setVisited(true);
+  }, [visible]);
+  if (isDrawer !== isTablet || (!visible && !visited)) return null;
+  return <ArticleContents {...props} visible={visible} />;
+}
+
+function ArticleContents({
+  defaultExpanded = false,
+  enableNumbering = true,
+  visible,
+}: TableOfContentsProps & { visible: boolean }) {
   const { t } = useTranslation();
   // Use custom hooks for heading tree, active heading, and expand/collapse state
   const headings = useHeadingTree();
-  const activeId = useActiveHeading({ offsetTop: SCROLL_OFFSET_TOP });
+  const activeId = useActiveHeading({ enabled: visible });
   const { expandedIds, setExpandedIds } = useExpandedState({
     headings,
     activeId,

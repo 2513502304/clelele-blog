@@ -3,6 +3,7 @@ import { SiteProfileView } from '@components/site-profile/SiteProfileView';
 import PageLayout from '@layouts/PageLayout.astro';
 import { fetchCharacterQuote } from '@lib/character-quote';
 import { publicSiteProfile } from '@lib/site-profile/public';
+import { getLocaleFromUrl } from '@/i18n';
 import AboutBlog from './AboutBlog.md';
 import AboutContent from './AboutContent.md';
 import CharacterQuote from './CharacterQuote.astro';
@@ -38,6 +39,6 @@ const frontmatter = {
   <CharacterQuote character={displayedCharacter} quote={quote} />
   <AboutContent />
   <h3>找到我</h3>
-  <SiteProfileView initial={profile} contactsOnly client:load />
+  <SiteProfileView initial={profile} locale={getLocaleFromUrl(Astro.url.pathname)} contactsOnly client:load />
   <AboutBlog />
 </PageLayout>

@@ -20,15 +20,17 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
 <!-- 移动端抽屉导航 -->
 <div
   id="mobile-drawer"
-  class="bg-gradient-start tablet:flex fixed inset-y-0 left-0 z-50 hidden h-screen w-[70vw] min-w-64 -translate-x-full transform px-4 pt-3 shadow-lg backdrop-blur-sm transition-transform duration-300 md:px-0"
+  class="bg-gradient-start tablet:flex fixed inset-y-0 left-0 z-50 hidden h-dvh w-[70vw] min-w-64 -translate-x-full transform px-4 pt-3 shadow-lg backdrop-blur-sm transition-transform duration-300 md:px-0 motion-reduce:transition-none"
   role="dialog"
+  inert
   aria-label={t(locale, 'drawer.navMenu')}
   aria-modal="true"
 >
   <div class="flex h-full w-full flex-col overflow-auto">
     <div class="flex items-center">
-      <button id="close-drawer" aria-label={t(locale, 'drawer.close')} class="invisible">
-        <Icon name="ri:close-line" class="h-6 w-6" />
+      <!-- The animated menu toggle draws the cross here. Give keyboard users a matching focus target inside the dialog. -->
+      <button id="close-drawer" type="button" class="absolute top-2 left-3 size-10 rounded-full focus-visible:outline-2 focus-visible:outline-primary">
+        <span class="sr-only">{t(locale, 'drawer.close')}</span>
       </button>
       {localeEntries.length > 1 && (
         <details class="language-switcher group relative ml-auto mr-4">
@@ -62,12 +64,12 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
         </details>
       )}
     </div>
-    <HomeSider className="tablet:flex tablet:mt-0 mt-4 hidden w-full min-w-full p-0" isDrawer type={type} post={post} />
+    <HomeSider className="tablet:flex tablet:mt-0 mt-4 hidden w-full min-w-full tablet:h-auto tablet:min-h-0 tablet:flex-1 p-0" isDrawer type={type} post={post} />
   </div>
 </div>
 
 <script>
-  import { $isDrawerOpen, closeDrawer } from '@store/modal';
+  import { $activeModal, $isDrawerOpen, closeDrawer } from '@store/modal';
 
   interface DrawerElements {
     drawer: HTMLElement | null;
@@ -87,6 +89,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
   } as const;
 
   class DrawerController {
+    private readonly tablet = window.matchMedia('(max-width: 992px)');
     private elements: DrawerElements;
     private unsubscribe: (() => void) | null = null;
 
@@ -119,6 +122,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
     }
 
     private bindEvents(): void {
+      this.tablet.addEventListener('change', this.handleResize);
       document.addEventListener('keydown', this.handleKeyDown);
       this.elements.closeBtn?.addEventListener('click', this.handleClose);
       this.elements.overlay?.addEventListener('click', this.handleClose);
@@ -138,9 +142,29 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
       });
     }
 
+    private handleResize = (): void => {
+      if (!this.tablet.matches && $isDrawerOpen.get()) closeDrawer();
+    };
+
     private handleKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && $isDrawerOpen.get()) {
+      const { drawer, closeBtn } = this.elements;
+      if (!$isDrawerOpen.get() || !drawer || !closeBtn || e.isComposing || e.defaultPrevented) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
         closeDrawer();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+
+      // The language dropdown and the active sidebar tab can both change the last stop.
+      const stops = drawer.querySelectorAll<HTMLElement>('a[href], button:enabled, summary, [tabindex="0"]');
+      const last = Array.from(stops).reverse().find((node) =>
+        node.tabIndex >= 0 && !node.closest('[inert]') && node.getClientRects().length > 0
+      ) ?? closeBtn;
+      const active = document.activeElement;
+      if (!drawer.contains(active) || active === (e.shiftKey ? closeBtn : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : closeBtn).focus();
       }
     };
 
@@ -149,6 +173,10 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
     };
 
     private handleDrawerClick = (e: MouseEvent): void => {
+      if (e.target instanceof Element && e.target.closest('a.heading-link')) {
+        closeDrawer();
+        return;
+      }
       const details = this.elements.drawer?.querySelector('details.language-switcher');
       if (details?.hasAttribute('open') && !details.contains(e.target as Node)) {
         details.removeAttribute('open');
@@ -159,23 +187,26 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
       const { drawer, overlay, closeBtn } = this.elements;
       if (!drawer || !overlay) return;
 
+      drawer.inert = false;
       drawer.classList.remove(DRAWER_CLASSES.translateX);
       overlay.classList.remove(DRAWER_CLASSES.hidden);
-      document.body.style.overflow = 'hidden';
-      closeBtn?.focus();
+      closeBtn?.focus({ preventScroll: true });
     }
 
     private close(): void {
       const { drawer, overlay } = this.elements;
       if (!drawer || !overlay) return;
 
+      const restoreFocus = !drawer.inert && this.tablet.matches && !$activeModal.get().type;
+      drawer.inert = true;
       drawer.classList.add(DRAWER_CLASSES.translateX);
       overlay.classList.add(DRAWER_CLASSES.hidden);
       drawer.querySelector('details.language-switcher')?.removeAttribute('open');
-      document.body.style.overflow = '';
+      if (restoreFocus) document.querySelector<HTMLButtonElement>('#mobile-menu-container button')?.focus({ preventScroll: true });
     }
 
     public destroy(): void {
+      this.tablet.removeEventListener('change', this.handleResize);
       document.removeEventListener('keydown', this.handleKeyDown);
       this.elements.closeBtn?.removeEventListener('click', this.handleClose);
       this.elements.overlay?.removeEventListener('click', this.handleClose);
@@ -205,6 +236,13 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
 
   // Close drawer before page navigation to prevent it from staying open
   document.addEventListener('astro:before-preparation', () => {
-    closeDrawer();
+    if ($isDrawerOpen.get()) closeDrawer();
   });
 </script>
+
+<style>
+  /* The site scrolls on html. Let the existing body lock remain owned by the modal store. */
+  :global(html:has(#mobile-drawer:not([inert]))) {
+    overflow: hidden;
+  }
+</style>

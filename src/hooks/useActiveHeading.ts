@@ -1,201 +1,150 @@
-/**
- * useActiveHeading Hook
- *
- * Tracks the currently active heading based on scroll position.
- * Uses Intersection Observer to avoid forced reflows.
- * Uses useSyncExternalStore to avoid unnecessary re-renders.
- *
- * @example
- * ```tsx
- * function TableOfContents() {
- *   const activeId = useActiveHeading({ offsetTop: 120 });
- *
- *   return (
- *     <nav>
- *       {headings.map(heading => (
- *         <a
- *           key={heading.id}
- *           className={activeId === heading.id ? 'active' : ''}
- *         >
- *           {heading.text}
- *         </a>
- *       ))}
- *     </nav>
- *   );
- * }
- * ```
- */
-
 import { getLockedHeadingId } from '@lib/heading-scroll-lock';
 import { useMemo, useSyncExternalStore } from 'react';
 
-export interface UseActiveHeadingOptions {
-  /** Offset from top of viewport for detecting active heading (default: 120px for header) */
-  offsetTop?: number;
-}
-
-/**
- * Creates a scroll store for tracking active heading ID using Intersection Observer
- * This avoids forced reflows by using async intersection callbacks
- */
-function createActiveHeadingStore(offsetTop: number) {
-  let activeId = '';
+/** Track the last section to cross the reading line just below the fixed header. */
+function createHeadingStore(offsetTop: number) {
+  let current = '';
   const listeners = new Set<() => void>();
-  let observer: IntersectionObserver | null = null;
-  const visibleHeadings = new Map<string, number>(); // id -> top position when intersecting
+  let observer: IntersectionObserver | undefined;
+  let article: HTMLElement | null = null;
+  let frame: number | undefined;
+  let refresh: (() => void) | undefined;
 
-  const notifyListeners = () => {
-    listeners.forEach((listener) => {
-      listener();
-    });
-  };
+  function select(heading?: Element) {
+    const id = heading?.id ?? '';
+    if (id === current) return;
+    current = id;
+    for (const listener of listeners) listener();
+  }
 
-  // Determine active heading from visible headings
-  const updateActiveHeading = () => {
-    if (visibleHeadings.size === 0) return;
+  function observe() {
+    frame = undefined;
+    observer?.disconnect();
+    observer = undefined;
+    if (refresh) document.removeEventListener('scrollend', refresh);
+    article = document.querySelector('article');
+    const targets = Array.from(article?.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6') ?? []).filter(
+      (heading) => heading.id && !heading.closest('.link-preview-block'),
+    );
+    if (!targets.length) {
+      refresh = undefined;
+      select();
+      return;
+    }
 
-    // Find the heading with the smallest top position (closest to top of viewport)
-    let closestId = '';
-    let closestTop = Number.POSITIVE_INFINITY;
-
-    visibleHeadings.forEach((top, id) => {
-      if (top < closestTop) {
-        closestTop = top;
-        closestId = id;
+    // A boxless target reports top=0, even if it follows the current section. Preserve
+    // offscreen boxes but remove hidden ones before relying on document order.
+    const hidden = new Set<Element>();
+    let headings: HTMLElement[] = [];
+    function update(entries?: IntersectionObserverEntry[]) {
+      if (entries) {
+        let changed = !headings.length;
+        for (const { target, boundingClientRect: rect } of entries) {
+          const boxless = !rect.width && !rect.height;
+          if (hidden.has(target) === boxless) continue;
+          if (boxless) hidden.add(target);
+          else hidden.delete(target);
+          changed = true;
+        }
+        if (changed) headings = targets.filter((heading) => !hidden.has(heading));
       }
-    });
 
-    if (activeId !== closestId) {
-      activeId = closestId;
-      notifyListeners();
+      const lockedId = getLockedHeadingId();
+      const locked = lockedId && headings.find((heading) => heading.id === lockedId);
+      if (locked) return select(locked);
+
+      // The initial delivery contains all targets in observation order, including offscreen ones.
+      // Reuse those rectangles instead of forcing layout for every heading on page load.
+      if (entries?.length === targets.length) {
+        for (let index = entries.length - 1; index >= 0; index--) {
+          const { target, boundingClientRect } = entries[index];
+          if (!hidden.has(target) && boundingClientRect.top <= offsetTop) return select(target);
+        }
+        select();
+        return;
+      }
+
+      // Headings in a prose article follow document order. A jump can skip the entire viewport
+      // between frames, so also reconcile once at scrollend, never on each scroll event.
+      let low = 0;
+      let high = headings.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (headings[mid].getBoundingClientRect().top <= offsetTop) low = mid + 1;
+        else high = mid;
+      }
+      select(headings[low - 1]);
     }
-  };
-
-  // Setup Intersection Observer
-  const setupObserver = () => {
-    if (observer) {
-      observer.disconnect();
-    }
-
-    visibleHeadings.clear();
-
-    // Root margin: negative top margin to account for header offset
-    // This creates an intersection zone starting below the header
-    const rootMargin = `-${offsetTop}px 0px -70% 0px`;
 
     observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = entry.target.id;
-          if (!id) continue;
-
-          if (entry.isIntersecting) {
-            // Using entry.boundingClientRect avoids forced reflow
-            visibleHeadings.set(id, entry.boundingClientRect.top);
-          } else {
-            visibleHeadings.delete(id);
-          }
-        }
-
-        // During programmatic scroll, lock to clicked heading to prevent flickering
-        const locked = getLockedHeadingId();
-        if (locked) {
-          if (activeId !== locked) {
-            activeId = locked;
-            notifyListeners();
-          }
-          return;
-        }
-        updateActiveHeading();
+      (entries, source) => {
+        // A queued callback may belong to a previous article or its pre-decryption DOM.
+        if (source === observer) update(entries);
       },
-      {
-        rootMargin,
-        threshold: 0,
-      },
+      { rootMargin: `-${offsetTop}px 0px 0px 0px`, threshold: 1 },
     );
+    for (const heading of targets) observer.observe(heading);
+    refresh = () => update();
+    document.addEventListener('scrollend', refresh);
+  }
 
-    // Observe all headings
-    const headings = document.querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]');
-    headings.forEach((heading) => {
-      observer?.observe(heading);
-    });
-
-    // Initial check for headings already in view
-    if (headings.length > 0 && visibleHeadings.size === 0) {
-      // If no heading is intersecting, find the last heading above the viewport
-      // Use requestAnimationFrame to batch read operations
-      requestAnimationFrame(() => {
-        const headingArray = Array.from(headings);
-        for (let i = headingArray.length - 1; i >= 0; i--) {
-          const heading = headingArray[i];
-          const rect = heading.getBoundingClientRect();
-          if (rect.top < offsetTop && heading.id) {
-            if (activeId !== heading.id) {
-              activeId = heading.id;
-              notifyListeners();
-            }
-            break;
-          }
-        }
-      });
-    }
-  };
-
-  // Handle Astro page transitions
-  const handlePageLoad = () => {
-    activeId = '';
-    visibleHeadings.clear();
-    // Delay setup to ensure DOM is ready
-    requestAnimationFrame(() => {
-      setupObserver();
-    });
-  };
+  function schedule(event?: Event) {
+    // Mount and astro:page-load often describe the same DOM. Decryption changes it in place.
+    if (event?.type === 'astro:page-load' && article && article === document.querySelector('article')) return;
+    frame ??= requestAnimationFrame(observe);
+  }
 
   return {
-    subscribe: (listener: () => void) => {
-      // First listener - set up observer
-      if (listeners.size === 0) {
-        setupObserver();
-        document.addEventListener('astro:page-load', handlePageLoad);
-        document.addEventListener('content:decrypted', handlePageLoad);
-      }
-
+    subscribe(listener: () => void) {
       listeners.add(listener);
-
+      if (listeners.size === 1) {
+        schedule();
+        document.addEventListener('astro:page-load', schedule);
+        document.addEventListener('content:decrypted', schedule);
+        document.addEventListener('content:tab-change', schedule);
+      }
       return () => {
         listeners.delete(listener);
-
-        // Last listener - clean up
-        if (listeners.size === 0) {
-          if (observer) {
-            observer.disconnect();
-            observer = null;
-          }
-          document.removeEventListener('astro:page-load', handlePageLoad);
-          document.removeEventListener('content:decrypted', handlePageLoad);
-          visibleHeadings.clear();
-        }
+        if (listeners.size > 0) return;
+        document.removeEventListener('astro:page-load', schedule);
+        document.removeEventListener('content:decrypted', schedule);
+        document.removeEventListener('content:tab-change', schedule);
+        if (refresh) document.removeEventListener('scrollend', refresh);
+        refresh = undefined;
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        frame = undefined;
+        observer?.disconnect();
+        observer = undefined;
+        article = null;
+        current = '';
       };
     },
-
-    getSnapshot: () => activeId,
-
-    // For SSR - return empty string
+    getSnapshot: () => current,
     getServerSnapshot: () => '',
   };
 }
 
-/**
- * Hook to track the currently active heading based on scroll position
- * Uses Intersection Observer for optimal performance - avoids forced reflows
- * Uses useSyncExternalStore - only re-renders when activeId changes
- *
- * @param options - Active heading options
- * @returns ID of the currently active heading
- */
-export function useActiveHeading({ offsetTop = 120 }: UseActiveHeadingOptions = {}): string {
-  // Memoize store creation to avoid recreating on every render
-  const store = useMemo(() => createActiveHeadingStore(offsetTop), [offsetTop]);
+export interface UseActiveHeadingOptions {
+  /** Reading line just below the fixed header, in CSS pixels. */
+  offsetTop?: number;
+  /** Pause tracking independently of a mounted outline's browsing state. */
+  enabled?: boolean;
+}
 
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+const defaultOffset = 80;
+// The phone header and an open drawer read the same article. No shared state is created during SSR.
+const pageStore = typeof document === 'undefined' ? undefined : createHeadingStore(defaultOffset);
+const skipSubscription = () => () => {};
+
+/** Subscribe only for the lifetime of the visible navigation surface. */
+export function useActiveHeading({ offsetTop = defaultOffset, enabled = true }: UseActiveHeadingOptions = {}): string {
+  const store = useMemo(
+    () => (offsetTop === defaultOffset && pageStore ? pageStore : createHeadingStore(offsetTop)),
+    [offsetTop],
+  );
+  return useSyncExternalStore(
+    enabled ? store.subscribe : skipSubscription,
+    enabled ? store.getSnapshot : store.getServerSnapshot,
+    store.getServerSnapshot,
+  );
 }

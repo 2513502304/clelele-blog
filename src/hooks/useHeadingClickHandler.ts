@@ -49,7 +49,8 @@ export function useHeadingClickHandler({ headings, setExpandedIds }: UseHeadingC
       if (!element) return;
 
       lockHeadingTo(id);
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
 
       // 获取点击的标题节点
       const clickedHeading = findHeadingById(headings, id);

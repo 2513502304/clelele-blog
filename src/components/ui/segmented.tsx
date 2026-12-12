@@ -49,7 +49,10 @@ export const Segmented = <T extends string | number = string | number>({
         const { label, value, icon } = option;
         const selected = selectedValue === value;
         return (
-          <motion.div
+          <motion.button
+            type="button"
+            aria-label={label}
+            aria-pressed={selected}
             className={cn(
               'relative flex-center cursor-pointer gap-1.5 px-3 py-1 first:rounded-l-xs last:rounded-r-xs',
               { 'text-primary-foreground': selected },
@@ -88,14 +91,14 @@ export const Segmented = <T extends string | number = string | number>({
 
             {/* 选中背景 */}
             {selected && (
-              <motion.div
+              <motion.span
                 layoutId={`segmented_selected_bg_${id ?? 'default'}`}
                 className={cn('absolute inset-0 -z-10 rounded-sm bg-gradient-shoka-button', indicateClass)}
                 transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
                 style={{ willChange: shouldReduceMotion ? 'auto' : 'transform' }}
               />
             )}
-          </motion.div>
+          </motion.button>
         );
       })}
     </div>

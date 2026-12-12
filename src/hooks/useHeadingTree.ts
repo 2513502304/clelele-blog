@@ -73,22 +73,20 @@ export function useHeadingTree(): Heading[] {
   const [headings, setHeadings] = useState<Heading[]>([]);
 
   useEffect(() => {
-    const buildTree = () => {
+    let previousArticle: HTMLElement | null = null;
+    const buildTree = (event?: Event) => {
       const articleContent = document.querySelector('article');
+      // Decryption can replace an article's children without replacing the article itself.
+      if (event?.type === 'astro:page-load' && articleContent === previousArticle) return;
+      previousArticle = articleContent;
       if (!articleContent) {
         setHeadings([]);
         return;
       }
 
-      // Get all heading elements, excluding those inside .link-preview-block
-      // Using :not() pseudo-class for better performance (single DOM traversal)
-      const headingElements = articleContent.querySelectorAll(
-        'h1:not(.link-preview-block h1), ' +
-          'h2:not(.link-preview-block h2), ' +
-          'h3:not(.link-preview-block h3), ' +
-          'h4:not(.link-preview-block h4), ' +
-          'h5:not(.link-preview-block h5), ' +
-          'h6:not(.link-preview-block h6)',
+      // Inactive tabs cannot be reached by scrolling. Rebuild when the selected panel changes.
+      const headingElements = Array.from(articleContent.querySelectorAll('h1, h2, h3, h4, h5, h6')).filter(
+        (heading) => !heading.closest('.link-preview-block, .tab-panel:not(.active), [hidden]'),
       );
 
       // If no headings, don't show TOC
@@ -97,32 +95,32 @@ export function useHeadingTree(): Heading[] {
         return;
       }
 
-      // Process heading elements (convert NodeList to Array for map)
-      const flatHeadings: Array<{ id: string; text: string; level: number }> = Array.from(headingElements).map(
-        (heading, index) => {
-          // Use existing ID or create fallback ID
-          let id = heading.id;
-          if (!id) {
-            // Create slug-like ID from text content
-            const text = heading.textContent || '';
-            id =
-              text
-                .toLowerCase()
-                .replace(/[^\w\s-]/g, '') // Remove special characters except words, spaces, hyphens
-                .replace(/\s+/g, '-') // Replace spaces with hyphens
-                .trim() || `heading-${index}`; // Fallback to index-based ID
+      const flatHeadings: Array<{ id: string; text: string; level: number }> = headingElements.map((heading, index) => {
+        // Use existing ID or create fallback ID
+        let id = heading.id;
+        if (!id) {
+          // Create slug-like ID from text content
+          const text = heading.textContent || '';
+          id =
+            text
+              .toLowerCase()
+              .replace(/[^\w\s-]/g, '') // Remove special characters except words, spaces, hyphens
+              .replace(/\s+/g, '-') // Replace spaces with hyphens
+              .trim() || `heading-${index}`; // Fallback to index-based ID
 
-            // Set the ID on the element for future use
-            heading.id = id;
-          }
+          // A newly selected panel can have the same title or fallback index as the previous one.
+          const base = id;
+          let suffix = 2;
+          while (document.getElementById(id)) id = `${base}-${suffix++}`;
+          heading.id = id;
+        }
 
-          return {
-            id,
-            text: heading.textContent || '',
-            level: parseInt(heading.tagName.substring(1), 10), // Get heading level (1-6)
-          };
-        },
-      );
+        return {
+          id,
+          text: heading.textContent || '',
+          level: parseInt(heading.tagName.substring(1), 10), // Get heading level (1-6)
+        };
+      });
 
       // Build hierarchical structure
       const headingTree = buildHeadingTree(flatHeadings);
@@ -135,9 +133,11 @@ export function useHeadingTree(): Heading[] {
     buildTree();
     document.addEventListener('astro:page-load', buildTree);
     document.addEventListener('content:decrypted', buildTree);
+    document.addEventListener('content:tab-change', buildTree);
     return () => {
       document.removeEventListener('astro:page-load', buildTree);
       document.removeEventListener('content:decrypted', buildTree);
+      document.removeEventListener('content:tab-change', buildTree);
     };
   }, []);
 

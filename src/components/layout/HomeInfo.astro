@@ -62,7 +62,7 @@ const sections = [
 
 <div class={cn('sidebar-cabinet', className)} data-home-info-container={uniqueId}>
   <div class="sidebar-profile-wrap">
-    <SiteProfileView initial={profile} client:load />
+    <SiteProfileView initial={profile} locale={locale} client:load />
     {christmasConfig.enabled && christmasConfig.features.christmasHat && (
       <div class="sidebar-hat pointer-events-none absolute top-0"><ChristmasHat /></div>
     )}

@@ -44,6 +44,7 @@ function ButtonLink({ url, label, isActive, children }: ButtonLinkProps) {
     <a
       href={url}
       aria-label={label}
+      aria-current={isActive ? 'page' : undefined}
       className={cn(
         'relative flex items-center px-3 py-2 text-base tracking-wider',
         'after:absolute after:bottom-1 after:left-1/2 after:block after:h-0.5 after:w-0 after:-translate-x-1/2 after:transition-all after:duration-300',
@@ -143,9 +144,9 @@ const Navigator = memo(function Navigator({ currentPath, locale = defaultLocale 
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <SearchTrigger />
+        <SearchTrigger locale={locale} />
         <div className="tablet:hidden flex-center">
-          <LanguageSwitcher locale={locale} />
+          <LanguageSwitcher initialPath={currentPath} />
         </div>
         <ThemeToggle />
       </div>

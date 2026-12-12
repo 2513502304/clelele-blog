@@ -67,10 +67,12 @@ function Popover({
   // Configure interaction hooks based on trigger type
   const hover = useHover(context, {
     enabled: trigger === 'hover',
+    mouseOnly: true,
     delay: { open: 0, close: animation.duration.fast },
   });
+  // Hover menus still need a native click path for touch, Enter and Space.
   const click = useClick(context, {
-    enabled: trigger === 'click',
+    ignoreMouse: trigger === 'hover',
   });
 
   const { getReferenceProps, getFloatingProps } = useInteractions([

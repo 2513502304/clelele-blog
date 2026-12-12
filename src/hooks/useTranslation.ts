@@ -1,5 +1,5 @@
-import { useStore } from '@nanostores/react';
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { defaultLocale } from '@/i18n/config';
 import type { TranslationKey, TranslationParams } from '@/i18n/types';
 import { t } from '@/i18n/utils';
 import { $locale } from '@/store/locale';
@@ -7,8 +7,9 @@ import { $locale } from '@/store/locale';
 /**
  * React hook for accessing translations in client components.
  *
- * Reads the current locale from the `$locale` nanostore and returns
- * a stable `t()` function (via useCallback) plus the current locale string.
+ * Use the same per-page snapshot for SSR and hydration, even when the browser
+ * store already points at a different locale. Never mutate a shared SSR atom.
+ * Client-only components and subsequent navigations use the live store.
  *
  * @example
  * ```tsx
@@ -16,8 +17,8 @@ import { $locale } from '@/store/locale';
  * return <button>{t('common.copy')}</button>;
  * ```
  */
-export function useTranslation() {
-  const locale = useStore($locale);
+export function useTranslation(initialLocale = defaultLocale) {
+  const locale = useSyncExternalStore($locale.listen, $locale.get, () => initialLocale);
 
   const translate = useCallback(
     (key: TranslationKey, params?: TranslationParams): string => {
