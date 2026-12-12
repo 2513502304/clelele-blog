@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { SITE_ASSET_SLOTS, type SiteAssetSlot, type SiteProfile, siteAssetUrl } from '@/lib/site-profile/schema';
+import { siteAssetUrl } from '@/lib/site-profile/asset-url';
+import { SITE_ASSET_SLOTS, type SiteAssetSlot, type SiteProfile } from '@/lib/site-profile/schema';
 import { guardGalleryNavigation } from '@/lib/style-gallery-navigation-guard';
 import SiteAssetPicker from './SiteAssetPicker';
 

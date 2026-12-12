@@ -14,9 +14,9 @@ import {
 } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useTranslation } from '@/hooks/useTranslation';
+import { avatarUrl } from '@/lib/site-profile/asset-url';
 import { AVATAR_DISPLAY_SIZE } from '@/lib/site-profile/image-crop';
 import type { SiteProfile } from '@/lib/site-profile/schema';
-import { siteAssetUrl } from '@/lib/site-profile/schema';
 import { ProfileQuickEdit } from './ProfileQuickEdit';
 
 export type PublicProfile = Omit<SiteProfile, 'history' | 'pendingDeletion'>;
@@ -43,26 +43,28 @@ function SocialIcon({ icon, label }: { icon: string; label: string }) {
   );
 }
 
-function Avatar({ name, revision }: Pick<PublicProfile, 'name' | 'revision'>) {
-  const [failed, setFailed] = useState(false);
-  if (failed)
+function Avatar({ initial, profile }: { initial: PublicProfile; profile: PublicProfile }) {
+  const [failed, setFailed] = useState<string>();
+  const src = avatarUrl(initial, profile, failed);
+  if (failed === src)
     return (
       <span aria-hidden="true" className="sidebar-monogram">
-        {Array.from(name.trim())[0]}
+        {Array.from(profile.name.trim())[0]}
       </span>
     );
   return (
     <img
       className="size-full rounded-full object-cover shadow-card-darker motion-safe:hover:animate-shake"
-      src={siteAssetUrl('avatar', revision)}
+      key={src}
+      src={src}
       alt=""
       width={AVATAR_DISPLAY_SIZE}
       height={AVATAR_DISPLAY_SIZE}
       fetchPriority="high"
-      onError={() => setFailed(true)}
+      onError={() => setFailed(src)}
       ref={(image) => {
         // A cached failure may predate hydration and never fire another event.
-        if (image?.complete && !image.naturalWidth) setFailed(true);
+        if (image?.complete && !image.naturalWidth) setFailed(src);
       }}
     />
   );
@@ -137,7 +139,7 @@ export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteP
     <div className="sidebar-profile">
       <div className="sidebar-identity">
         <div data-profile-asset className="sidebar-avatar group/profile relative rounded-full">
-          <Avatar key={profile.revision} name={profile.name} revision={profile.revision} />
+          <Avatar initial={initial} profile={profile} />
           <ProfileQuickEdit slot="avatar" />
         </div>
         <div className="sidebar-identity-copy" aria-busy={loading}>
