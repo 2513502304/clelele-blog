@@ -23,25 +23,42 @@ function createHeadingStore(offsetTop: number) {
     observer = undefined;
     if (refresh) document.removeEventListener('scrollend', refresh);
     article = document.querySelector('article');
-    const headings = Array.from(article?.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6') ?? []).filter(
+    const targets = Array.from(article?.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6') ?? []).filter(
       (heading) => heading.id && !heading.closest('.link-preview-block'),
     );
-    if (!headings.length) {
+    if (!targets.length) {
       refresh = undefined;
       select();
       return;
     }
 
+    // A boxless target reports top=0, even if it follows the current section. Preserve
+    // offscreen boxes but remove hidden ones before relying on document order.
+    const hidden = new Set<Element>();
+    let headings: HTMLElement[] = [];
     function update(entries?: IntersectionObserverEntry[]) {
+      if (entries) {
+        let changed = !headings.length;
+        for (const { target, boundingClientRect: rect } of entries) {
+          const boxless = !rect.width && !rect.height;
+          if (hidden.has(target) === boxless) continue;
+          if (boxless) hidden.add(target);
+          else hidden.delete(target);
+          changed = true;
+        }
+        if (changed) headings = targets.filter((heading) => !hidden.has(heading));
+      }
+
       const lockedId = getLockedHeadingId();
       const locked = lockedId && headings.find((heading) => heading.id === lockedId);
       if (locked) return select(locked);
 
       // The initial delivery contains all targets in observation order, including offscreen ones.
       // Reuse those rectangles instead of forcing layout for every heading on page load.
-      if (entries?.length === headings.length) {
+      if (entries?.length === targets.length) {
         for (let index = entries.length - 1; index >= 0; index--) {
-          if (entries[index].boundingClientRect.top <= offsetTop) return select(entries[index].target);
+          const { target, boundingClientRect } = entries[index];
+          if (!hidden.has(target) && boundingClientRect.top <= offsetTop) return select(target);
         }
         select();
         return;
@@ -66,7 +83,7 @@ function createHeadingStore(offsetTop: number) {
       },
       { rootMargin: `-${offsetTop}px 0px 0px 0px`, threshold: 1 },
     );
-    for (const heading of headings) observer.observe(heading);
+    for (const heading of targets) observer.observe(heading);
     refresh = () => update();
     document.addEventListener('scrollend', refresh);
   }
@@ -84,12 +101,14 @@ function createHeadingStore(offsetTop: number) {
         schedule();
         document.addEventListener('astro:page-load', schedule);
         document.addEventListener('content:decrypted', schedule);
+        document.addEventListener('content:tab-change', schedule);
       }
       return () => {
         listeners.delete(listener);
         if (listeners.size > 0) return;
         document.removeEventListener('astro:page-load', schedule);
         document.removeEventListener('content:decrypted', schedule);
+        document.removeEventListener('content:tab-change', schedule);
         if (refresh) document.removeEventListener('scrollend', refresh);
         refresh = undefined;
         if (frame !== undefined) cancelAnimationFrame(frame);
@@ -108,10 +127,24 @@ function createHeadingStore(offsetTop: number) {
 export interface UseActiveHeadingOptions {
   /** Reading line just below the fixed header, in CSS pixels. */
   offsetTop?: number;
+  /** Pause tracking independently of a mounted outline's browsing state. */
+  enabled?: boolean;
 }
 
+const defaultOffset = 80;
+// The phone header and an open drawer read the same article. No shared state is created during SSR.
+const pageStore = typeof document === 'undefined' ? undefined : createHeadingStore(defaultOffset);
+const skipSubscription = () => () => {};
+
 /** Subscribe only for the lifetime of the visible navigation surface. */
-export function useActiveHeading({ offsetTop = 80 }: UseActiveHeadingOptions = {}): string {
-  const store = useMemo(() => createHeadingStore(offsetTop), [offsetTop]);
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+export function useActiveHeading({ offsetTop = defaultOffset, enabled = true }: UseActiveHeadingOptions = {}): string {
+  const store = useMemo(
+    () => (offsetTop === defaultOffset && pageStore ? pageStore : createHeadingStore(offsetTop)),
+    [offsetTop],
+  );
+  return useSyncExternalStore(
+    enabled ? store.subscribe : skipSubscription,
+    enabled ? store.getSnapshot : store.getServerSnapshot,
+    store.getServerSnapshot,
+  );
 }

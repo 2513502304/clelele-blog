@@ -85,7 +85,8 @@ test('the outline follows the last tab click, including a quick reversal and win
   await drawer.getByRole('button', { name: '文章目录' }).click();
   await expect(drawer.locator('.toc-container')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.toc-container')).toHaveCount(0);
+  await expect(drawer).toHaveJSProperty('inert', true);
+  await expect(drawer.locator('.toc-container')).not.toBeInViewport();
   await page.setViewportSize({ width: 1280, height: 840 });
   await expect(outline).toBeVisible();
   await expect(contents).toHaveAttribute('aria-pressed', 'true');
