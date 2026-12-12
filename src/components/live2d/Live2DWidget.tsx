@@ -5,7 +5,6 @@ import { Live2DLoadStatus } from '@components/live2d/Live2DLoadStatus';
 import { Live2DModelPicker } from '@components/live2d/Live2DModelPicker';
 import { Live2DSettings } from '@components/live2d/Live2DSettings';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import { fetchLive2DCatalog, findLive2DSelection, getLive2DCatalogSelections, live2dCatalog } from '@lib/live2d/catalog';
 import { markLive2DEscapeHandled, registerLive2DFocusNode } from '@lib/live2d/focus-scope';
 import { classifyLive2DPointerMovement } from '@lib/live2d/geometry';
@@ -21,6 +20,7 @@ import { $activeModal, closeModal, openModal } from '@store/modal';
 import { $backgroundLive2DPaused } from '@store/page-activity';
 import { $activePlayerId, claimActivePlayer, releaseActivePlayer } from '@store/player';
 import { type CSSProperties, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RiLoader4Line, RiRefreshLine, RiUserSmileLine, RiVolumeUpLine } from 'react-icons/ri';
 
 export interface Live2DWidgetConfig {
   defaultCharacterId: string;
@@ -664,6 +664,7 @@ function Live2DWidgetContent({
     setDragOffset({ x: 0, y: 0 });
   };
 
+  const AudioIcon = audioStatus === 'loading' ? RiLoader4Line : RiVolumeUpLine;
   const placement = state.renderedPlacement?.position;
   const manuallyHidden = state.preferences.hidden;
   const dormantMobile = state.viewportMode === 'mobile' && !rendererStarted && state.loadIntent === 'none';
@@ -681,7 +682,7 @@ function Live2DWidgetContent({
         aria-label={t('live2d.wake')}
         title={t('live2d.wake')}
       >
-        <Icon icon="ri:user-smile-line" aria-hidden="true" />
+        <RiUserSmileLine aria-hidden="true" />
       </button>
     );
   }
@@ -833,9 +834,9 @@ function Live2DWidgetContent({
         {dialogue && (
           <output className="live2d-dialogue">
             {audioStatus !== 'none' && (
-              <Icon
+              <AudioIcon
+                role="img"
                 className={audioStatus === 'loading' ? 'live2d-dialogue-audio is-loading' : 'live2d-dialogue-audio'}
-                icon={audioStatus === 'loading' ? 'ri:loader-4-line' : 'ri:volume-up-line'}
                 aria-label={audioStatus === 'loading' ? t('live2d.voiceLoading') : t('live2d.voicePlaying')}
               />
             )}
@@ -950,7 +951,7 @@ function Live2DWidgetFallback() {
       aria-label={t('live2d.retry')}
       title={t('live2d.retry')}
     >
-      <Icon icon="ri:refresh-line" aria-hidden="true" />
+      <RiRefreshLine aria-hidden="true" />
     </button>
   );
 }
