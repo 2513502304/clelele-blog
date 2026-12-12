@@ -55,7 +55,7 @@
 }
 .scenery-preview-meta span {
   display: block;
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
   font-size: 10px;
   text-wrap: balance;
 }
@@ -76,8 +76,8 @@
   text-wrap: balance;
   min-height: 34px;
   border-radius: 10px;
-  background: hsl(var(--primary) / 10%);
-  color: hsl(var(--primary));
+  background: var(--panel-highlight);
+  color: var(--panel-ink);
   font-size: 11px;
 }
 .scenery-preview-meta button svg {
@@ -398,15 +398,6 @@ details.scenery-group {
   flex-shrink: 0;
   margin-top: 3px;
 }
-.appearance-tabs > button {
-  white-space: nowrap;
-}
-@media (max-width: 480px) {
-  .appearance-tabs > button {
-    font-size: 10px;
-    padding-inline: 5px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .scenery-group summary svg {
     transition: none;
@@ -469,7 +460,7 @@ details.scenery-group {
   box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
 }
 .ambient-recipes button[aria-pressed="true"] {
-  color: hsl(var(--primary));
+  color: var(--panel-ink);
   border-color: currentColor;
   box-shadow: inset 0 0 0 1px currentColor;
 }

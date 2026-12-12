@@ -3,7 +3,7 @@
 }
 .set-hint {
   margin: 0 0 14px;
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
   font-size: 11px;
   line-height: 1.6;
   text-wrap: pretty;
@@ -74,7 +74,7 @@
 .set-caption > span {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
   text-wrap: balance;
 }
 @media (min-height: 670px) {
