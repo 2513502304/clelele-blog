@@ -3,6 +3,7 @@ import { ProfileQuickEdit } from '@components/site-profile/ProfileQuickEdit';
 import { Routes } from '@constants/router';
 import { createArticleStatsConfig, siteConfig } from '@constants/site-config';
 import { getPostReadingTime } from '@lib/content/posts';
+import { toPostRef } from '@lib/content/transforms';
 import { displayDate } from '@lib/date';
 import { routeBuilder } from '@lib/route';
 import { bannerSlot, siteAssetUrl } from '@lib/site-profile/schema';
@@ -31,7 +32,7 @@ const assetSlot = bannerSlot(Astro.url.pathname);
 
 const locale = getLocaleFromUrl(Astro.url.pathname);
 
-const href = data && localizedPath(routeBuilder(Routes.Post, data), locale);
+const href = data && localizedPath(routeBuilder(Routes.Post, toPostRef(data)), locale);
 
 const pageStatsConfig = href ? createArticleStatsConfig(href) : null;
 ---
