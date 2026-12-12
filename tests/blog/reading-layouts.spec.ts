@@ -172,3 +172,45 @@ for (const locale of ['zh', 'en', 'ja'] as const) {
     await expect(post).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`typography, undo and a color change keep a deep section in view at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/post/astro-koharu-guide');
+    const panel = page.locator('.appearance-panel');
+    const toggle = page.locator('[data-appearance-toggle]');
+    await toggle.waitFor();
+    const headings = page.locator('article.prose > .custom-content > h2');
+    const target = headings.nth(Math.floor((await headings.count()) * 0.6));
+    await target.evaluate(async (el) => {
+      await document.fonts.ready;
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 120, behavior: 'instant' });
+    });
+    const distance = () => target.evaluate((el) => Math.abs(el.getBoundingClientRect().top - 120));
+    await expect.poll(distance).toBeLessThan(2);
+    await toggle.click();
+    await panel.locator('[data-palette-id="porcelain"]').click();
+    await expect.poll(distance).toBeLessThan(2);
+    await panel.locator('.appearance-tabs button').nth(1).click();
+    for (const id of ['book', 'large', 'digest', 'journal', 'tech']) {
+      const preset = panel.locator(`[data-reading-preset="${id}"]`);
+      await preset.click();
+      await expect(preset).toHaveAttribute('aria-pressed', 'true');
+      const shifting = await target.evaluate((el) =>
+        el
+          .closest('article')
+          ?.getAnimations({ subtree: true })
+          .filter((a): a is CSSTransition => a instanceof CSSTransition)
+          .map((a) => a.transitionProperty)
+          .filter((key) => /^(font-size|line-height|margin-|padding-block|padding-top|padding-bottom|row-gap)/.test(key)),
+      );
+      expect(shifting).toEqual([]);
+      await expect.poll(distance).toBeLessThan(4);
+    }
+    await panel.locator('.appearance-undo').click();
+    await expect.poll(distance).toBeLessThan(4);
+    await panel.getByRole('spinbutton', { name: '字号', exact: true }).fill('130');
+    await page.keyboard.press('Escape');
+    await expect.poll(distance).toBeLessThan(5);
+  });
+}

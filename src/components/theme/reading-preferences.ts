@@ -1,4 +1,5 @@
 import { saveAppearancePreference } from './preference-storage';
+import { rememberReadingPosition } from './reading-position';
 /** Shared validation rules for the pre-paint bootstrap and the hydrated controls. No external font requests. */
 export const READING_RULES = {
   fontSize: { default: 100, min: 85, max: 130, step: 1, css: '--reading-size', unit: '%' },
@@ -50,11 +51,13 @@ export function getReadingPreferences(): ReadingPreferences {
 /** Apply immediately, persist when available, and notify layout consumers without replaying a palette change. */
 export function setReadingPreferences(input: ReadingPreferences) {
   const values = normalizeReadingPreferences(input);
+  const restore = rememberReadingPosition();
   for (const [key, rule] of Object.entries(READING_RULES)) {
     const value = values[key as keyof ReadingPreferences];
     document.documentElement.dataset[`reading${key[0].toUpperCase()}${key.slice(1)}`] = String(value);
     if ('css' in rule) document.documentElement.style.setProperty(rule.css, `${value}${rule.unit}`);
   }
+  restore?.();
   saveAppearancePreference('appearance-reading', JSON.stringify({ ...values, scaleVersion: 2 }));
   window.dispatchEvent(new Event('reading-change'));
 }

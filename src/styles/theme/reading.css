@@ -83,3 +83,8 @@ html:is([data-reading-tracking="relaxed"], [data-reading-tracking="wide"]) artic
 html:is([data-reading-paragraphs="tight"], [data-reading-paragraphs="open"]) article.prose > .custom-content > p {
   margin-block: var(--reading-paragraph-gap);
 }
+
+/* Long URLs and file names should wrap before they run off narrow paper. */
+article.prose > .custom-content :is(p, li, blockquote) > :is(a, code) {
+  overflow-wrap: anywhere;
+}

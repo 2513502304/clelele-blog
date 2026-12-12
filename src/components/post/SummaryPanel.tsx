@@ -169,7 +169,7 @@ function SummaryPanel({ summary, locale, source = 'ai', typingSpeed = 25, classN
           type="button"
           onClick={handleToggle}
           className={cn(
-            'flex w-full cursor-pointer items-center justify-between bg-foreground/5 px-4 py-3 transition-all duration-250',
+            'flex w-full cursor-pointer items-center justify-between bg-foreground/5 px-4 py-3 transition-[background-color,border-radius] duration-250',
             'hover:bg-foreground/10',
             isExpanded && 'rounded-t-lg bg-foreground/10',
             !isExpanded && 'rounded-lg',

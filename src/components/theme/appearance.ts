@@ -1,5 +1,6 @@
 import { transitionAppearance } from './appearance-transition';
 import { saveAppearancePreference } from './preference-storage';
+import { rememberReadingPosition } from './reading-position';
 import { DEFAULT_READING, setReadingPreferences } from './reading-preferences';
 import { DEFAULT_SCENERY, setSceneryPreferences } from './scenery-preferences';
 /** Palettes change color and typography only; navigation, image rendering and Gallery data stay untouched. */
@@ -36,7 +37,10 @@ export function setAppearance(appearance: Appearance, animate = true) {
   transitionAppearance(
     'palette',
     () => {
-      document.documentElement.dataset.appearance = appearance;
+      const root = document.documentElement;
+      const restore = root.dataset.readingFont === 'theme' ? rememberReadingPosition() : undefined;
+      root.dataset.appearance = appearance;
+      restore?.();
       saveAppearancePreference('appearance', appearance);
       window.dispatchEvent(new Event('appearance-change'));
     },

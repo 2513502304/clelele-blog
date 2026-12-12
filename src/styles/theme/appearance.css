@@ -321,7 +321,7 @@ html:lang(ja)[data-reading-font]:not([data-reading-font="theme"]) article.prose
 html:lang(ja)[data-reading-font]:not([data-reading-font="theme"])
   article.prose
   > .custom-content
-  :is(p, li, blockquote, h1, h2, h3, h4)
+  :is(p, li, ol, ul, blockquote, h1, h2, h3, h4)
   :is(a, strong, em, del, li) {
   font-family: var(--reading-font);
 }
