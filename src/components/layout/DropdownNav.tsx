@@ -30,6 +30,7 @@ const DropdownNavComponent = ({ item, currentPath, className, locale = defaultLo
                 <a
                   key={child.path}
                   href={childUrl}
+                  aria-current={strippedPath === child.path ? 'page' : undefined}
                   className={cn(
                     'group px-4 py-2 text-base outline-hidden transition-colors duration-300 hover:bg-gradient-shoka-button',
                     {
@@ -39,7 +40,12 @@ const DropdownNavComponent = ({ item, currentPath, className, locale = defaultLo
                     },
                   )}
                 >
-                  <div className="flex items-center gap-2 text-white transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-white">
+                  <div
+                    className={cn(
+                      'flex items-center gap-2 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-white',
+                      strippedPath === child.path ? 'text-white' : 'text-foreground',
+                    )}
+                  >
                     {child.icon && <Icon icon={child.icon} className="size-4" />}
                     {childName}
                   </div>

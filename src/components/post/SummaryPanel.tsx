@@ -53,6 +53,7 @@ const SummaryPanelContent = memo(
 );
 
 export interface SummaryPanelProps {
+  locale: string;
   /** 摘要文本 */
   summary: string;
   /** 摘要来源类型 */
@@ -85,7 +86,7 @@ const SOURCE_LABEL_KEYS: Record<SummarySource, TranslationKey> = {
   auto: 'summary.auto',
 };
 
-function SummaryPanel({ summary, source = 'ai', typingSpeed = 25, className }: SummaryPanelProps) {
+function SummaryPanel({ summary, locale, source = 'ai', typingSpeed = 25, className }: SummaryPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [hasAnimated, setHasAnimated] = useState(false);
@@ -93,7 +94,7 @@ function SummaryPanel({ summary, source = 'ai', typingSpeed = 25, className }: S
   const startTimeRef = useRef<number>(0);
   const textRef = useRef<HTMLSpanElement | null>(null);
 
-  const { t } = useTranslation();
+  const { t } = useTranslation(locale);
   const icon = SOURCE_ICONS[source];
   const label = t(SOURCE_LABEL_KEYS[source]);
 

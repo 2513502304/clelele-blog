@@ -27,14 +27,20 @@ function loadProfile() {
     });
   return request;
 }
+interface SiteProfileViewProps {
+  initial: PublicProfile;
+  locale: string;
+  contactsOnly?: boolean;
+}
+
 /**
  * Keep the server profile visible during the shared background refresh, including on failure.
  * About uses the same data and loading lifecycle through the contacts-only presentation.
  */
-export function SiteProfileView({ initial, contactsOnly = false }: { initial: PublicProfile; contactsOnly?: boolean }) {
+export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteProfileViewProps) {
   const [profile, setProfile] = useState(initial);
   const [loading, setLoading] = useState(true);
-  const { t } = useTranslation();
+  const { t } = useTranslation(locale);
   useEffect(() => {
     let active = true;
     void loadProfile()

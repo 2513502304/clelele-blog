@@ -17,6 +17,7 @@ import { ProgressCircle } from './ProgressCircle';
 interface MobilePostHeaderProps {
   /** Whether the current page is a post page */
   isPostPage: boolean;
+  homeHref: string;
   /** Type of logo element to display */
   logoElement: 'image' | 'text';
   /** Text to display when logoElement is 'text' */
@@ -32,6 +33,7 @@ const SCROLL_OFFSET_TOP = 80;
 
 export function MobilePostHeader({
   isPostPage,
+  homeHref,
   logoElement,
   logoText,
   logoSrc,
@@ -67,7 +69,7 @@ export function MobilePostHeader({
 
   // Logo component
   const Logo = () => (
-    <a href="/" className="flex items-center gap-1">
+    <a href={homeHref} className="flex items-center gap-1">
       {logoElement === 'image' && logoSrc ? (
         <img src={logoSrc} alt="clelele" className="h-8 w-auto" width={89} height={32} />
       ) : (

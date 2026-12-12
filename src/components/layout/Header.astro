@@ -7,7 +7,7 @@ import { MobilePostHeader } from '@components/layout/MobilePostHeader';
 import { MenuIcon } from '@components/ui/MenuIcon';
 import { MAX_WIDTH } from '@constants/layout';
 import { christmasConfig, siteConfig } from 'constants/site-config';
-import { getLocaleFromUrl } from '@/i18n';
+import { getLocaleFromUrl, localizedPath } from '@/i18n';
 import Navigator from './Navigator';
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 const { isPostPage = false, tocNumbering = true } = Astro.props;
 const { alternate, title, showLogo } = siteConfig;
 const locale = getLocaleFromUrl(Astro.url.pathname);
+const homeHref = localizedPath('/', locale);
 // Share one retina-sized asset between desktop and the hydrated mobile header.
 const logoImage = await getImage({ src: logo, width: 270, format: 'webp', quality: 90 });
 const logoSrc = logoImage.src;
@@ -31,9 +32,9 @@ const logoSrc = logoImage.src;
   <div class={`mx-auto flex items-center justify-between tablet:w-full px-6 tablet:pl-10 tablet:pr-3 ${MAX_WIDTH.content}`}>
     <!-- Desktop: Always show logo -->
     <a
-      transition:persist="page-header-avatar"
+      transition:persist={`page-header-avatar-${locale}`}
       class="tablet:hidden -my-4 mr-4 flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap"
-      href="/"
+      href={homeHref}
       target="_self"
       title={alternate || title}
       aria-label={alternate || title}
@@ -45,6 +46,7 @@ const logoSrc = logoImage.src;
       <MobilePostHeader
         client:only="react"
         isPostPage={isPostPage}
+        homeHref={homeHref}
         enableNumbering={tocNumbering}
         logoElement={showLogo ? 'image' : 'text'}
         logoText={alternate || title}
