@@ -1,6 +1,7 @@
 export const savedCopy = {
   zh: {
     add: '保存当前',
+    saveCurrent: '保存当前搭配',
     already: '已保存',
     mine: '我的搭配',
     name: '搭配名称',
@@ -14,6 +15,7 @@ export const savedCopy = {
   },
   en: {
     add: 'Save',
+    saveCurrent: 'Save current set',
     already: 'Saved',
     mine: 'My sets',
     name: 'Set name',
@@ -27,6 +29,7 @@ export const savedCopy = {
   },
   ja: {
     add: '保存',
+    saveCurrent: '現在のセットを保存',
     already: '保存済み',
     mine: 'マイセット',
     name: 'セット名',

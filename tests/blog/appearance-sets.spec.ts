@@ -32,6 +32,8 @@ for (const [lang, width, height] of [
     await page.goto(lang === 'zh' ? '/' : `/${lang}/`);
     const panel = await openSets(page);
     const root = page.locator('html');
+    const save = { zh: '保存当前搭配', en: 'Save current set', ja: '現在のセットを保存' };
+    await expect(panel.locator('[data-save-set]')).toHaveAccessibleName(save[lang]);
     for (const { set, ...name } of APPEARANCE_SETS) {
       const { palette, reading } = set;
       const button = panel.locator(`[data-appearance-set="${palette}"]`);
@@ -304,7 +306,7 @@ for (const failure of ['quota', 'unknown'] as const) {
     const add = panel.locator('[data-save-set]');
     if (failure === 'quota') {
       await add.click();
-      await panel.locator('.set-confirm [type=submit]').click();
+      await panel.getByRole('button', { name: '保存', exact: true }).click();
       await expect(panel.locator('.saved-message')).toContainText('保存できません');
       await panel.getByRole('button', { name: 'キャンセル' }).click();
     } else {

@@ -102,6 +102,7 @@ export function SavedSets({ title, current, lang, onApply, onUndo }: Props) {
             type="button"
             ref={add}
             data-save-set=""
+            aria-label={saved ? copy.already : copy.saveCurrent}
             aria-disabled={locked}
             aria-expanded={edit?.action === 'save'}
             onClick={() => {
