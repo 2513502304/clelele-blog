@@ -38,6 +38,7 @@ test('the background profile refresh preserves an already decoded avatar and its
   const image = rail.locator('.sidebar-avatar img');
   try {
     await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    await expect(image).toHaveAttribute('src', '/api/site-assets/avatar');
     await expect(image).toHaveJSProperty('naturalWidth', 72);
     await image.evaluate((node) => node.setAttribute('data-test-original', 'true'));
   } finally {

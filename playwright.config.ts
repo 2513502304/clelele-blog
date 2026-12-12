@@ -19,7 +19,9 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run dev -- --host 127.0.0.1 --port ${port}`,
-    env: { ...process.env, BLOG_E2E: '1', LIVE2D_E2E: '1' },
+    // Always render the neutral public profile for browser fixtures. A local HF
+    // account must not change the initial avatar or trigger reads of the live profile.
+    env: { ...process.env, BLOG_E2E: '1', LIVE2D_E2E: '1', HF_S3_ACCESS_KEY_ID: '' },
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
