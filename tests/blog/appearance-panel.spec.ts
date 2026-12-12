@@ -24,6 +24,8 @@ for (const [locale, width, height] of [
     const tabs = panel.locator('.appearance-tabs button');
     await expect(tabs).toHaveCount(5);
     for (const tab of await tabs.all()) {
+      await expect(tab).toHaveCSS('font-size', '12px');
+      expect(await tab.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await expect(tab).toBeInViewport({ ratio: 0.99 });
       await tab.click();
       await expect(tab).toHaveAttribute('aria-pressed', 'true');

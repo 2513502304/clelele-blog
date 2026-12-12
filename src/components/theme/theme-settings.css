@@ -64,6 +64,7 @@ html[data-appearance="original"]:not(.dark) .appearance-panel {
 .appearance-heading span {
   display: block;
   margin-top: 4px;
+  text-wrap: balance;
   font-size: 11px;
   color: var(--panel-caption);
 }
@@ -308,11 +309,12 @@ html.dark .appearance-swatch[data-appearance="original"] {
 }
 .appearance-tabs button {
   line-height: 1.25;
-  text-wrap: balance;
+  white-space: nowrap;
   min-width: 0;
   min-height: 34px;
+  padding-inline: 1px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: clamp(10px, 3.75vw, 12px);
 }
 .appearance-tabs button[aria-pressed="true"] {
   background: hsl(var(--card));
