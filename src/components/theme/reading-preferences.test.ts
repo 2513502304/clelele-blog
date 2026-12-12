@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { APPEARANCE_SETS, captureSet, matchesSet } from './appearance-sets';
 import { DEFAULT_READING, normalizeReadingPreferences } from './reading-preferences';
 import { matchesLayout, READING_PRESETS, readingLayout } from './reading-presets';
 
@@ -77,5 +78,18 @@ test('reading presets are unique, bounded and reversible without changing indepe
     );
     assert.equal(matchesLayout({ ...applied, fontSize: 114 }, layout), false);
     assert.deepEqual({ ...applied, ...readingLayout(custom) }, custom);
+  }
+});
+
+test('reading sets are distinct and round-trip without adopting toolbar or accessibility choices', () => {
+  const previous = { ...DEFAULT_READING, toolbar: 'compact', transparency: 'solid', motion: 'reduced' } as const;
+  for (const { set } of APPEARANCE_SETS) {
+    const next = normalizeReadingPreferences({ ...previous, ...set.reading });
+    assert.deepEqual(captureSet(set.palette, next), set);
+    assert.equal(next.motion, 'reduced');
+    assert.equal(next.toolbar, 'compact');
+    assert.equal(next.transparency, 'solid');
+    assert.equal(APPEARANCE_SETS.filter((other) => matchesSet(other.set, set)).length, 1);
+    assert.equal(READING_PRESETS.filter(({ layout }) => matchesLayout(next, layout)).length, 1);
   }
 });

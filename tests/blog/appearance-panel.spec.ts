@@ -22,7 +22,7 @@ for (const [locale, width, height] of [
     const close = panel.locator('.appearance-icon');
     await expect(close.locator('svg')).toBeVisible();
     const tabs = panel.locator('.appearance-tabs button');
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(5);
     for (const tab of await tabs.all()) {
       await expect(tab).toBeInViewport({ ratio: 0.99 });
       await tab.click();

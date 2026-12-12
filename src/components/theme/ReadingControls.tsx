@@ -73,6 +73,11 @@ const readingLabels = {
   },
 };
 
+/** Reuse the exact option names in the set captions. */
+export function cardLayoutLabel(lang: HelpLanguage, layout: ReadingPreferences['cards']) {
+  return readingLabels[lang].cards[READING_RULES.cards.values.indexOf(layout) + 1];
+}
+
 /** Presets only set their own typography fields. Each setting remains independently editable. */
 export function ReadingControls({
   value,

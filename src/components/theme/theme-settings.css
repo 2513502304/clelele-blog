@@ -280,7 +280,7 @@ html.dark .appearance-swatch[data-appearance="original"] {
 
 .appearance-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   flex: none;
   min-width: 0;
   gap: 4px;
