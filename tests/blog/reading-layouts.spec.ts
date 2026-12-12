@@ -87,7 +87,7 @@ test('layout and color undo restore only their own fields and expire after exter
   await other.close();
 });
 
-test('printed book measures and paper textures are independent and survive reload', async ({ page }) => {
+test('printed book measures and paper textures are independent and survive reload', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1512, height: 900 });
   await page.goto('/en/post/getting-started');
   const root = page.locator('html');
@@ -131,6 +131,10 @@ test('printed book measures and paper textures are independent and survive reloa
   await expect(root).toHaveAttribute('data-reading-paragraphs', 'open');
   await expect(post).toHaveCSS('background-image', /linear-gradient.+linear-gradient/);
   await page.emulateMedia({ contrast: 'more' });
+  // In Playwright Firefox, matchMedia updates before CSS honors the emulated
+  // preference. Load a document under that preference to exercise its styles.
+  if (browserName === 'firefox') await page.reload();
+  expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(true);
   await expect(post).toHaveCSS('background-image', 'none');
 });
 
@@ -273,6 +277,8 @@ for (const [lang, path, label] of [
     await title.evaluate(async (el) => {
       await document.fonts.ready;
       window.scrollBy({ top: el.getBoundingClientRect().top - 120, behavior: 'instant' });
+      // WebKit can hit the old document layer until the first paint after an instant scroll.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
     await toggle.click();
     const panel = page.locator('.appearance-panel');
@@ -302,9 +308,12 @@ for (const [lang, path, label] of [
       expect(result.escaped, style).toEqual([]);
       expect(result.overflow).toBeLessThanOrEqual(1);
       expect(Math.abs(result.top - 120)).toBeLessThan(5);
-      if (style === 'theme') expect(result.labels).toContain('H2');
-      else {
-        expect(result.labels).not.toContain('H2');
+      if (style === 'theme') {
+        // Gecko returns the attr() expression, while other engines resolve it.
+        await expect(title).toHaveAttribute('data-level', 'H2');
+        expect(result.labels).toMatch(/H2|attr\(data-level\)/);
+      } else {
+        expect(result.labels).not.toMatch(/H2|attr\(data-level\)/);
         expect(result.accent).toBe('none');
       }
     }
