@@ -20,7 +20,7 @@
   cursor: help;
 }
 .setting-help-trigger:is(:hover, :focus-visible) {
-  color: hsl(var(--primary));
+  color: var(--panel-ink);
   border-color: currentColor;
 }
 .setting-help-trigger:focus-visible {

@@ -170,6 +170,57 @@ test('each palette has its own illustration while the name and selection stay re
   }
 });
 
+test('small labels and selected actions keep their contrast on all solid panels', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-appearance-toggle]').click();
+  await page.locator('[data-palette-id="paper"]').click();
+  await page.locator('.appearance-undo').hover();
+  const results = await page.locator('.appearance-panel').evaluate((panel) => {
+    // Canvas resolves both rgb() and the browser-specific serialization of color-mix().
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Missing canvas');
+    const luminance = (color: string) => {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data, (channel) => {
+        const x = channel / 255;
+        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (selector: string) => {
+      const node = panel.querySelector(selector);
+      if (!node) throw new Error(`Missing ${selector}`);
+      const style = getComputedStyle(node);
+      luminance(getComputedStyle(panel).backgroundColor);
+      const background = luminance(style.backgroundColor);
+      const text = luminance(style.color);
+      return (Math.max(background, text) + 0.05) / (Math.min(background, text) + 0.05);
+    };
+    const root = document.documentElement;
+    root.dataset.readingTransparency = 'solid';
+    return [false, true].flatMap((dark) => {
+      root.classList.toggle('dark', dark);
+      return Array.from(panel.querySelectorAll<HTMLElement>('[data-palette-id]'), ({ dataset }) => {
+        root.dataset.appearance = dataset.paletteId;
+        return {
+          palette: dataset.paletteId,
+          dark,
+          ratio: Math.min(
+            contrast('.appearance-tabs [aria-pressed=true]'),
+            contrast('.appearance-heading span'),
+            contrast('.appearance-undo'),
+          ),
+        };
+      });
+    });
+  });
+  expect(results).toHaveLength(48);
+  expect(results.filter(({ ratio }) => ratio < 4.5)).toEqual([]);
+});
+
 test('the settings module waits for intent and keeps the first tap even on a slow connection', async ({ page }) => {
   let requestCount = 0;
   let release: () => void = () => {};

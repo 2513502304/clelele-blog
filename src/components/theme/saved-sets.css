@@ -28,11 +28,11 @@
 .set-management [data-save-set],
 .set-confirm button[type="submit"],
 .saved-row button[aria-pressed="true"] {
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / 9%);
+  color: var(--panel-ink);
+  background: var(--panel-highlight);
 }
 .set-management [data-save-set][aria-disabled="true"] {
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
   background: transparent;
   cursor: default;
 }
@@ -60,7 +60,7 @@
 .saved-message {
   font-variant-numeric: tabular-nums;
   font-size: 11px;
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
 }
 .set-confirm {
   display: grid;
@@ -112,10 +112,10 @@
   overflow-wrap: anywhere;
 }
 .saved-row button:last-child {
-  color: hsl(var(--muted-foreground));
+  color: var(--panel-caption);
   width: 36px;
   height: 36px;
 }
 .saved-sets button:not([aria-disabled="true"]):hover {
-  background: hsl(var(--primary) / 14%);
+  background: var(--panel-hover);
 }
