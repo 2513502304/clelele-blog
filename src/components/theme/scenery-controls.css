@@ -31,6 +31,73 @@
   font-size: calc(15px * var(--scene-text-size, 100) / 100);
   text-align: center;
 }
+/* Preserve the exact cover crop but leave the first choices in reach on portrait screens. */
+.scenery-preview-strip[data-compact="true"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] .scenery-preview {
+  flex: none;
+  width: min(46%, 156px * var(--preview-ratio));
+  container-type: inline-size;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] .banner-copy {
+  padding: 5px;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] h1 {
+  font-size: calc(clamp(8px, 6cqw, 14px) * var(--scene-text-size, 100) / 100);
+}
+.scenery-preview-meta {
+  min-width: 0;
+  flex: 1;
+}
+.scenery-preview-meta span {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  text-wrap: balance;
+}
+.scenery-preview-meta strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.scenery-preview-meta button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 6px 7px;
+  letter-spacing: normal;
+  text-wrap: balance;
+  min-height: 34px;
+  border-radius: 10px;
+  background: hsl(var(--primary) / 10%);
+  color: hsl(var(--primary));
+  font-size: 11px;
+}
+.scenery-preview-meta button svg {
+  flex: none;
+  font-size: 16px;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="true"] {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta button {
+  margin-top: 0;
+  flex: none;
+}
 .scenery-preview-label {
   position: absolute;
   left: 12px;
@@ -42,6 +109,8 @@
 }
 .banner-edge-preview {
   position: absolute;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
   inset: auto 0 0;
   height: 18%;
   background: var(--gradient-bg-start);

@@ -636,3 +636,24 @@ test('banner and ambient presets undo independently while framing and typography
     .poll(settings)
     .toMatchObject({ ...independent, mask: 43, lightDirection: 'top', lightOpacity: 51, ambientLight: 'wash' });
 });
+
+test('a portrait cover can enlarge without changing the crop or hiding the first preset on open', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 635 });
+  await page.goto('/en/about');
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: 'Banner', exact: true }).click();
+  const preview = panel.locator('.scenery-preview');
+  const ratio = async (selector: import('@playwright/test').Locator) =>
+    selector.evaluate((el) => el.clientWidth / el.clientHeight);
+  const original = await ratio(page.locator('.site-banner .banner-image'));
+  const small = await preview.evaluate((el) => el.clientHeight);
+  expect(small).toBeLessThanOrEqual(157);
+  expect(await ratio(preview)).toBeCloseTo(original, 1);
+  await expect(panel.locator('.scenery-looks button').first()).toBeInViewport({ ratio: 0.99 });
+  await panel.getByRole('button', { name: 'Enlarge preview', exact: true }).click();
+  expect(await preview.evaluate((el) => el.clientHeight)).toBeGreaterThan(small * 1.5);
+  expect(await ratio(preview)).toBeCloseTo(original, 1);
+  await panel.getByRole('button', { name: 'Shrink preview', exact: true }).click();
+  expect(await preview.evaluate((el) => el.clientHeight)).toBe(small);
+});

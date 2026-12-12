@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useState } from 'react';
-import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine } from 'react-icons/ri';
+import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { NumericSetting } from './NumericSetting';
 import { PresetUndo } from './PresetUndo';
@@ -63,6 +63,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
   const [value, setValue] = useState(getSceneryPreferences);
   const [reduced, setReduced] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
   const [preview, setPreview] = useState({ src: '', title: '', ratio: 3, cropX: false, cropY: false });
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -117,6 +118,10 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
     setSceneryPreferences({ ...getSceneryPreferences(), ...patch });
   }
   const banner = useSceneryPreset(value, change);
+  const compact = preview.ratio < 1.6;
+  const previewName =
+    copy.lookNames[looks.findIndex(banner.active)] ??
+    copy.choices.maskStyle[SCENERY_RULES.maskStyle.values.indexOf(value.maskStyle)];
   function reset() {
     const defaults = Object.fromEntries(
       Object.entries(DEFAULT_SCENERY).filter(
@@ -159,15 +164,39 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
     <div className="scenery-controls">
       {tab === 'banner' ? (
         <>
-          <div className="scenery-preview" aria-hidden="true" style={{ aspectRatio: preview.ratio }}>
-            {preview.src && <img className="banner-image" src={preview.src} alt="" />}
-            <div className="banner-mask" />
-            <div className="banner-tint" />
-            <div className="banner-copy">
-              <h1>{preview.title}</h1>
+          <div className="scenery-preview-strip" data-compact={compact} data-enlarged={enlarged}>
+            <div
+              id="scenery-preview"
+              className="scenery-preview"
+              aria-hidden="true"
+              style={{ aspectRatio: preview.ratio, '--preview-ratio': preview.ratio } as CSSProperties}
+            >
+              {preview.src && <img className="banner-image" src={preview.src} alt="" />}
+              <div className="banner-mask" />
+              <div className="banner-tint" />
+              <div className="banner-copy">
+                <h1>{preview.title}</h1>
+              </div>
+              <div className="banner-edge-preview" />
+              {!compact && <span className="scenery-preview-label">{copy.preview}</span>}
             </div>
-            <div className="banner-edge-preview" />
-            <span className="scenery-preview-label">{copy.preview}</span>
+            {compact && (
+              <div className="scenery-preview-meta">
+                <div>
+                  <span>{copy.preview}</span>
+                  <strong>{previewName}</strong>
+                </div>
+                <button
+                  type="button"
+                  aria-controls="scenery-preview"
+                  aria-expanded={enlarged}
+                  onClick={() => setEnlarged(!enlarged)}
+                >
+                  {enlarged ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
+                  {enlarged ? copy.shrink : copy.enlarge}
+                </button>
+              </div>
+            )}
           </div>
           <p className="appearance-section-label">
             <span className="setting-label">

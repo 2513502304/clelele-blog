@@ -2,6 +2,8 @@
 export const sceneryCopy = {
   zh: {
     preview: '当前页面 · 即时预览',
+    enlarge: '放大预览',
+    shrink: '缩小预览',
     looks: '光影预设',
     custom: '自定义',
     image: '图片与光影',
@@ -86,6 +88,8 @@ export const sceneryCopy = {
   },
   en: {
     preview: 'This page · live preview',
+    enlarge: 'Enlarge preview',
+    shrink: 'Shrink preview',
     looks: 'Light & color',
     custom: 'Custom',
     image: 'Image & light',
@@ -183,6 +187,8 @@ export const sceneryCopy = {
   },
   ja: {
     preview: 'このページ · ライブプレビュー',
+    enlarge: 'プレビューを拡大',
+    shrink: 'プレビューを縮小',
     looks: '光と色',
     custom: 'カスタム',
     image: '画像と光',
