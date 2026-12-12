@@ -31,6 +31,73 @@
   font-size: calc(15px * var(--scene-text-size, 100) / 100);
   text-align: center;
 }
+/* Preserve the exact cover crop but leave the first choices in reach on portrait screens. */
+.scenery-preview-strip[data-compact="true"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] .scenery-preview {
+  flex: none;
+  width: min(46%, 156px * var(--preview-ratio));
+  container-type: inline-size;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] .banner-copy {
+  padding: 5px;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="false"] h1 {
+  font-size: calc(clamp(8px, 6cqw, 14px) * var(--scene-text-size, 100) / 100);
+}
+.scenery-preview-meta {
+  min-width: 0;
+  flex: 1;
+}
+.scenery-preview-meta span {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  text-wrap: balance;
+}
+.scenery-preview-meta strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.scenery-preview-meta button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 6px 7px;
+  letter-spacing: normal;
+  text-wrap: balance;
+  min-height: 34px;
+  border-radius: 10px;
+  background: hsl(var(--primary) / 10%);
+  color: hsl(var(--primary));
+  font-size: 11px;
+}
+.scenery-preview-meta button svg {
+  flex: none;
+  font-size: 16px;
+}
+.scenery-preview-strip[data-compact="true"][data-enlarged="true"] {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta button {
+  margin-top: 0;
+  flex: none;
+}
 .scenery-preview-label {
   position: absolute;
   left: 12px;
@@ -42,6 +109,8 @@
 }
 .banner-edge-preview {
   position: absolute;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
   inset: auto 0 0;
   height: 18%;
   background: var(--gradient-bg-start);
@@ -140,41 +209,28 @@
   overflow: hidden;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
 }
+.scenery-looks {
+  min-width: 0;
+}
+.scenery-looks button {
+  grid-template-rows: auto 1fr;
+  overflow-wrap: anywhere;
+}
 .scenery-look {
-  background: linear-gradient(140deg, #adc0a1, #c5c7bc 50%, #627b76);
-  color: #fff;
+  background: hsl(var(--background));
 }
-.scenery-look i {
+.scenery-look > .banner-image {
   position: absolute;
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
-  top: 13px;
-  left: 35%;
-  background: linear-gradient(150deg, #829388, #d2c8b7);
-  transform: rotate(-20deg);
-  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.scenery-look b {
-  font-family: Georgia, serif;
-  font-size: 26px;
-  font-weight: 400;
-  text-shadow: 0 2px 3px #36433d;
-}
-.scenery-look-1 {
-  filter: brightness(1.16) contrast(0.8);
-}
-.scenery-look-2 {
-  filter: sepia(0.6) saturate(0.9);
-}
-.scenery-look-3 {
-  background: linear-gradient(130deg, #667c9e, #648b93, #323d5f);
-}
-.scenery-look-4 {
-  filter: grayscale(1) contrast(1.2);
-}
-.scenery-look-5 {
-  box-shadow: inset 0 0 26px 12px #111c28;
+/* A small landscape keeps filters comparable even on a page with no usable image. */
+.scenery-look > i {
+  background:
+    radial-gradient(circle at 67% 36%, #fce0a0 0 9%, transparent 10%), linear-gradient(155deg, transparent 59%, #386161 60%),
+    linear-gradient(25deg, #779990 0 37%, transparent 38%), linear-gradient(#7cadc3, #f5caa7 80%);
 }
 .scenery-looks [aria-pressed="true"] > .scenery-look,
 .scenery-effects [aria-pressed="true"] > .scenery-effect-art {
@@ -373,20 +429,47 @@ details.scenery-group {
 }
 .ambient-recipes button {
   display: grid;
-  gap: 6px;
-  padding: 10px 4px;
+  grid-template-rows: auto 1fr;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 4px 6px;
   border: 1px solid hsl(var(--border));
   border-radius: 10px;
-  background: linear-gradient(145deg, hsl(var(--card) / 75%), hsl(var(--muted) / 40%));
-  font-size: 10px;
+  background: hsl(var(--card) / 55%);
+  font-size: 11px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.ambient-recipes button > span {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  opacity: 0.55;
+.ambient-sample {
+  height: 40px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: hsl(var(--background));
+}
+.ambient-sample img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.45);
+}
+.ambient-sample[data-direction="sides"] img {
+  mask-image: linear-gradient(90deg, black 20%, transparent 50%, black 80%);
+}
+.ambient-sample[data-direction="top"] img {
+  mask-image: linear-gradient(black 24%, transparent 85%);
+}
+.ambient-sample i {
+  position: absolute;
+  inset: 7px 22%;
+  border-radius: 4px;
+  background: hsl(var(--card));
+  box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
 }
 .ambient-recipes button[aria-pressed="true"] {
-  background: hsl(var(--primary));
-  border-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  color: hsl(var(--primary));
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
 }

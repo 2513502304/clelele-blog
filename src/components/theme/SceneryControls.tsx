@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine } from 'react-icons/ri';
+import { type CSSProperties, useEffect, useState } from 'react';
+import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { NumericSetting } from './NumericSetting';
+import { PresetUndo } from './PresetUndo';
 import { SettingHelp } from './SettingHelp';
 import { sceneryCopy } from './scenery-copy';
 import {
@@ -11,6 +12,7 @@ import {
   type SceneryPreferences,
   setSceneryPreferences,
 } from './scenery-preferences';
+import { useSceneryPreset } from './useSceneryPreset';
 import './scenery-controls.css';
 
 // Presets affect light and color only; framing, typography and ambient effects remain independent.
@@ -24,14 +26,31 @@ const neutral = {
   saturation: 100,
   blur: 0,
 } as const;
-const looks: (typeof neutral | Partial<SceneryPreferences>)[] = [
+type BannerLook = Pick<SceneryPreferences, keyof typeof neutral>;
+const looks: BannerLook[] = [
   neutral,
   { ...neutral, mask: 18, maskStyle: 'gradient', brightness: 110, contrast: 88, saturation: 85 },
   { ...neutral, mask: 26, maskStyle: 'gradient', tone: 'warm', contrast: 108, saturation: 88 },
   { ...neutral, mask: 32, maskStyle: 'gradient', tone: 'cool', brightness: 95, contrast: 105, saturation: 85 },
   { ...neutral, mask: 24, maskStyle: 'gradient', contrast: 115, saturation: 0 },
   { ...neutral, mask: 65, maskStyle: 'vignette', contrast: 112, saturation: 80 },
+  { ...neutral, mask: 24, maskStyle: 'top', tone: 'cool', brightness: 108, contrast: 103, saturation: 135 },
+  { ...neutral, mask: 35, maskStyle: 'mist', tone: 'warm', brightness: 108, contrast: 83, saturation: 55 },
+  { ...neutral, mask: 78, maskStyle: 'spotlight', tone: 'cool', brightness: 84, contrast: 122, saturation: 125 },
 ];
+
+/** Inherit live framing, but scope each candidate's filters and mask to its own miniature. */
+function lookStyle(look: BannerLook) {
+  return {
+    '--scene-image-opacity': look.imageOpacity,
+    '--scene-mask': look.mask,
+    '--scene-brightness': look.brightness,
+    '--scene-contrast': look.contrast,
+    '--scene-saturation': look.saturation,
+    '--scene-blur': look.blur,
+  } as CSSProperties;
+}
+
 const effectKeys = ['effect', 'density', 'speed', 'effectOpacity', 'idleSeconds', 'particleFps'] as const;
 type NumericKey = {
   [K in keyof SceneryPreferences]: SceneryPreferences[K] extends number ? K : never;
@@ -44,6 +63,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
   const [value, setValue] = useState(getSceneryPreferences);
   const [reduced, setReduced] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
   const [preview, setPreview] = useState({ src: '', title: '', ratio: 3, cropX: false, cropY: false });
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,7 +82,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       const ratio = image?.clientHeight ? image.clientWidth / image.clientHeight : 3;
       const naturalRatio = image?.naturalHeight ? image.naturalWidth / image.naturalHeight : ratio;
       setPreview({
-        src: image?.currentSrc || image?.src || '',
+        src: image?.complete && image.naturalWidth ? image.currentSrc || image.src : '',
         title: title?.textContent?.trim() || 'clelele',
         ratio,
         cropX: naturalRatio > ratio + 0.01,
@@ -75,6 +95,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       resize.observe(image);
       source.observe(image, { attributes: true, attributeFilter: ['src', 'srcset'] });
       image.addEventListener('load', updatePreview);
+      image.addEventListener('error', updatePreview);
     }
     updatePreview();
     sync();
@@ -86,6 +107,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       resize.disconnect();
       source.disconnect();
       image?.removeEventListener('load', updatePreview);
+      image?.removeEventListener('error', updatePreview);
       window.removeEventListener('scenery-change', sync);
       window.removeEventListener('scenery-status', sync);
       window.removeEventListener('reading-change', sync);
@@ -95,6 +117,11 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
   function change(patch: Partial<SceneryPreferences>) {
     setSceneryPreferences({ ...getSceneryPreferences(), ...patch });
   }
+  const banner = useSceneryPreset(value, change);
+  const compact = preview.ratio < 1.6;
+  const previewName =
+    copy.lookNames[looks.findIndex(banner.active)] ??
+    copy.choices.maskStyle[SCENERY_RULES.maskStyle.values.indexOf(value.maskStyle)];
   function reset() {
     const defaults = Object.fromEntries(
       Object.entries(DEFAULT_SCENERY).filter(
@@ -137,34 +164,68 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
     <div className="scenery-controls">
       {tab === 'banner' ? (
         <>
-          <div className="scenery-preview" aria-hidden="true" style={{ aspectRatio: preview.ratio }}>
-            {preview.src && <img className="banner-image" src={preview.src} alt="" />}
-            <div className="banner-mask" />
-            <div className="banner-tint" />
-            <div className="banner-copy">
-              <h1>{preview.title}</h1>
+          <div className="scenery-preview-strip" data-compact={compact} data-enlarged={enlarged}>
+            <div
+              id="scenery-preview"
+              className="scenery-preview"
+              aria-hidden="true"
+              style={{ aspectRatio: preview.ratio, '--preview-ratio': preview.ratio } as CSSProperties}
+            >
+              {preview.src && <img className="banner-image" src={preview.src} alt="" />}
+              <div className="banner-mask" />
+              <div className="banner-tint" />
+              <div className="banner-copy">
+                <h1>{preview.title}</h1>
+              </div>
+              <div className="banner-edge-preview" />
+              {!compact && <span className="scenery-preview-label">{copy.preview}</span>}
             </div>
-            <div className="banner-edge-preview" />
-            <span className="scenery-preview-label">{copy.preview}</span>
+            {compact && (
+              <div className="scenery-preview-meta">
+                <div>
+                  <span>{copy.preview}</span>
+                  <strong>{previewName}</strong>
+                </div>
+                <button
+                  type="button"
+                  aria-controls="scenery-preview"
+                  aria-expanded={enlarged}
+                  onClick={() => setEnlarged(!enlarged)}
+                >
+                  {enlarged ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
+                  {enlarged ? copy.shrink : copy.enlarge}
+                </button>
+              </div>
+            )}
           </div>
           <p className="appearance-section-label">
             <span className="setting-label">
               {copy.looks}
               <SettingHelp label={copy.looks} setting="looks" lang={lang} />
             </span>
-            <span>01 — 06</span>
+            <span className="appearance-presets-info">
+              01 — {String(looks.length).padStart(2, '0')}
+              <PresetUndo lang={lang} label={copy.looks} undo={banner.undo} />
+            </span>
           </p>
           <fieldset className="scenery-looks" aria-label={copy.looks}>
             {looks.map((look, i) => (
               <button
                 type="button"
                 key={copy.lookNames[i]}
-                aria-pressed={Object.entries(look).every(([key, v]) => value[key as keyof SceneryPreferences] === v)}
-                onClick={() => change(look)}
+                aria-pressed={banner.active(look)}
+                onClick={() => banner.apply(look)}
               >
-                <span className={`scenery-look scenery-look-${i}`} aria-hidden="true">
-                  <i />
-                  <b>Aa</b>
+                <span
+                  className="scenery-look"
+                  aria-hidden="true"
+                  style={lookStyle(look)}
+                  data-scene-mask-style={look.maskStyle}
+                  data-scene-tone={look.tone}
+                >
+                  {preview.src ? <img className="banner-image" src={preview.src} alt="" /> : <i className="banner-image" />}
+                  <span className="banner-mask" />
+                  <span className="banner-tint" />
                 </span>
                 <span>{copy.lookNames[i]}</span>
               </button>

@@ -34,7 +34,7 @@ test('banner controls use actual pointer drags and persist independent layers ac
   await page.getByRole('button', { name: '主题与阅读', exact: true }).click();
   const panel = page.locator('.appearance-panel');
   await panel.getByRole('button', { name: '横幅', exact: true }).click();
-  await expect(panel.locator('.scenery-looks button')).toHaveCount(6);
+  await expect(panel.locator('.scenery-looks button')).toHaveCount(9);
   await panel.getByRole('button', { name: '暖调胶片', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-scene-tone', 'warm');
   const slider = panel.getByRole('slider', { name: '遮罩强度 slider', exact: true });
@@ -508,4 +508,152 @@ test('idle reading retains the last particle frame and keyboard input resumes dr
   expect(await pixels()).toEqual(frozen);
   await page.mouse.move(130, 220);
   await expect.poll(pixels).not.toEqual(frozen);
+});
+
+test('all nine looks reuse the decoded cover and preview the actual filter, mask and tint', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/sample-cover.svg', (route) => {
+    requests += 1;
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400"><rect width="900" height="400" fill="#708ab4"/><circle cx="420" cy="204" r="185" fill="#eda574"/></svg>',
+    });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/about');
+  const banner = page.locator('.site-banner');
+  const cover = banner.locator('.banner-image');
+  await cover.evaluate(async (img: HTMLImageElement) => {
+    img.src = '/sample-cover.svg';
+    await img.decode();
+  });
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: '横幅', exact: true }).click();
+  const looks = panel.locator('.scenery-looks button');
+  await expect(looks.locator('img[src$="sample-cover.svg"]')).toHaveCount(9);
+  const layers = (el: Element) => {
+    const css = (key: string) => getComputedStyle(el.querySelector(key) as Element);
+    return [
+      css('.banner-image').filter,
+      css('.banner-image').objectPosition,
+      css('.banner-image').opacity,
+      css('.banner-mask').backgroundImage,
+      css('.banner-mask').backgroundColor,
+      css('.banner-mask').opacity,
+      css('.banner-tint').backgroundImage,
+    ];
+  };
+  const samples = new Set<string>();
+  for (const look of await looks.all()) {
+    const preview = await look.evaluate(layers);
+    samples.add(JSON.stringify(preview));
+    await look.click();
+    await expect(look).toHaveAttribute('aria-pressed', 'true');
+    expect(await banner.evaluate(layers)).toEqual(preview);
+  }
+  expect(samples.size).toBe(9);
+  expect(requests).toBe(1);
+  await page.route('**/broken-cover.svg', (route) => route.abort());
+  await cover.evaluate((img: HTMLImageElement) => {
+    img.src = '/broken-cover.svg';
+  });
+  await expect(looks.locator('img')).toHaveCount(0);
+  await expect(looks.locator('i.banner-image')).toHaveCount(9);
+  await expect(panel.locator('.scenery-preview img')).toHaveCount(0);
+});
+
+test('banner and ambient presets undo independently while framing and typography stay intact', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    if (!localStorage.getItem('appearance-scenery'))
+      localStorage.setItem(
+        'appearance-scenery',
+        JSON.stringify({
+          mask: 43,
+          tone: 'neutral',
+          ambientLight: 'halo',
+          focusX: 22,
+          focusY: 75,
+          textFont: 'serif',
+          lightOpacity: 63,
+          lightDirection: 'bottom',
+          lightCardFloor: 72,
+          effect: 'none',
+        }),
+      );
+  });
+  await page.goto('/about');
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: '横幅', exact: true }).click();
+  const undoBanner = panel.getByRole('button', { name: '撤销 · 光影预设', exact: true });
+  const undoAmbient = panel.getByRole('button', { name: '撤销 · 快速调色', exact: true });
+  const ambient = panel.locator('.ambient-recipes button');
+  await expect(ambient).toHaveCount(6);
+  await expect(undoBanner).toBeDisabled();
+  await expect(undoAmbient).toBeDisabled();
+  await panel.getByRole('button', { name: '夜场聚光', exact: true }).click();
+  await panel.getByRole('button', { name: '两侧柔光', exact: true }).click();
+  const settings = () => page.evaluate(() => window.__sceneryPreferences);
+  const independent = { focusX: 22, focusY: 75, textFont: 'serif', lightCardFloor: 72, effect: 'none' };
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'cool',
+    maskStyle: 'spotlight',
+    lightDirection: 'sides',
+    ambientLight: 'wash',
+  });
+  await undoBanner.click();
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'neutral',
+    mask: 43,
+    lightDirection: 'sides',
+    ambientLight: 'wash',
+  });
+  await expect(undoBanner).toBeDisabled();
+  await undoAmbient.click();
+  expect(await settings()).toMatchObject({
+    ...independent,
+    tone: 'neutral',
+    mask: 43,
+    lightDirection: 'bottom',
+    lightOpacity: 63,
+    ambientLight: 'halo',
+  });
+  await expect(undoAmbient).toBeDisabled();
+  for (const button of await ambient.all()) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.locator('.ambient-recipes [aria-pressed="true"]')).toHaveCount(1);
+  }
+  await panel.getByRole('spinbutton', { name: '光晕强度', exact: true }).fill('51');
+  await expect(undoAmbient).toBeDisabled();
+  await expect(panel.locator('.ambient-recipes [aria-pressed="true"]')).toHaveCount(0);
+  await page.reload();
+  await expect
+    .poll(settings)
+    .toMatchObject({ ...independent, mask: 43, lightDirection: 'top', lightOpacity: 51, ambientLight: 'wash' });
+});
+
+test('a portrait cover can enlarge without changing the crop or hiding the first preset on open', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 635 });
+  await page.goto('/en/about');
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: 'Banner', exact: true }).click();
+  const preview = panel.locator('.scenery-preview');
+  const ratio = async (selector: import('@playwright/test').Locator) =>
+    selector.evaluate((el) => el.clientWidth / el.clientHeight);
+  const original = await ratio(page.locator('.site-banner .banner-image'));
+  const small = await preview.evaluate((el) => el.clientHeight);
+  expect(small).toBeLessThanOrEqual(157);
+  expect(await ratio(preview)).toBeCloseTo(original, 1);
+  await expect(panel.locator('.scenery-looks button').first()).toBeInViewport({ ratio: 0.99 });
+  await panel.getByRole('button', { name: 'Enlarge preview', exact: true }).click();
+  expect(await preview.evaluate((el) => el.clientHeight)).toBeGreaterThan(small * 1.5);
+  expect(await ratio(preview)).toBeCloseTo(original, 1);
+  await panel.getByRole('button', { name: 'Shrink preview', exact: true }).click();
+  expect(await preview.evaluate((el) => el.clientHeight)).toBe(small);
 });

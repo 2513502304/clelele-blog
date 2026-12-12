@@ -1,22 +1,94 @@
 import { RiAddLine, RiRainbowLine } from 'react-icons/ri';
 import { NumericSetting } from './NumericSetting';
+import { PresetUndo } from './PresetUndo';
 import { SettingHelp } from './SettingHelp';
 import { sceneryCopy } from './scenery-copy';
 import { SCENERY_RULES, type SceneryPreferences } from './scenery-preferences';
+import { useSceneryPreset } from './useSceneryPreset';
 
 /** Static projection recipes never change the cover, palette, typography or particle preferences. */
+const projection = {
+  ambientLight: 'wash',
+  lightDirection: 'all',
+  lightBrightness: 100,
+  lightContrast: 100,
+  lightFeather: 30,
+  lightTextShadow: 20,
+} as const;
 const looks = [
   {
     label: 'ambientSoft',
-    values: { lightOpacity: 55, lightBlur: 65, lightSpread: 45, lightSaturation: 85, lightThemeBlend: 25, lightSurface: 60 },
+    values: {
+      ...projection,
+      lightOpacity: 55,
+      lightBlur: 65,
+      lightSpread: 45,
+      lightSaturation: 85,
+      lightThemeBlend: 25,
+      lightSurface: 60,
+    },
   },
   {
     label: 'ambientImmersive',
-    values: { lightOpacity: 90, lightBlur: 35, lightSpread: 55, lightSaturation: 100, lightThemeBlend: 5, lightSurface: 25 },
+    values: {
+      ...projection,
+      lightOpacity: 90,
+      lightBlur: 35,
+      lightSpread: 55,
+      lightSaturation: 100,
+      lightThemeBlend: 5,
+      lightSurface: 25,
+    },
   },
   {
     label: 'ambientVivid',
-    values: { lightOpacity: 100, lightBlur: 25, lightSpread: 85, lightSaturation: 135, lightThemeBlend: 0, lightSurface: 15 },
+    values: {
+      ...projection,
+      lightOpacity: 100,
+      lightBlur: 25,
+      lightSpread: 85,
+      lightSaturation: 135,
+      lightThemeBlend: 0,
+      lightSurface: 15,
+    },
+  },
+  {
+    label: 'ambientStudy',
+    values: {
+      ...projection,
+      lightOpacity: 32,
+      lightBlur: 82,
+      lightSpread: 22,
+      lightSaturation: 58,
+      lightThemeBlend: 70,
+      lightSurface: 85,
+    },
+  },
+  {
+    label: 'ambientSides',
+    values: {
+      ...projection,
+      lightDirection: 'sides',
+      lightOpacity: 82,
+      lightBlur: 58,
+      lightSpread: 35,
+      lightSaturation: 110,
+      lightThemeBlend: 12,
+      lightSurface: 70,
+    },
+  },
+  {
+    label: 'ambientDaybreak',
+    values: {
+      ...projection,
+      lightDirection: 'top',
+      lightOpacity: 72,
+      lightBlur: 36,
+      lightSpread: 74,
+      lightSaturation: 118,
+      lightThemeBlend: 8,
+      lightSurface: 54,
+    },
   },
 ] as const;
 type LightNumber = {
@@ -36,6 +108,7 @@ export function AmbientLightControls({
   image: string;
 }) {
   const copy = sceneryCopy[lang];
+  const ambient = useSceneryPreset(value, change);
   const numeric = (key: LightNumber) => (
     <NumericSetting
       key={key}
@@ -78,34 +151,24 @@ export function AmbientLightControls({
               {copy.ambientLooks}
               <SettingHelp label={copy.ambientLooks} setting="ambientLooks" lang={lang} />
             </span>
+            <PresetUndo lang={lang} label={copy.ambientLooks} undo={ambient.undo} />
           </p>
           <fieldset className="ambient-recipes" aria-label={copy.ambientLooks}>
-            {looks.map(({ label, values }, i) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={
-                  value.ambientLight === 'wash' &&
-                  value.lightDirection === 'all' &&
-                  value.lightBrightness === 100 &&
-                  value.lightContrast === 100 &&
-                  value.lightFeather === 30 &&
-                  value.lightTextShadow === 20 &&
-                  Object.entries(values).every(([k, v]) => value[k as keyof SceneryPreferences] === v)
-                }
-                onClick={() =>
-                  change({
-                    ...values,
-                    ambientLight: 'wash',
-                    lightDirection: 'all',
-                    lightBrightness: 100,
-                    lightContrast: 100,
-                    lightFeather: 30,
-                    lightTextShadow: 20,
-                  })
-                }
-              >
-                <span aria-hidden="true">0{i + 1}</span>
+            {looks.map(({ label, values }) => (
+              <button key={label} type="button" aria-pressed={ambient.active(values)} onClick={() => ambient.apply(values)}>
+                <span className="ambient-sample" data-direction={values.lightDirection} aria-hidden="true">
+                  {image && (
+                    <img
+                      alt=""
+                      src={image}
+                      style={{
+                        filter: `blur(${values.lightBlur * 0.13}px) saturate(${values.lightSaturation}%)`,
+                        opacity: (values.lightOpacity / 100) * (1 - values.lightThemeBlend / 100),
+                      }}
+                    />
+                  )}
+                  <i style={{ opacity: values.lightSurface / 100 }} />
+                </span>
                 {copy[label]}
               </button>
             ))}
