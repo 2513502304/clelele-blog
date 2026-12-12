@@ -236,6 +236,7 @@ export const uiStrings: UIStrings = {
   'live2d.initializing': 'Assets ready, initializing model…',
   'live2d.failed': 'Character failed to load',
   'live2d.retry': 'Retry',
+  'live2d.reload': 'Reload page to retry Live2D',
   'live2d.catalogLoading': 'Loading the full character catalog…',
   'live2d.catalogFailed': 'Could not load the full catalog. Your current character is still available. Please retry.',
   'live2d.audio': 'Character voice',

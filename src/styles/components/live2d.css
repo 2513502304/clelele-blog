@@ -628,6 +628,21 @@
   backdrop-filter: blur(12px);
 }
 
+/* On touch screens a title alone cannot explain that retrying will reload the page. */
+.live2d-wake[data-live2d-wake="failed"] {
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: calc(100vw - 6rem);
+  height: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1.25rem;
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
 @media (max-width: 768px) {
   .live2d-root,
   .live2d-stage {

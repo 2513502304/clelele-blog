@@ -236,6 +236,7 @@ export const uiStrings: UIStrings = {
   'live2d.initializing': '素材の準備完了、モデルを初期化中…',
   'live2d.failed': 'キャラクターを読み込めませんでした',
   'live2d.retry': '再試行',
+  'live2d.reload': 'ページを再読み込みして Live2D を再試行',
   'live2d.catalogLoading': '全キャラクターの一覧を読み込み中…',
   'live2d.catalogFailed': '一覧を読み込めませんでした。現在のキャラクターは利用できます。再試行してください。',
   'live2d.audio': 'キャラクターボイス',

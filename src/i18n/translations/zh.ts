@@ -234,6 +234,7 @@ export const uiStrings = {
   'live2d.initializing': '资源已就绪，正在初始化模型…',
   'live2d.failed': '角色载入失败',
   'live2d.retry': '重试',
+  'live2d.reload': '重新加载页面以重试 Live2D',
   'live2d.catalogLoading': '正在加载完整角色目录…',
   'live2d.catalogFailed': '完整角色目录加载失败；当前角色仍可使用，请重试。',
   'live2d.audio': '角色语音',

@@ -7,7 +7,7 @@ import { Live2DSettings } from '@components/live2d/Live2DSettings';
 import { useTranslation } from '@hooks/useTranslation';
 import { fetchLive2DCatalog, findLive2DSelection, getLive2DCatalogSelections, live2dCatalog } from '@lib/live2d/catalog';
 import { markLive2DEscapeHandled, registerLive2DFocusNode } from '@lib/live2d/focus-scope';
-import { classifyLive2DPointerMovement } from '@lib/live2d/geometry';
+import { classifyLive2DPointerMovement, isLive2DMobileViewport } from '@lib/live2d/geometry';
 import { Live2DInteractionGeneration, resolveLive2DPlayback, textDialogueDuration } from '@lib/live2d/interactions';
 import type { Live2DDisplayPolicy } from '@lib/live2d/preferences';
 import type { Live2DLoadProgress, Live2DRenderer, Live2DRendererPhase } from '@lib/live2d/renderer';
@@ -16,11 +16,12 @@ import { live2dVoiceAudioPreloader, live2dVoiceIndexCache } from '@lib/live2d/vo
 import { useStore } from '@nanostores/react';
 import { $decorationIdle } from '@store/decoration-idle';
 import { $live2dState, live2dActions } from '@store/live2d';
-import { $activeModal, closeModal, openModal } from '@store/modal';
+import { $activeModal, $activeViewer, closeModal, openModal } from '@store/modal';
 import { $backgroundLive2DPaused } from '@store/page-activity';
 import { $activePlayerId, claimActivePlayer, releaseActivePlayer } from '@store/player';
 import { type CSSProperties, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RiLoader4Line, RiRefreshLine, RiUserSmileLine, RiVolumeUpLine } from 'react-icons/ri';
+import { RiLoader4Line, RiVolumeUpLine } from 'react-icons/ri';
+import { Live2DWakeButton } from './Live2DWakeButton';
 
 export interface Live2DWidgetConfig {
   defaultCharacterId: string;
@@ -35,7 +36,6 @@ interface PointerStart {
   widget: { x: number; y: number };
 }
 
-const immersiveModals = new Set(['imageLightbox', 'codeFullscreen', 'diagramFullscreen']);
 const LIVE2D_PLAYER_ID = 'live2d-character-audio';
 const AUDIO_START_TIMEOUT_MS = 15_000;
 const USER_SELECTED_MOTION_PRIORITY = 3;
@@ -52,16 +52,11 @@ function textLabel(values: Record<string, string>, locale: string): string {
 }
 
 /** Persistent shell: all visual, preference, asset and renderer work stays behind this single island. */
-function Live2DWidgetContent({
-  defaultCharacterId,
-  defaultCostumeId,
-  desktopIdleDelayMs,
-  displayPolicy,
-  audioEnabled,
-}: Live2DWidgetConfig) {
+function Live2DWidgetContent({ defaultCharacterId, defaultCostumeId, desktopIdleDelayMs }: Live2DWidgetConfig) {
   const { t, locale } = useTranslation();
   const state = useStore($live2dState);
   const modal = useStore($activeModal);
+  const viewer = useStore($activeViewer);
   const decorationIdle = useStore($decorationIdle);
   const [characterEngaged, setCharacterEngaged] = useState(false);
   const backgroundPaused = useStore($backgroundLive2DPaused);
@@ -70,7 +65,6 @@ function Live2DWidgetContent({
   const surfaceRef = useRef<HTMLButtonElement>(null);
   const rendererRef = useRef<Live2DRenderer | null>(null);
   const rootFocusCleanup = useRef<(() => void) | null>(null);
-  const wakeFocusCleanup = useRef<(() => void) | null>(null);
   const pointerStart = useRef<PointerStart | null>(null);
   const pointerInsidePanel = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -85,7 +79,7 @@ function Live2DWidgetContent({
   const selectedExpressionRef = useRef('');
   const effectsRef = useRef(state.preferences.effects);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [rendererStarted, setRendererStarted] = useState(false);
+  const [rendererStarted, setRendererStarted] = useState(state.loadIntent === 'visitor');
   const [retryNonce, setRetryNonce] = useState(0);
   const [dialogue, setDialogue] = useState('');
   const [audioStatus, setAudioStatus] = useState<AudioStatus>('none');
@@ -180,17 +174,6 @@ function Live2DWidgetContent({
     [character?.id, costume],
   );
 
-  useEffect(() => {
-    live2dActions.initialize({
-      selection: {
-        characterId: defaultCharacterId,
-        costumeId: defaultCostumeId,
-      },
-      displayPolicy,
-      audioEnabled,
-    });
-  }, [audioEnabled, defaultCharacterId, defaultCostumeId, displayPolicy]);
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: The explicit retry counter restarts the same request without reloading the model.
   useEffect(() => {
     if (!rendererStarted) return;
@@ -279,7 +262,7 @@ function Live2DWidgetContent({
           height: rect.height,
         };
       });
-      const mobile = window.innerWidth <= 768;
+      const mobile = isLive2DMobileViewport(window.innerWidth);
       live2dActions.setGeometry({
         viewport: { width: window.innerWidth, height: window.innerHeight },
         widget: {
@@ -324,8 +307,8 @@ function Live2DWidgetContent({
   }, [state.loadIntent]);
 
   useEffect(() => {
-    live2dActions.setAvoidanceHidden(state.preferences.displayPolicy === 'smart' && immersiveModals.has(modal.type ?? ''));
-  }, [modal.type, state.preferences.displayPolicy]);
+    live2dActions.setAvoidanceHidden(state.preferences.displayPolicy === 'smart' && !!viewer);
+  }, [viewer, state.preferences.displayPolicy]);
 
   useEffect(() => {
     if (state.avoidanceHidden && state.activePanel) live2dActions.setActivePanel(null);
@@ -399,15 +382,9 @@ function Live2DWidgetContent({
     rootRef.current = node;
     if (node) rootFocusCleanup.current = registerLive2DFocusNode(node);
   }, []);
-  const setWakeNode = useCallback((node: HTMLButtonElement | null) => {
-    wakeFocusCleanup.current?.();
-    wakeFocusCleanup.current = null;
-    if (node) wakeFocusCleanup.current = registerLive2DFocusNode(node);
-  }, []);
   useEffect(
     () => () => {
       rootFocusCleanup.current?.();
-      wakeFocusCleanup.current?.();
     },
     [],
   );
@@ -668,23 +645,8 @@ function Live2DWidgetContent({
   const placement = state.renderedPlacement?.position;
   const manuallyHidden = state.preferences.hidden;
   const dormantMobile = state.viewportMode === 'mobile' && !rendererStarted && state.loadIntent === 'none';
-  if ((manuallyHidden || dormantMobile || state.renderedPlacement?.mode === 'collapsed') && !state.avoidanceHidden) {
-    return (
-      <button
-        ref={setWakeNode}
-        type="button"
-        className="live2d-wake"
-        data-live2d-policy={state.preferences.displayPolicy}
-        onClick={() => {
-          live2dActions.wake();
-          setRendererStarted(true);
-        }}
-        aria-label={t('live2d.wake')}
-        title={t('live2d.wake')}
-      >
-        <RiUserSmileLine aria-hidden="true" />
-      </button>
-    );
+  if (manuallyHidden || dormantMobile || state.renderedPlacement?.mode === 'collapsed') {
+    return <Live2DWakeButton onWake={() => setRendererStarted(true)} />;
   }
 
   if (!placement || !costume || !rendererSelection) return null;
@@ -941,22 +903,10 @@ function Live2DWidgetContent({
 }
 
 function Live2DWidgetFallback() {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className="live2d-wake"
-      // React.lazy 会缓存失败的 chunk Promise；刷新页面才能建立新的网络代际。
-      onClick={() => window.location.reload()}
-      aria-label={t('live2d.retry')}
-      title={t('live2d.retry')}
-    >
-      <RiRefreshLine aria-hidden="true" />
-    </button>
-  );
+  return <Live2DWakeButton status="failed" />;
 }
 
-/** 将可选角色组件的异常限制在自身边界内，避免破坏持久博客布局，并提供局部重试。 */
+/** 将可选角色组件的异常限制在自身边界内，避免破坏持久博客布局。 */
 export default function Live2DWidget(config: Live2DWidgetConfig) {
   return (
     <ErrorBoundary FallbackComponent={Live2DWidgetFallback} resetKeys={[config.defaultCharacterId, config.defaultCostumeId]}>
