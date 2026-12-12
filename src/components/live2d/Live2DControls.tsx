@@ -1,5 +1,13 @@
-import { Icon } from '@iconify/react';
 import { useRef } from 'react';
+import {
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
+  RiEyeOffLine,
+  RiFocus3Line,
+  RiMovieLine,
+  RiSettings3Line,
+  RiUserSmileLine,
+} from 'react-icons/ri';
 
 interface Props {
   labels: {
@@ -23,13 +31,13 @@ interface Props {
 }
 
 const buttons = [
-  ['previous', 'ri:arrow-left-s-line'],
-  ['next', 'ri:arrow-right-s-line'],
-  ['characters', 'ri:user-smile-line'],
-  ['animations', 'ri:movie-line'],
-  ['studio', 'ri:focus-3-line'],
-  ['settings', 'ri:settings-3-line'],
-  ['hide', 'ri:eye-off-line'],
+  ['previous', RiArrowLeftSLine],
+  ['next', RiArrowRightSLine],
+  ['characters', RiUserSmileLine],
+  ['animations', RiMovieLine],
+  ['studio', RiFocus3Line],
+  ['settings', RiSettings3Line],
+  ['hide', RiEyeOffLine],
 ] as const;
 
 export function Live2DControls(props: Props) {
@@ -55,7 +63,7 @@ export function Live2DControls(props: Props) {
     <div className="live2d-controls-shell">
       <span ref={tooltipRef} className="live2d-controls-tooltip" role="tooltip" />
       <div className="live2d-controls" role="toolbar" aria-label={props.labels.toolbar}>
-        {buttons.map(([key, icon]) => (
+        {buttons.map(([key, Icon]) => (
           <button
             key={key}
             type="button"
@@ -78,7 +86,7 @@ export function Live2DControls(props: Props) {
               actions[key]();
             }}
           >
-            <Icon icon={icon} aria-hidden="true" />
+            <Icon aria-hidden="true" />
           </button>
         ))}
       </div>

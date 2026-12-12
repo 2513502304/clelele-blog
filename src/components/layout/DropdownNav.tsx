@@ -1,9 +1,10 @@
 import Popover from '@components/ui/popover';
 import type { Router } from '@constants/router';
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
 import { memo, useCallback, useState } from 'react';
+import { RiArrowDropDownFill } from 'react-icons/ri';
 import { defaultLocale, localizedPath, resolveNavName, stripLocaleFromPath, t } from '@/i18n';
+import { NavigationIcon } from './NavigationIcon';
 
 interface DropdownNavProps {
   item: Router;
@@ -46,7 +47,7 @@ const DropdownNavComponent = ({ item, currentPath, className, locale = defaultLo
                       strippedPath === child.path ? 'text-white' : 'text-foreground',
                     )}
                   >
-                    {child.icon && <Icon icon={child.icon} className="size-4" />}
+                    {child.icon && <NavigationIcon name={child.icon} className="size-4" />}
                     {childName}
                   </div>
                 </a>
@@ -72,10 +73,10 @@ const DropdownNavComponent = ({ item, currentPath, className, locale = defaultLo
         aria-haspopup="true"
         aria-label={t(locale, 'common.menuLabel', { name })}
       >
-        {icon && <Icon icon={icon} className="mr-1.5" />}
+        {icon && <NavigationIcon name={icon} className="mr-1.5" />}
         {name}
-        <Icon
-          icon="ri:arrow-drop-down-fill"
+        <RiArrowDropDownFill
+          aria-hidden="true"
           className={cn('absolute -right-1.5 size-6 transition-transform duration-300', {
             'rotate-180': isOpen,
           })}

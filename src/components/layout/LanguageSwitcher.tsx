@@ -10,9 +10,9 @@
  */
 
 import Popover from '@components/ui/popover';
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
 import { memo, useCallback, useSyncExternalStore } from 'react';
+import { RiCheckLine, RiTranslate } from 'react-icons/ri';
 import { getAlternateUrl, getLocaleFromUrl, localeEntries, t } from '@/i18n';
 
 /** Subscribe to pathname changes via Astro's `astro:page-load` event. */
@@ -65,7 +65,7 @@ const LanguageSwitcherComponent = ({ initialPath, className }: LanguageSwitcherP
                 )}
               >
                 {entry.label}
-                {isActive && <Icon icon="ri:check-line" className="size-3.5" />}
+                {isActive && <RiCheckLine aria-hidden="true" className="size-3.5" />}
               </div>
             </a>
           );
@@ -88,7 +88,7 @@ const LanguageSwitcherComponent = ({ initialPath, className }: LanguageSwitcherP
         aria-label={`${t(locale, 'common.language')} · ${currentLabel}`}
         aria-haspopup="true"
       >
-        <Icon icon="ri:translate" className="size-8" />
+        <RiTranslate aria-hidden="true" className="size-8" />
       </button>
     </Popover>
   );

@@ -147,3 +147,46 @@
 .dark .logo-text {
   color: #ed788c;
 }
+
+@media (992px < width <= 1170px) {
+  .site-header-inner {
+    max-width: 100%;
+    padding-inline: 1.125rem;
+  }
+}
+
+/* Size the navigation from the room left by the logo and tools, including at enlarged reading sizes. */
+.desktop-navigation {
+  container: site-nav / inline-size;
+  scrollbar-width: thin;
+  margin-inline-end: 0.5rem;
+}
+.desktop-navigation > :is(a, button) {
+  flex: none;
+  white-space: nowrap;
+  outline-offset: -2px;
+}
+@container site-nav (width < 71rem) {
+  .desktop-navigation > :is(a, button) {
+    padding-inline: 0.55rem;
+    letter-spacing: normal;
+  }
+  .desktop-navigation > button {
+    padding-right: 1.2rem;
+  }
+  .desktop-navigation > button > .absolute {
+    right: -0.15rem;
+  }
+}
+@container site-nav (width < 62rem) {
+  .desktop-navigation > :is(a, button) > svg:not(.absolute) {
+    display: none;
+  }
+  .desktop-navigation > :is(a, button) {
+    padding-inline: 1cqi;
+    font-size: clamp(14px, 1.9cqi, 1rem);
+  }
+  .desktop-navigation > button {
+    padding-right: 1.15rem;
+  }
+}

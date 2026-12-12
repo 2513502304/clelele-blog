@@ -2,11 +2,11 @@
 import ChristmasHat from '@components/christmas/ChristmasHat.astro';
 import { SiteProfileView } from '@components/site-profile/SiteProfileView';
 import type { HomeSiderType } from '@constants/enum';
-import { RESERVED_ROUTES } from '@constants/router';
-import { christmasConfig, configuredSeriesSlugs, enabledSeriesSlugs, routers } from '@constants/site-config';
+import { christmasConfig } from '@constants/site-config';
 import { getAllTags, getCategoryList, getPostCount, getSortedPosts } from '@lib/content';
+import { navigationSections } from '@lib/navigation';
 import { publicSiteProfile } from '@lib/site-profile/public';
-import { cn, filterNavItems } from '@lib/utils';
+import { cn } from '@lib/utils';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, resolveNavName, stripLocaleFromPath, t } from '@/i18n';
 import type { BlogSchema } from '@/types/blog';
@@ -33,31 +33,10 @@ const allTags = Object.entries(tags).map(([tag, count]) => ({ tag, count }));
 const uniqueId = `home-info-${Math.random().toString(36).substring(2, 11)}`;
 const { className } = Astro.props;
 
-// Filter navigation items to exclude disabled series
-const filteredRouters = filterNavItems(routers, configuredSeriesSlugs, enabledSeriesSlugs, RESERVED_ROUTES);
+const sections = navigationSections(locale);
 const strippedPath = stripLocaleFromPath(Astro.url.pathname).replace(/\/$/, '') || '/';
 const activeRoute = (path?: string) =>
   !!path && (strippedPath === path || (path !== '/' && strippedPath.startsWith(`${path}/`)));
-// Group the configured navigation, preserving enabled routes and their translated labels.
-const collectionPaths = ['/music', '/bangumi', '/hpoi', '/image-style-prompt-gallery'];
-const connectionPaths = ['/friends', '/about'];
-const sections = [
-  {
-    key: 'reading',
-    label: t(locale, 'homeInfo.reading'),
-    items: filteredRouters.filter((item) => ![...collectionPaths, ...connectionPaths].includes(item.path ?? '')),
-  },
-  {
-    key: 'collections',
-    label: t(locale, 'homeInfo.collections'),
-    items: collectionPaths.flatMap((path) => filteredRouters.filter((item) => item.path === path)),
-  },
-  {
-    key: 'connections',
-    label: t(locale, 'homeInfo.connections'),
-    items: filteredRouters.filter((item) => connectionPaths.includes(item.path ?? '')),
-  },
-];
 ---
 
 <div class={cn('sidebar-cabinet', className)} data-home-info-container={uniqueId}>
