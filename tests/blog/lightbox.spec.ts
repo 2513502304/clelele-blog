@@ -29,3 +29,69 @@ test('readers can open images and adjust zoom when the preference store is block
   await expect(dialog).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+for (const { path, retryLabel, openLabel } of [
+  { path: '/post/markdown-features', retryLabel: '重新加载图片', openLabel: '放大查看' },
+  { path: '/en/post/getting-started', retryLabel: 'Retry image', openLabel: 'Open image preview' },
+  { path: '/ja/post/getting-started', retryLabel: '画像を再読み込み', openLabel: '画像を拡大表示' },
+]) {
+  test(`${path} restores a failed article image without losing the keyboard or duplicating requests`, async ({ page }) => {
+    let attempts = 0;
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+    });
+    await page.route('**/article-retry.svg', async (route) => {
+      if (++attempts === 1) return route.abort();
+      await pending;
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60"><rect width="90" height="60" fill="pink"/></svg>',
+      });
+    });
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page
+      .locator('.custom-content')
+      .first()
+      .evaluate((article) => {
+        const wrapper = document.createElement('figure');
+        wrapper.id = 'offline-fixture';
+        wrapper.className = 'markdown-image-wrapper';
+        const img = new Image();
+        img.loading = 'lazy';
+        img.src = '/article-retry.svg';
+        img.className = 'markdown-image';
+        img.alt = 'Mock photo';
+        wrapper.append(img);
+        article.prepend(wrapper);
+        document.dispatchEvent(new Event('content:decrypted'));
+      });
+    const wrapper = page.locator('#offline-fixture');
+    const retry = wrapper.getByRole('button', { name: retryLabel, exact: true });
+    try {
+      await wrapper.scrollIntoViewIfNeeded();
+      await expect(retry).toBeVisible();
+      await expect(wrapper).toContainText('Mock photo');
+      await retry.press('Enter');
+      await expect(retry).toHaveAttribute('aria-disabled', 'true');
+      await retry.press('Enter');
+      await expect.poll(() => attempts).toBe(2);
+    } finally {
+      release();
+    }
+    const open = wrapper.getByRole('button', { name: openLabel, exact: true });
+    await expect(retry).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await expect(open).toHaveCSS('opacity', '1');
+    expect(attempts).toBe(2);
+    await open.press('Enter');
+    await expect(page.locator('[data-image-lightbox]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-image-lightbox]')).toHaveCount(0);
+    expect(await page.pageErrors()).toEqual([]);
+  });
+}

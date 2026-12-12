@@ -27,6 +27,7 @@ export const uiStrings = {
   'common.copyFailed': '复制失败，请手动复制',
   'common.copied': '已复制',
   'common.loading': '加载中...',
+  'common.viewerFailed': '无法打开全屏查看器，请刷新页面后重试。',
   'common.noResults': '没有找到结果',
   'common.backToTop': '回到顶部',
   'common.darkMode': '深色模式',
@@ -357,6 +358,9 @@ export const uiStrings = {
   'diagram.download': '下载图片',
 
   // ── Image Lightbox ──────────────────────────────────────────
+  'image.previewFailed': '图片加载失败',
+  'image.retry': '重新加载图片',
+  'image.fallback': '图片',
   'image.zoomIn': '放大',
   'image.openLightbox': '放大查看',
   'image.zoomOut': '缩小',

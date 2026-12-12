@@ -28,6 +28,7 @@ export const uiStrings: UIStrings = {
   'common.copyFailed': 'コピーできません。選択して手動でコピーしてください。',
   'common.copied': 'コピーしました',
   'common.loading': '読み込み中...',
+  'common.viewerFailed': 'ビューアーを開けませんでした。ページを再読み込みしてください。',
   'common.noResults': '結果が見つかりません',
   'common.backToTop': 'トップに戻る',
   'common.darkMode': 'ダークモード',
@@ -362,6 +363,9 @@ export const uiStrings: UIStrings = {
   'diagram.download': '画像をダウンロード',
 
   // ── Lightboxでの画像表示 ──────────────────────────────────────────
+  'image.previewFailed': '画像を読み込めませんでした',
+  'image.retry': '画像を再読み込み',
+  'image.fallback': '画像',
   'image.zoomIn': '拡大',
   'image.openLightbox': '画像を拡大表示',
   'image.zoomOut': '縮小',

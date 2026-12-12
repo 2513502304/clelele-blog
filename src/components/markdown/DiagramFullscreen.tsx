@@ -18,6 +18,7 @@ import { $diagramFullscreenData, closeModal, type DiagramFullscreenData } from '
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
 import { RiRefreshLine } from 'react-icons/ri';
+import { onViewerMount } from './viewer-pending';
 
 export default function DiagramFullscreen() {
   const { t } = useTranslation();
@@ -35,13 +36,6 @@ export default function DiagramFullscreen() {
   const role = useRole(context, { role: 'dialog' });
   const { getFloatingProps } = useInteractions([dismiss, role]);
 
-  // Close on page navigation
-  useEffect(() => {
-    const close = () => closeModal();
-    document.addEventListener('astro:before-preparation', close);
-    return () => document.removeEventListener('astro:before-preparation', close);
-  }, []);
-
   // Reset zoom when opening
   useEffect(() => {
     if (isOpen) reset();
@@ -54,6 +48,7 @@ export default function DiagramFullscreen() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            ref={onViewerMount}
             className="fixed inset-0 z-40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

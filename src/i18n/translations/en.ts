@@ -28,6 +28,7 @@ export const uiStrings: UIStrings = {
   'common.copyFailed': 'Copy failed. Select and copy manually.',
   'common.copied': 'Copied',
   'common.loading': 'Loading...',
+  'common.viewerFailed': 'Could not open the viewer. Refresh the page and try again.',
   'common.noResults': 'No results found',
   'common.backToTop': 'Back to top',
   'common.darkMode': 'Dark mode',
@@ -362,6 +363,9 @@ export const uiStrings: UIStrings = {
   'diagram.download': 'Download image',
 
   // ── Image Lightbox ──────────────────────────────────────────
+  'image.previewFailed': 'Image unavailable',
+  'image.retry': 'Retry image',
+  'image.fallback': 'Image',
   'image.zoomIn': 'Zoom in',
   'image.openLightbox': 'Open image preview',
   'image.zoomOut': 'Zoom out',

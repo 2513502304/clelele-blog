@@ -199,6 +199,14 @@ export default defineConfig({
   },
   integrations: [
     {
+      name: 'media-viewers',
+      hooks: {
+        'astro:config:setup': ({ addClientDirective }) => {
+          addClientDirective({ name: 'viewer', entrypoint: './src/components/markdown/viewer-directive.ts' });
+        },
+      },
+    },
+    {
       name: 'local-design-preview',
       hooks: {
         'astro:config:setup': ({ command, injectRoute }) => {

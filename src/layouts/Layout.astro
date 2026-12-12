@@ -11,6 +11,8 @@ interface Props {
   description?: string;
   siderType?: HomeSiderType;
   post?: BlogPost;
+  /** Standalone Markdown pages use the same viewer controls as posts. */
+  markdown?: boolean;
   /** Override canonical URL (e.g., for fallback pages pointing to default-locale version) */
   canonical?: string;
   keywords?: string[];
@@ -26,9 +28,7 @@ import Header from '@components/layout/Header.astro';
 import MobileDrawer from '@components/layout/MobileDrawer.astro';
 import SearchDialog from '@components/layout/SearchDialog';
 import Live2DWidget from '@components/live2d/Live2DWidget';
-import CodeBlockFullscreen from '@components/markdown/CodeBlockFullscreen';
-import DiagramFullscreen from '@components/markdown/DiagramFullscreen';
-import ImageLightbox from '@components/markdown/ImageLightbox';
+import MediaViewers from '@components/markdown/MediaViewers.astro';
 import StyleGalleryNavigationBridge from '@components/style-gallery/StyleGalleryNavigationBridge.astro';
 import { Toaster } from '@components/ui/sonner';
 import { bgmConfig, christmasConfig, live2dConfig, live2dEnabled, seoConfig, siteConfig } from '@constants/site-config';
@@ -66,7 +66,12 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
 const htmlLang = getHtmlLang(locale);
 
 // Detect if current page is a post page for mobile header (locale-prefix safe)
-const isPostPage = stripLocaleFromPath(Astro.url.pathname).startsWith('/post/');
+const pagePath = stripLocaleFromPath(Astro.url.pathname);
+const isPostPage = pagePath.startsWith('/post/');
+// Keep built-in controls warm. In particular, the gallery's original-image
+// intent listener must be mounted before the first zoom hover or focus.
+const isGalleryPage = /^\/image-style-prompt-gallery(?:\/|$)/.test(pagePath);
+const preloadViewers = isGalleryPage ? 'gallery' : isPostPage || Astro.props.markdown ? 'article' : undefined;
 
 const ogImage = getOgImageUrl(social?.image.src ?? post?.data.cover, Astro.site);
 
@@ -366,9 +371,7 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
       <FloatingGroup client:only="react" />
       <MobileDrawer type={siderType} post={post} />
       <SearchDialog client:idle />
-      <CodeBlockFullscreen client:idle />
-      <DiagramFullscreen client:idle />
-      <ImageLightbox client:idle />
+      <MediaViewers preload={preloadViewers} />
       <Toaster client:idle />
       <AnnouncementProvider />
     </div>

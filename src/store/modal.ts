@@ -151,6 +151,9 @@ export interface ModalState {
 export const $activeModal = atom<ModalState>({ type: null });
 
 // Computed helpers for convenience
+export const $activeViewer = computed($activeModal, ({ type }) =>
+  type === 'imageLightbox' || type === 'codeFullscreen' || type === 'diagramFullscreen' ? type : null,
+);
 export const $isDrawerOpen = computed($activeModal, (m) => m.type === 'drawer');
 export const $isSearchOpen = computed($activeModal, (m) => m.type === 'search');
 export const $codeFullscreenData = computed($activeModal, (m) =>

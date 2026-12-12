@@ -1,0 +1,55 @@
+---
+import { getLocaleFromUrl, t } from '@/i18n';
+import CodeBlockFullscreen from './CodeBlockFullscreen';
+import DiagramFullscreen from './DiagramFullscreen';
+import ImageLightbox from './ImageLightbox';
+
+interface Props {
+  preload?: 'article' | 'gallery';
+}
+
+const locale = getLocaleFromUrl(Astro.url.pathname);
+---
+
+<div id="media-viewers" data-preload={Astro.props.preload}>
+  <CodeBlockFullscreen client:viewer="codeFullscreen" />
+  <DiagramFullscreen client:viewer="diagramFullscreen" />
+  <ImageLightbox client:viewer="imageLightbox" />
+  <dialog
+    id="pending-viewer"
+    aria-label={t(locale, 'common.loading')}
+    class="m-auto rounded-2xl bg-card p-4 text-foreground shadow-lg backdrop:bg-black/25"
+  >
+    <output>{t(locale, 'common.loading')}</output>
+    <button type="button" class="ml-4 rounded-lg bg-muted px-3 py-2">{t(locale, 'common.close')}</button>
+  </dialog>
+  <p
+    role="alert"
+    hidden
+    class="pointer-events-none fixed bottom-6 left-1/2 z-60 w-max max-w-[85vw] -translate-x-1/2 rounded-2xl border bg-card px-4 py-3 text-foreground text-sm shadow-lg"
+  >
+    {t(locale, 'common.viewerFailed')}
+  </p>
+</div>
+
+<script>
+  import { $activeViewer, closeModal, type CodeBlockData, type ImageLightboxData, openModal } from '@store/modal';
+  import { watchPendingViewers } from './viewer-pending';
+
+  // One bridge across Astro swaps. The store holds the first tap even before React is ready.
+  watchPendingViewers();
+  window.addEventListener('open-image-lightbox', (event) => {
+    const detail = (event as CustomEvent<ImageLightboxData>).detail;
+    if (detail?.images?.[detail.currentIndex]) openModal('imageLightbox', detail);
+  });
+  window.addEventListener('open-code-fullscreen', (event) => {
+    const detail = (event as CustomEvent<CodeBlockData>).detail;
+    if (detail) openModal('codeFullscreen', detail);
+  });
+  const dismissViewer = () => {
+    if ($activeViewer.get()) closeModal();
+  };
+  document.addEventListener('astro:before-preparation', dismissViewer);
+  // The old page stays interactive until Astro has finished fetching the next one.
+  document.addEventListener('astro:before-swap', dismissViewer);
+</script>
