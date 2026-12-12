@@ -202,7 +202,7 @@ function CollectionContents({
     [filtered, sortKey, sortDirection, visibleCount],
   );
   const upstreamDetails = useMemo(() => detailItems.filter((item) => !item.manual), [detailItems]);
-  const ratings = useHpoiRatings(upstreamDetails);
+  const ratings = useHpoiRatings(upstreamDetails, visibleCount);
   const data = collection.meta?.profile ? { ...collection.meta, profile: collection.meta.profile } : null;
   const error = collection.error;
   const combinedComplete = collection.complete && !manualLoading && !manualError;

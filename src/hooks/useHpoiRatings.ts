@@ -1,9 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { HpoiCollectionItem, HpoiFigureDetail } from '@/types/hpoi';
 
 type Detail = HpoiFigureDetail;
 const pending = new Map<string, Promise<Record<string, Detail>>>();
 const CACHE_MS = 30 * 60 * 1000;
+const BATCH_SIZE = 6;
+
+interface Snapshot {
+  limit: number;
+  ids: string;
+  scores: Record<string, Detail>;
+  batches: string[][];
+  expires: number;
+}
+
+/** Only pagination raises the limit. A search or sort can also produce a
+ * longer prefix, but must start a new lookup for previously missing scores.
+ * Keep the delimiter in the comparison so ID 12 never extends ID 1. */
+function appendedIds(previous: Snapshot, limit: number, ids: string) {
+  if (!previous.ids || limit <= previous.limit || !ids.startsWith(`${previous.ids},`)) return;
+  return ids.slice(previous.ids.length + 1).split(',');
+}
 
 /** Reuse optional scores across overlapping categories; never retry a failed batch in a render loop. */
 async function readRatings(ids: string[]) {
@@ -42,22 +59,28 @@ async function readRatings(ids: string[]) {
 }
 
 /** Covers render immediately. Scores arrive independently; callers may wait only for explicit score sorting. */
-export function useHpoiRatings(items: HpoiCollectionItem[]) {
+export function useHpoiRatings(items: HpoiCollectionItem[], limit: number) {
   const ids = items.map((item) => item.id).join(',');
-  const [state, setState] = useState<{
-    ids: string;
-    scores: Record<string, Detail>;
-    pendingIds: Set<string>;
-  }>({ ids: '', scores: {}, pendingIds: new Set() });
+  const [state, setState] = useState<Snapshot>({ limit, ids: '', scores: {}, batches: [], expires: 0 });
+  // Publishing a batch or typing another letter with identical results
+  // must not restart the loader. Read the page limit only when the IDs change.
+  const snapshot = useEffectEvent(() => ({ previous: state, limit }));
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const scores: Record<string, Detail> = {};
+      const { previous, limit } = snapshot();
+      const now = Date.now();
+      const appended = now < previous.expires ? appendedIds(previous, limit, ids) : undefined;
+      const scores: Record<string, Detail> = appended ? { ...previous.scores } : {};
       const missing: string[] = [];
-      for (const id of ids.split(',').filter(Boolean)) {
+      let expires = appended ? previous.expires : now + CACHE_MS;
+      // Keep missing/failed scores settled while extending the list. Nothing
+      // about a failure is written to storage or carried into a new search.
+      for (const id of appended ?? ids.split(',').filter(Boolean)) {
         try {
           const cached = JSON.parse(sessionStorage.getItem(`hpoi-detail-v4:${id}`) || 'null');
-          if (cached?.expires > Date.now() && cached.detail) {
+          if (cached?.expires > now && cached.detail) {
+            expires = Math.min(expires, cached.expires);
             scores[id] = cached.detail;
             continue;
           }
@@ -66,23 +89,22 @@ export function useHpoiRatings(items: HpoiCollectionItem[]) {
         }
         missing.push(id);
       }
-      const pendingIds = new Set(missing);
-      // Publish cached scores immediately, then settle each batch independently. A missing score in
-      // a completed response is a failed lookup, not a reason to keep its loading indicator running.
-      const publish = () => {
-        if (!cancelled) setState({ ids, scores: { ...scores }, pendingIds: new Set(pendingIds) });
-      };
-      publish();
-      // Serialize batches so rapid scrolling never starts an unbounded detail-request pool.
-      for (let i = 0; i < missing.length && !cancelled; i += 6) {
-        const batch = missing.slice(i, i + 6);
+      // Keep each old batch intact, including a partially filled one already
+      // in flight. Repacking on a second scroll would defeat request sharing.
+      const batches = appended ? [...previous.batches] : [];
+      for (let i = 0; i < missing.length; i += BATCH_SIZE) batches.push(missing.slice(i, i + BATCH_SIZE));
+
+      // Publish cached scores immediately, then settle each batch independently.
+      // Failed and absent scores leave the queue just like successful results.
+      for (let i = 0; !cancelled; i++) {
+        setState({ limit, ids, expires, scores: { ...scores }, batches: batches.slice(i) });
+        const batch = batches[i];
+        if (!batch) return;
         try {
           Object.assign(scores, await readRatings(batch));
         } catch {
           /* Leave failed enrichment absent; the list cover and score remain usable. */
         }
-        for (const id of batch) pendingIds.delete(id);
-        publish();
       }
     }
     void load();
@@ -90,8 +112,12 @@ export function useHpoiRatings(items: HpoiCollectionItem[]) {
       cancelled = true;
     };
   }, [ids]);
-  // New cards must show pending on their first render, before the cache-reading effect runs.
-  const pendingIds = state.ids === ids ? state.pendingIds : new Set(ids.split(',').filter(Boolean));
+  // Keep settled labels steady even in the first frame before the effect runs.
+  const pendingIds = useMemo(() => {
+    if (state.ids === ids) return new Set(state.batches.flat());
+    const appended = appendedIds(state, limit, ids);
+    return new Set(appended ? [...state.batches.flat(), ...appended] : ids.split(',').filter(Boolean));
+  }, [state, limit, ids]);
   return {
     details: state.scores,
     scores: Object.fromEntries(Object.entries(state.scores).map(([id, d]) => [id, d.score])),
