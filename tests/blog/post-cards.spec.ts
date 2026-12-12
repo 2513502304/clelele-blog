@@ -214,3 +214,20 @@ test.describe('touch category cards', () => {
     await expect(page).toHaveURL(/\/ja\/$/);
   });
 });
+
+for (const [path, duration] of [
+  ['/', /\d+ 分钟阅读/],
+  ['/en/', /\d+ min read/],
+  ['/ja/', /\d+分で読み終えます/],
+] as const) {
+  test(`the reading time on ${path} matches the article and page language`, async ({ page }) => {
+    await page.goto(path);
+    const item = page.locator('.post-item-card').first();
+    const clock = item.locator('[data-tooltip-placement="top"]');
+    await expect(clock).toHaveText(duration);
+    const time = await clock.innerText();
+    await item.locator('a:has(h2)').click();
+    await expect(page.locator('.site-banner .banner-copy')).toContainText(time);
+    await expect(page.locator('[data-appearance-toggle]')).toBeVisible();
+  });
+}

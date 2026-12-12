@@ -2,7 +2,7 @@
 import { ProfileQuickEdit } from '@components/site-profile/ProfileQuickEdit';
 import { Routes } from '@constants/router';
 import { createArticleStatsConfig, siteConfig } from '@constants/site-config';
-import { getPostReadingTime } from '@lib/content/posts';
+import { formatReadingTime, getPostReadingTime } from '@lib/content/posts';
 import { toPostRef } from '@lib/content/transforms';
 import { displayDate } from '@lib/date';
 import { routeBuilder } from '@lib/route';
@@ -84,7 +84,7 @@ const pageStatsConfig = href ? createArticleStatsConfig(href) : null;
               </span>
               <span class="flex items-center gap-1">
                 <Icon name="fa6-solid:clock" />
-                {readState?.text}
+                {formatReadingTime(data, locale)}
               </span>
               {pageStatsConfig && (
                 <span class="flex items-center gap-1">
