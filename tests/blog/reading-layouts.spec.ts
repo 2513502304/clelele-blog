@@ -214,3 +214,38 @@ for (const width of [390, 1440]) {
     await expect.poll(distance).toBeLessThan(5);
   });
 }
+
+test('Japanese type choices reach quotes and list paragraphs without restyling code, formulas or widgets', async ({ page }) => {
+  await page.goto('/ja/post/markdown-features');
+  const body = page.locator('article.prose > .custom-content');
+  await body.evaluate((el) => {
+    const quote = document.createElement('blockquote');
+    quote.id = 'nested-text';
+    quote.innerHTML = `<p>引用と<strong>強調</strong> <code>abc</code></p>
+      <ul><li><p>項目 <em>メモ</em></p></li></ul>
+      <div class="not-prose"><p>操作</p></div><div class="katex"><strong>y</strong></div>`;
+    el.append(quote);
+  });
+  const protectedFaces = () =>
+    body
+      .locator('#nested-text :is(code,.katex strong,.not-prose p)')
+      .evaluateAll((els) => els.map((e) => getComputedStyle(e).fontFamily));
+  const original = await protectedFaces();
+  await page.locator('[data-appearance-toggle]').click();
+  await page.locator('.appearance-tabs button').nth(1).click();
+  const reading = page.locator('.appearance-panel');
+  const runs = body.locator(
+    '#nested-text > p, #nested-text > p strong, #nested-text li, #nested-text li p, #nested-text li em',
+  );
+  await expect(runs).toHaveCount(5);
+  for (const [id, face] of [
+    ['tech', /Mono/],
+    ['book', /Mincho/],
+  ] as const) {
+    await reading.locator(`[data-reading-preset="${id}"]`).click();
+    const fonts = await runs.evaluateAll((els) => els.map((e) => getComputedStyle(e).fontFamily));
+    for (const font of fonts) expect(font).toMatch(face);
+    expect(new Set(fonts).size).toBe(1);
+    expect(await protectedFaces()).toEqual(original);
+  }
+});

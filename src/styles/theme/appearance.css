@@ -317,12 +317,40 @@ html[data-reading-font]:not([data-reading-font="theme"]) :is(body, h1, h2, h3, h
    explicit face on prose runs without styling code, formulas, or embedded UI. */
 html:lang(ja)[data-reading-font]:not([data-reading-font="theme"]) article.prose
   > .custom-content
-  > :is(p, ul, ol, blockquote, h1, h2, h3, h4),
-html:lang(ja)[data-reading-font]:not([data-reading-font="theme"])
-  article.prose
-  > .custom-content
-  :is(p, li, ol, ul, blockquote, h1, h2, h3, h4)
-  :is(a, strong, em, del, li) {
+  :is(
+    p,
+    ul,
+    ol,
+    li,
+    blockquote,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    th,
+    td,
+    dt,
+    dd,
+    a,
+    strong,
+    b,
+    em,
+    i,
+    s,
+    del,
+    mark,
+    small,
+    sub,
+    sup,
+    span:not([class])
+  ):not(
+    .not-prose,
+    .katex,
+    [role="button"],
+    :where(.not-prose, .katex, math, svg, pre, code, kbd, samp, astro-island, button, select, [role="button"]) *
+  ) {
   font-family: var(--reading-font);
 }
 html :is(article, .prose, .markdown-body) :is(p, li) {
