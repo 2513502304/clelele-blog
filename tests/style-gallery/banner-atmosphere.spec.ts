@@ -34,7 +34,7 @@ test('banner controls use actual pointer drags and persist independent layers ac
   await page.getByRole('button', { name: '主题与阅读', exact: true }).click();
   const panel = page.locator('.appearance-panel');
   await panel.getByRole('button', { name: '横幅', exact: true }).click();
-  await expect(panel.locator('.scenery-looks button')).toHaveCount(6);
+  await expect(panel.locator('.scenery-looks button')).toHaveCount(9);
   await panel.getByRole('button', { name: '暖调胶片', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-scene-tone', 'warm');
   const slider = panel.getByRole('slider', { name: '遮罩强度 slider', exact: true });
@@ -508,4 +508,57 @@ test('idle reading retains the last particle frame and keyboard input resumes dr
   expect(await pixels()).toEqual(frozen);
   await page.mouse.move(130, 220);
   await expect.poll(pixels).not.toEqual(frozen);
+});
+
+test('all nine looks reuse the decoded cover and preview the actual filter, mask and tint', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/sample-cover.svg', (route) => {
+    requests += 1;
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400"><rect width="900" height="400" fill="#708ab4"/><circle cx="420" cy="204" r="185" fill="#eda574"/></svg>',
+    });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/about');
+  const banner = page.locator('.site-banner');
+  const cover = banner.locator('.banner-image');
+  await cover.evaluate(async (img: HTMLImageElement) => {
+    img.src = '/sample-cover.svg';
+    await img.decode();
+  });
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.getByRole('button', { name: '横幅', exact: true }).click();
+  const looks = panel.locator('.scenery-looks button');
+  await expect(looks.locator('img[src$="sample-cover.svg"]')).toHaveCount(9);
+  const layers = (el: Element) => {
+    const css = (key: string) => getComputedStyle(el.querySelector(key) as Element);
+    return [
+      css('.banner-image').filter,
+      css('.banner-image').objectPosition,
+      css('.banner-image').opacity,
+      css('.banner-mask').backgroundImage,
+      css('.banner-mask').backgroundColor,
+      css('.banner-mask').opacity,
+      css('.banner-tint').backgroundImage,
+    ];
+  };
+  const samples = new Set<string>();
+  for (const look of await looks.all()) {
+    const preview = await look.evaluate(layers);
+    samples.add(JSON.stringify(preview));
+    await look.click();
+    await expect(look).toHaveAttribute('aria-pressed', 'true');
+    expect(await banner.evaluate(layers)).toEqual(preview);
+  }
+  expect(samples.size).toBe(9);
+  expect(requests).toBe(1);
+  await page.route('**/broken-cover.svg', (route) => route.abort());
+  await cover.evaluate((img: HTMLImageElement) => {
+    img.src = '/broken-cover.svg';
+  });
+  await expect(looks.locator('img')).toHaveCount(0);
+  await expect(looks.locator('i.banner-image')).toHaveCount(9);
+  await expect(panel.locator('.scenery-preview img')).toHaveCount(0);
 });

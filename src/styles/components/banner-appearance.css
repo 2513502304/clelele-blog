@@ -12,27 +12,31 @@
 .banner-mask {
   position: absolute;
   inset: 0;
-  background: #10131a;
+  background: var(--banner-mask-paint, #10131a);
   opacity: calc(var(--scene-mask, 30) / 100);
   pointer-events: none;
 }
-:root[data-scene-mask-style="gradient"] .banner-mask {
-  background: linear-gradient(180deg, #0c1120 0%, rgb(12 17 32 / 20%) 40%, rgb(12 17 32 / 55%) 72%, #0c1120 100%);
+/* A preset must not inherit the live banner's mask or tint when it is neutral. */
+:is(:root, .scenery-look)[data-scene-mask-style="uniform"] {
+  --banner-mask-paint: #10131a;
 }
-:root[data-scene-mask-style="vignette"] .banner-mask {
-  background: radial-gradient(ellipse at center, rgb(12 17 32 / 12%) 8%, rgb(12 17 32 / 45%) 50%, #0c1120 100%);
+:is(:root, .scenery-look)[data-scene-mask-style="gradient"] {
+  --banner-mask-paint: linear-gradient(180deg, #0c1120 0%, rgb(12 17 32 / 20%) 40%, rgb(12 17 32 / 55%) 72%, #0c1120 100%);
 }
-:root[data-scene-mask-style="top"] .banner-mask {
-  background: linear-gradient(#10131a, rgb(16 19 26 / 55%) 30%, transparent 85%);
+:is(:root, .scenery-look)[data-scene-mask-style="vignette"] {
+  --banner-mask-paint: radial-gradient(ellipse at center, rgb(12 17 32 / 12%) 8%, rgb(12 17 32 / 45%) 50%, #0c1120 100%);
 }
-:root[data-scene-mask-style="bottom"] .banner-mask {
-  background: linear-gradient(0deg, #10131a, rgb(16 19 26 / 55%) 30%, transparent 85%);
+:is(:root, .scenery-look)[data-scene-mask-style="top"] {
+  --banner-mask-paint: linear-gradient(#10131a, rgb(16 19 26 / 55%) 30%, transparent 85%);
 }
-:root[data-scene-mask-style="spotlight"] .banner-mask {
-  background: radial-gradient(ellipse 55% 85% at 50% 35%, transparent 5%, rgb(16 19 26 / 35%) 55%, #10131a);
+:is(:root, .scenery-look)[data-scene-mask-style="bottom"] {
+  --banner-mask-paint: linear-gradient(0deg, #10131a, rgb(16 19 26 / 55%) 30%, transparent 85%);
 }
-:root[data-scene-mask-style="mist"] .banner-mask {
-  background: linear-gradient(135deg, #fff9ee, rgb(237 239 250 / 40%) 50%, #eef5f9);
+:is(:root, .scenery-look)[data-scene-mask-style="spotlight"] {
+  --banner-mask-paint: radial-gradient(ellipse 55% 85% at 50% 35%, transparent 5%, rgb(16 19 26 / 35%) 55%, #10131a);
+}
+:is(:root, .scenery-look)[data-scene-mask-style="mist"] {
+  --banner-mask-paint: linear-gradient(135deg, #fff9ee, rgb(237 239 250 / 40%) 50%, #eef5f9);
 }
 .banner-copy {
   --banner-ink: #fff;
@@ -147,15 +151,19 @@
 
 /* A low-opacity color wash grades the image without tinting text or navigation. */
 .banner-tint {
+  background: var(--banner-tint-paint, transparent);
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-:root[data-scene-tone="warm"] .banner-tint {
-  background: linear-gradient(135deg, rgb(255 198 110 / 16%), rgb(191 80 64 / 9%));
+:is(:root, .scenery-look)[data-scene-tone="neutral"] {
+  --banner-tint-paint: transparent;
 }
-:root[data-scene-tone="cool"] .banner-tint {
-  background: linear-gradient(135deg, rgb(49 119 178 / 15%), rgb(129 136 209 / 10%));
+:is(:root, .scenery-look)[data-scene-tone="warm"] {
+  --banner-tint-paint: linear-gradient(135deg, rgb(255 198 110 / 16%), rgb(191 80 64 / 9%));
+}
+:is(:root, .scenery-look)[data-scene-tone="cool"] {
+  --banner-tint-paint: linear-gradient(135deg, rgb(49 119 178 / 15%), rgb(129 136 209 / 10%));
 }
 :root[data-scene-text-hidden] .banner-copy {
   visibility: hidden;

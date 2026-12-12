@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { NumericSetting } from './NumericSetting';
@@ -24,14 +24,31 @@ const neutral = {
   saturation: 100,
   blur: 0,
 } as const;
-const looks: (typeof neutral | Partial<SceneryPreferences>)[] = [
+type BannerLook = Pick<SceneryPreferences, keyof typeof neutral>;
+const looks: BannerLook[] = [
   neutral,
   { ...neutral, mask: 18, maskStyle: 'gradient', brightness: 110, contrast: 88, saturation: 85 },
   { ...neutral, mask: 26, maskStyle: 'gradient', tone: 'warm', contrast: 108, saturation: 88 },
   { ...neutral, mask: 32, maskStyle: 'gradient', tone: 'cool', brightness: 95, contrast: 105, saturation: 85 },
   { ...neutral, mask: 24, maskStyle: 'gradient', contrast: 115, saturation: 0 },
   { ...neutral, mask: 65, maskStyle: 'vignette', contrast: 112, saturation: 80 },
+  { ...neutral, mask: 24, maskStyle: 'top', tone: 'cool', brightness: 108, contrast: 103, saturation: 135 },
+  { ...neutral, mask: 35, maskStyle: 'mist', tone: 'warm', brightness: 108, contrast: 83, saturation: 55 },
+  { ...neutral, mask: 78, maskStyle: 'spotlight', tone: 'cool', brightness: 84, contrast: 122, saturation: 125 },
 ];
+
+/** Inherit live framing, but scope each candidate's filters and mask to its own miniature. */
+function lookStyle(look: BannerLook) {
+  return {
+    '--scene-image-opacity': look.imageOpacity,
+    '--scene-mask': look.mask,
+    '--scene-brightness': look.brightness,
+    '--scene-contrast': look.contrast,
+    '--scene-saturation': look.saturation,
+    '--scene-blur': look.blur,
+  } as CSSProperties;
+}
+
 const effectKeys = ['effect', 'density', 'speed', 'effectOpacity', 'idleSeconds', 'particleFps'] as const;
 type NumericKey = {
   [K in keyof SceneryPreferences]: SceneryPreferences[K] extends number ? K : never;
@@ -62,7 +79,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       const ratio = image?.clientHeight ? image.clientWidth / image.clientHeight : 3;
       const naturalRatio = image?.naturalHeight ? image.naturalWidth / image.naturalHeight : ratio;
       setPreview({
-        src: image?.currentSrc || image?.src || '',
+        src: image?.complete && image.naturalWidth ? image.currentSrc || image.src : '',
         title: title?.textContent?.trim() || 'clelele',
         ratio,
         cropX: naturalRatio > ratio + 0.01,
@@ -75,6 +92,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       resize.observe(image);
       source.observe(image, { attributes: true, attributeFilter: ['src', 'srcset'] });
       image.addEventListener('load', updatePreview);
+      image.addEventListener('error', updatePreview);
     }
     updatePreview();
     sync();
@@ -86,6 +104,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       resize.disconnect();
       source.disconnect();
       image?.removeEventListener('load', updatePreview);
+      image?.removeEventListener('error', updatePreview);
       window.removeEventListener('scenery-change', sync);
       window.removeEventListener('scenery-status', sync);
       window.removeEventListener('reading-change', sync);
@@ -152,7 +171,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               {copy.looks}
               <SettingHelp label={copy.looks} setting="looks" lang={lang} />
             </span>
-            <span>01 — 06</span>
+            <span>01 — {String(looks.length).padStart(2, '0')}</span>
           </p>
           <fieldset className="scenery-looks" aria-label={copy.looks}>
             {looks.map((look, i) => (
@@ -162,9 +181,16 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
                 aria-pressed={Object.entries(look).every(([key, v]) => value[key as keyof SceneryPreferences] === v)}
                 onClick={() => change(look)}
               >
-                <span className={`scenery-look scenery-look-${i}`} aria-hidden="true">
-                  <i />
-                  <b>Aa</b>
+                <span
+                  className="scenery-look"
+                  aria-hidden="true"
+                  style={lookStyle(look)}
+                  data-scene-mask-style={look.maskStyle}
+                  data-scene-tone={look.tone}
+                >
+                  {preview.src ? <img className="banner-image" src={preview.src} alt="" /> : <i className="banner-image" />}
+                  <span className="banner-mask" />
+                  <span className="banner-tint" />
                 </span>
                 <span>{copy.lookNames[i]}</span>
               </button>
