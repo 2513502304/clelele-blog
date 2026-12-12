@@ -150,8 +150,10 @@ test('sidebar collapse handles delayed copies and page navigation without rebind
 });
 
 test('rating batches settle independently and stop spinning for absent or failed scores', async ({ page }) => {
+  await page.route('**/api/hpoi/manual', (route) => route.fulfill({ json: { items: [] } }));
   await page.route('**/api/hpoi?**', (route) =>
     route.fulfill({
+      headers: { 'x-hpoi-image-policy': 'original-v2' },
       json: {
         items: Array.from({ length: 25 }, (_, i) => ({
           id: String(i + 1),
@@ -169,16 +171,25 @@ test('rating batches settle independently and stop spinning for absent or failed
       },
     }),
   );
+  // Six IDs per serialized batch, with the last card loaded by scrolling.
+  const batches: string[][] = [];
   const releases: (() => void)[] = [];
   await page.route('**/api/hpoi/ratings?**', async (route) => {
-    const first = !releases.length;
-    await new Promise<void>((resolve) => {
-      releases.push(resolve);
-    });
-    await route.fulfill(first ? { json: { '1': '4.77', '2': null } } : { status: 503, json: {} });
+    const url = new URL(route.request().url());
+    const ids = url.searchParams.get('ids')?.split(',') ?? [];
+    batches.push(ids);
+    const initial = batches.length === 1;
+    if (batches.length < 3 || ids.includes('25')) {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+    }
+    await route.fulfill(
+      initial ? { json: { '1': { score: '4.77', specs: {} }, '2': { score: null, specs: {} } } } : { status: 503, json: {} },
+    );
   });
   await page.goto('/hpoi', { waitUntil: 'domcontentloaded' });
-  const cards = page.locator('[data-gallery-layout] > a');
+  const cards = page.locator('[data-gallery-layout] [data-hpoi-category]');
   await expect(cards.first().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
   await expect.poll(() => releases.length).toBe(1);
   releases[0]();
@@ -186,10 +197,15 @@ test('rating batches settle independently and stop spinning for absent or failed
   await expect(cards.first()).toContainText('4.77');
   await expect(cards.nth(1).locator('[data-hpoi-rating]')).toHaveText('—');
   await expect(cards.nth(2).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
+  await expect(cards.nth(6).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
+  releases[1]();
+  await expect(cards.nth(23).locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
+  expect(batches.map((ids) => ids.length)).toEqual([6, 6, 6, 6]);
   await cards.nth(23).scrollIntoViewIfNeeded();
   await expect(cards).toHaveCount(25);
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'true');
-  releases[1]();
+  await expect.poll(() => releases.length).toBe(3);
+  releases[2]();
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveAttribute('aria-busy', 'false');
   await expect(cards.last().locator('[data-hpoi-rating]')).toHaveText('—');
 });
