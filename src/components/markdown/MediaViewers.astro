@@ -5,13 +5,13 @@ import DiagramFullscreen from './DiagramFullscreen';
 import ImageLightbox from './ImageLightbox';
 
 interface Props {
-  preload: boolean;
+  preload?: 'article' | 'gallery';
 }
 
 const locale = getLocaleFromUrl(Astro.url.pathname);
 ---
 
-<div id="media-viewers" data-preload={Astro.props.preload || undefined}>
+<div id="media-viewers" data-preload={Astro.props.preload}>
   <CodeBlockFullscreen client:viewer="codeFullscreen" />
   <DiagramFullscreen client:viewer="diagramFullscreen" />
   <ImageLightbox client:viewer="imageLightbox" />
@@ -40,13 +40,16 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
   watchPendingViewers();
   window.addEventListener('open-image-lightbox', (event) => {
     const detail = (event as CustomEvent<ImageLightboxData>).detail;
-    if (detail?.images?.length) openModal('imageLightbox', detail);
+    if (detail?.images?.[detail.currentIndex]) openModal('imageLightbox', detail);
   });
   window.addEventListener('open-code-fullscreen', (event) => {
     const detail = (event as CustomEvent<CodeBlockData>).detail;
     if (detail) openModal('codeFullscreen', detail);
   });
-  document.addEventListener('astro:before-preparation', () => {
+  const dismissViewer = () => {
     if ($activeViewer.get()) closeModal();
-  });
+  };
+  document.addEventListener('astro:before-preparation', dismissViewer);
+  // The old page stays interactive until Astro has finished fetching the next one.
+  document.addEventListener('astro:before-swap', dismissViewer);
 </script>

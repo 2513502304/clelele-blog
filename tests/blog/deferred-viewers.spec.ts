@@ -128,6 +128,7 @@ test('a warm article can cancel or finish its first image during the idle preloa
   try {
     await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => requests.slice().sort()).toEqual(['CodeBlockFullscreen', 'DiagramFullscreen', 'ImageLightbox']);
+    await expect(page.locator('#media-viewers astro-island[ssr]')).toHaveCount(3);
     await image.scrollIntoViewIfNeeded();
     await expect(image).toHaveClass(/loaded/);
     await image.click();
@@ -190,4 +191,35 @@ test('a failed idle load stays quiet until the reader opens the affected viewer'
   await code.getByRole('button', { name: '全屏查看' }).last().click();
   await expect(page.getByRole('dialog', { name: '全屏查看' })).toBeVisible();
   await expect(alert).toBeHidden();
+});
+
+test('a viewer opened while Astro prepares the next page stays with the old article', async ({ page }) => {
+  await page.goto('/en/post/getting-started');
+  // Start from a settled article and open during real Astro preparation.
+  await expect(page.locator('main .sidebar-identity-copy')).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => {
+    document.addEventListener(
+      'astro:before-preparation',
+      () => {
+        const image = { src: '/favicon.ico', alt: 'Leaving article' };
+        window.dispatchEvent(
+          new CustomEvent('open-image-lightbox', { detail: { ...image, images: [image], currentIndex: 0 } }),
+        );
+        Reflect.set(window, 'viewerOpenedDuringNavigation', document.body.style.overflow);
+      },
+      { once: true },
+    );
+  });
+  const logo = page.locator('#site-header a:visible').filter({ has: page.locator('img') });
+  await logo.click();
+  await expect(page).toHaveURL(/\/en\/?$/);
+  await expect(page.locator('#media-viewers')).not.toHaveAttribute('data-preload');
+  expect(await page.evaluate(() => Reflect.get(window, 'viewerOpenedDuringNavigation'))).toBe('hidden');
+  await expect(page.locator('[data-image-lightbox]')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-background-paused', 'false');
+  await openPhoto(page);
+  await expect(page.locator('[data-image-lightbox]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => overflow(page)).toBe('');
+  expect(await page.pageErrors()).toEqual([]);
 });

@@ -70,7 +70,8 @@ const pagePath = stripLocaleFromPath(Astro.url.pathname);
 const isPostPage = pagePath.startsWith('/post/');
 // Keep built-in controls warm. In particular, the gallery's original-image
 // intent listener must be mounted before the first zoom hover or focus.
-const preloadViewers = isPostPage || Astro.props.markdown || /^\/image-style-prompt-gallery(?:\/|$)/.test(pagePath);
+const isGalleryPage = /^\/image-style-prompt-gallery(?:\/|$)/.test(pagePath);
+const preloadViewers = isGalleryPage ? 'gallery' : isPostPage || Astro.props.markdown ? 'article' : undefined;
 
 const ogImage = getOgImageUrl(social?.image.src ?? post?.data.cover, Astro.site);
 
