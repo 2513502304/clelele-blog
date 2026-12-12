@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APPEARANCE_SETS } from '../../src/components/theme/appearance-sets';
+import { MAX_SAVED_SETS } from '../../src/components/theme/saved-sets';
 
 test.beforeEach(async ({ context, page }) => {
   await context.route('**/*', (route) => {
@@ -39,7 +40,14 @@ for (const [lang, width, height] of [
       const button = panel.locator(`[data-appearance-set="${palette}"]`);
       await expect(button).toContainText(name[lang]);
       await expect(button).toContainText(`${reading.fontSize}%`);
-      await expect(button.locator('svg.palette-print')).toBeVisible();
+      const art = button.locator('svg.palette-print, svg.palette-mark');
+      await expect(art).toBeVisible();
+      await expect(button.locator('strong small')).toHaveCount(reading.chapter === 'theme' ? 0 : 1);
+      if (await art.evaluate((node) => node.classList.contains('palette-mark'))) {
+        const specimen = button.locator('.reading-sample + svg');
+        const right = await specimen.evaluate((node) => node.getBoundingClientRect().right);
+        expect(await art.evaluate((node) => node.getBoundingClientRect().left)).toBeGreaterThan(right);
+      }
       await button.click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(panel.locator('[data-appearance-set][aria-pressed="true"]')).toHaveCount(1);
@@ -63,7 +71,9 @@ for (const [lang, width, height] of [
     }
     await page.reload();
     await openSets(page);
-    await expect(panel.locator('[data-appearance-set="orbit"]')).toHaveAttribute('aria-pressed', 'true');
+    const last = APPEARANCE_SETS[APPEARANCE_SETS.length - 1].set;
+    await expect(panel.locator(`[data-appearance-set="${last.palette}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-reading-chapter', last.reading.chapter);
     await expect(panel.locator('.appearance-undo')).toBeDisabled();
   });
 }
@@ -265,7 +275,10 @@ test('a personal set survives reset and restores only the saved page choices', a
 test('a full shelf and a concurrent removal keep other saved sets intact', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/robots.txt');
-  const shelf = { version: 1, items: APPEARANCE_SETS.map(({ set }, i) => ({ name: `PersonalSet${i}LongCaption`, set })) };
+  const shelf = {
+    version: 2,
+    items: APPEARANCE_SETS.slice(0, MAX_SAVED_SETS).map(({ set }, i) => ({ name: `PersonalSet${i}LongCaption`, set })),
+  };
   await page.evaluate((data) => localStorage.setItem('appearance-saved-sets', JSON.stringify(data)), shelf);
   await page.goto('/en/');
   const panel = await openSets(page);
@@ -279,7 +292,7 @@ test('a full shelf and a concurrent removal keep other saved sets intact', async
   try {
     await other.goto('/robots.txt');
     await other.evaluate((data) => localStorage.setItem('appearance-saved-sets', JSON.stringify(data)), {
-      version: 1,
+      version: shelf.version,
       items: shelf.items.slice(1),
     });
     await expect(buttons).toHaveCount(5);

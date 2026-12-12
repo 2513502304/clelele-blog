@@ -84,6 +84,10 @@ export function cardLayoutLabel(lang: HelpLanguage, layout: ReadingPreferences['
   return readingLabels[lang].cards[READING_RULES.cards.values.indexOf(layout) + 1];
 }
 
+export function chapterLabel(lang: HelpLanguage, style: ReadingPreferences['chapter']) {
+  return readingLabels[lang].chapter[READING_RULES.chapter.values.indexOf(style) + 1];
+}
+
 /** Presets only set their own typography fields. Each setting remains independently editable. */
 export function ReadingControls({
   value,
