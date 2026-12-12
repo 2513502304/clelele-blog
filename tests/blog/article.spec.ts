@@ -56,3 +56,34 @@ test('opening a summary reserves its lines and switching to reduced motion immed
   await expect(full).toBeVisible();
   await expect(cursor).toHaveCount(0);
 });
+
+test('common articles skip the tweet renderer and unavailable embeds retain a link to the original', async ({ page }) => {
+  const modules: string[] = [];
+  await page.route(/\/TweetEmbed[.]/, (route) => {
+    if (route.request().resourceType() !== 'script') return route.continue();
+    modules.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/en/post/getting-started');
+  await expect(page.locator('.code-block-wrapper').first()).toBeVisible();
+  expect(modules).toHaveLength(0);
+  await page.goto('/post/markdown-features');
+  const link = page.locator('[data-tweet-embed] a').first();
+  await expect(link).toHaveText('在 X 上查看原帖');
+  await expect(link).toHaveAttribute('href', 'https://x.com/i/status/1997059920936775706');
+  expect(modules.length).toBeGreaterThan(0);
+});
+
+test('a spoiler toggles once per tap or key even after in-place content refresh', async ({ page }) => {
+  await page.goto('/post/markdown-features');
+  const spoiler = page.locator('.spoiler.blur').first();
+  await expect(spoiler).toHaveAttribute('aria-pressed', 'false');
+  await spoiler.click();
+  await expect(spoiler).toHaveClass(/revealed/);
+  await page.evaluate(() => document.dispatchEvent(new Event('content:decrypted')));
+  await spoiler.focus();
+  await page.keyboard.press('Space');
+  await expect(spoiler).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Enter');
+  await expect(spoiler).toHaveClass(/revealed/);
+});

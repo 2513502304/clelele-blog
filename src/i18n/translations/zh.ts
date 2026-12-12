@@ -557,6 +557,7 @@ export const uiStrings = {
   'toc.empty': '暂无目录',
 
   // ── Embed ─────────────────────────────────────────────────
+  'embed.openTweet': '在 X 上查看原帖',
   'embed.loadingTweet': '正在加载 Tweet',
 
   // ── Search Shortcut ───────────────────────────────────────

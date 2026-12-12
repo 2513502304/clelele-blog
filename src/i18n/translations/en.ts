@@ -562,6 +562,7 @@ export const uiStrings: UIStrings = {
   'toc.empty': 'No headings',
 
   // ── Embed ─────────────────────────────────────────────────
+  'embed.openTweet': 'View post on X',
   'embed.loadingTweet': 'Loading Tweet',
 
   // ── Search Shortcut ───────────────────────────────────────
