@@ -10,6 +10,7 @@
 import { bgmConfig, christmasConfig } from '@constants/site-config';
 import { useIsMounted } from '@hooks/useIsMounted';
 import { useIsMobile, usePrefersReducedMotion } from '@hooks/useMediaQuery';
+import { pageScroll } from '@hooks/useScrollTrigger';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
@@ -69,6 +70,39 @@ function subscribeToReading(callback: () => void) {
 const toolbarMode = () => document.documentElement.dataset.readingToolbar ?? 'expanded';
 const reduceEffects = () => document.documentElement.dataset.readingMotion === 'reduced';
 
+/** A little travel filters out touch jitter. A shorter reverse gesture brings the buttons back quickly. */
+function useQuietTools(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const page = document.body;
+    let anchor = Math.max(0, window.scrollY);
+    let tucked = false;
+    let last = anchor;
+    const unsubscribe = pageScroll.subscribe(() => {
+      const y = Math.max(0, pageScroll.getSnapshot().scrollY);
+      if (y === last) return;
+      last = y;
+      const reading = y > 96 && y + window.innerHeight < document.documentElement.scrollHeight - 48;
+      const hide = reading && (tucked ? y > anchor - 8 : y >= anchor + 24);
+      if (hide !== tucked) {
+        tucked = hide;
+        page.toggleAttribute('data-quiet-tools', tucked);
+        anchor = y;
+      } else {
+        anchor = tucked ? Math.max(anchor, y) : Math.min(anchor, y);
+      }
+    });
+    return () => {
+      unsubscribe();
+      page.removeAttribute('data-quiet-tools');
+    };
+  }, [enabled]);
+}
+
+function initiallyOpen(toolbar: string, foldOnPhone: boolean) {
+  return toolbar !== 'compact' && toolbar !== 'auto' && !foldOnPhone;
+}
+
 export default function FloatingGroup() {
   const { t } = useTranslation();
   const toolbar = useSyncExternalStore(subscribeToReading, toolbarMode, () => 'expanded');
@@ -76,7 +110,7 @@ export default function FloatingGroup() {
   const reduceMotion = usePrefersReducedMotion() || reduceThemeMotion;
   const mobile = useIsMobile();
   const foldOnPhone = toolbar === 'mobile' && mobile;
-  const [expanded, setExpanded] = useState(toolbar !== 'compact' && !foldOnPhone);
+  const [expanded, setExpanded] = useState(initiallyOpen(toolbar, foldOnPhone));
   const [editing, setEditing] = useState(false);
   // The panel must stay usable when the reader selects a folded toolbar.
   const isExpanded = expanded || editing;
@@ -89,13 +123,14 @@ export default function FloatingGroup() {
     }
   });
   useEffect(() => {
-    const expand = toolbar !== 'compact' && !foldOnPhone;
+    const expand = initiallyOpen(toolbar, foldOnPhone);
     if (!expand) beforeFold();
     setExpanded(expand);
   }, [toolbar, foldOnPhone]);
   const isDrawerOpen = useStore($isDrawerOpen);
   const isChristmasEnabled = useStore(christmasEnabled);
   const isBgmPanelOpen = useStore($bgmPanelOpen);
+  useQuietTools(toolbar === 'auto' && !isExpanded && !isDrawerOpen && !isBgmPanelOpen);
 
   const SnowIcon = isChristmasEnabled ? RiSnowyFill : RiSnowyLine;
   const MusicIcon = isBgmPanelOpen ? RiMusic2Fill : RiMusic2Line;
@@ -138,12 +173,12 @@ export default function FloatingGroup() {
   return (
     <motion.div
       className="fixed right-4 bottom-4 z-50 flex flex-col gap-2 text-primary"
+      data-floating-group
       data-live2d-exclusion
       inert={isHidden}
       animate={{
         x: isHidden ? 200 : 0,
         opacity: isHidden ? 0 : 1,
-        pointerEvents: isHidden ? 'none' : 'auto',
       }}
       transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
     >
