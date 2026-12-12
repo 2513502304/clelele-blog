@@ -358,6 +358,9 @@ export const uiStrings = {
   'diagram.download': '下载图片',
 
   // ── Image Lightbox ──────────────────────────────────────────
+  'image.previewFailed': '图片加载失败',
+  'image.retry': '重新加载图片',
+  'image.fallback': '图片',
   'image.zoomIn': '放大',
   'image.openLightbox': '放大查看',
   'image.zoomOut': '缩小',

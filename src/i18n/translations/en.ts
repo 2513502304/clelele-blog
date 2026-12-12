@@ -363,6 +363,9 @@ export const uiStrings: UIStrings = {
   'diagram.download': 'Download image',
 
   // ── Image Lightbox ──────────────────────────────────────────
+  'image.previewFailed': 'Image unavailable',
+  'image.retry': 'Retry image',
+  'image.fallback': 'Image',
   'image.zoomIn': 'Zoom in',
   'image.openLightbox': 'Open image preview',
   'image.zoomOut': 'Zoom out',

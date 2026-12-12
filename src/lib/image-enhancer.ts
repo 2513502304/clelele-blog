@@ -6,6 +6,8 @@
  * This module dispatches 'open-image-lightbox' custom events instead.
  */
 
+import { getLocaleFromUrl, t } from '@/i18n/utils';
+
 // WeakSet to track enhanced images and avoid re-processing
 const enhancedImages = new WeakSet<HTMLImageElement>();
 
@@ -16,8 +18,9 @@ function createFullscreenButton(): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = 'markdown-image-fullscreen';
   button.setAttribute('type', 'button');
-  button.setAttribute('aria-label', '全屏查看');
-  button.title = '全屏查看';
+  button.title = t(getLocaleFromUrl(location.pathname), 'image.openLightbox');
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-haspopup', 'dialog');
   button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
   return button;
 }
@@ -26,10 +29,9 @@ function createFullscreenButton(): HTMLButtonElement {
  * Create accessible error placeholder for failed images
  */
 function createErrorPlaceholder(img: HTMLImageElement): HTMLElement {
+  const locale = getLocaleFromUrl(location.pathname);
   const placeholder = document.createElement('div');
   placeholder.className = 'markdown-image-error';
-  placeholder.setAttribute('role', 'img');
-  placeholder.setAttribute('aria-label', img.alt ? `图片加载失败: ${img.alt}` : '图片加载失败');
 
   const icon = document.createElement('span');
   icon.className = 'markdown-image-error-icon';
@@ -37,11 +39,25 @@ function createErrorPlaceholder(img: HTMLImageElement): HTMLElement {
 
   const text = document.createElement('span');
   text.className = 'markdown-image-error-text';
-  text.textContent = '图片加载失败';
+  text.setAttribute('role', 'status');
 
-  placeholder.appendChild(icon);
-  placeholder.appendChild(text);
-
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = t(locale, 'image.retry');
+  retry.addEventListener('click', () => {
+    const source = img.getAttribute('src');
+    if (!source || retry.getAttribute('aria-disabled') === 'true') return;
+    // Keep focus on the button while retrying. A hidden lazy image may never
+    // intersect the viewport, so explicitly request this one image now.
+    retry.setAttribute('aria-disabled', 'true');
+    text.textContent = t(locale, 'common.loading');
+    img.loading = 'eager';
+    // WebKit can replay a previous failure for a same-value assignment.
+    // Clear it first without changing the URL or appending cache busters.
+    img.removeAttribute('src');
+    img.setAttribute('src', source);
+  });
+  placeholder.append(icon, text, retry);
   return placeholder;
 }
 
@@ -72,15 +88,15 @@ function handleImageClick(e: Event): void {
     if (img) e.stopPropagation();
   }
 
-  if (!img) return;
+  if (!img?.classList.contains('loaded')) return;
 
   // Collect all loaded images from the nearest content container
   const container = img.closest('.custom-content') ?? document.body;
   const allImages = Array.from(container.querySelectorAll<HTMLImageElement>('.markdown-image.loaded'));
-  const images = allImages.map((i) => ({ src: i.src, alt: i.alt || '图片' }));
-  const currentIndex = Math.max(0, allImages.indexOf(img));
-
-  openImageLightbox(img.src, img.alt || '图片', images, currentIndex);
+  const fallback = t(getLocaleFromUrl(location.pathname), 'image.fallback');
+  const images = allImages.map((i) => ({ src: i.src, alt: i.alt || fallback }));
+  const currentIndex = allImages.indexOf(img);
+  if (currentIndex >= 0) openImageLightbox(img.src, img.alt || fallback, images, currentIndex);
 }
 
 export function enhanceImages(container: Element): void {
@@ -103,32 +119,17 @@ export function enhanceImages(container: Element): void {
     }
     enhancedImages.add(img);
 
-    if (img.complete && img.naturalWidth > 0) {
+    // One listener pair handles the first request and any user-initiated
+    // retries, including a cached failure that predates this enhancement.
+    img.addEventListener('load', () => {
       handleImageLoaded(img);
-      return;
+      scheduleGrouping();
+    });
+    img.addEventListener('error', () => handleImageError(img));
+    if (img.complete) {
+      if (img.naturalWidth > 0) handleImageLoaded(img);
+      else handleImageError(img);
     }
-
-    if (img.complete && img.naturalWidth === 0) {
-      handleImageError(img);
-      return;
-    }
-
-    img.addEventListener(
-      'load',
-      () => {
-        handleImageLoaded(img);
-        scheduleGrouping();
-      },
-      { once: true },
-    );
-
-    img.addEventListener(
-      'error',
-      () => {
-        handleImageError(img);
-      },
-      { once: true },
-    );
   });
 
   // Initial grouping for already-loaded images
@@ -136,6 +137,7 @@ export function enhanceImages(container: Element): void {
 }
 
 function handleImageLoaded(img: HTMLImageElement): void {
+  img.classList.remove('error');
   img.classList.add('loaded');
 
   const isPortrait = img.naturalHeight > img.naturalWidth * 1.2;
@@ -148,22 +150,28 @@ function handleImageLoaded(img: HTMLImageElement): void {
   if (wrapper && img.naturalWidth && img.naturalHeight) {
     (wrapper as HTMLElement).dataset.aspectRatio = String(img.naturalWidth / img.naturalHeight);
   }
-  if (!wrapper || wrapper.querySelector('.markdown-image-fullscreen')) return;
-
-  const fullscreenBtn = createFullscreenButton();
-  wrapper.appendChild(fullscreenBtn);
-
+  if (!wrapper) return;
+  const placeholder = wrapper.querySelector('.markdown-image-error');
+  const restoreFocus = placeholder?.contains(document.activeElement);
+  placeholder?.remove();
+  const fullscreenBtn = wrapper.querySelector<HTMLButtonElement>('.markdown-image-fullscreen') ?? createFullscreenButton();
+  if (!fullscreenBtn.parentElement) wrapper.appendChild(fullscreenBtn);
   img.style.cursor = 'zoom-in';
+  if (restoreFocus) fullscreenBtn.focus({ preventScroll: true });
 }
 
 function handleImageError(img: HTMLImageElement): void {
+  img.classList.remove('loaded');
   img.classList.add('error');
-
   const wrapper = img.closest('.markdown-image-wrapper');
-  if (wrapper && !wrapper.querySelector('.markdown-image-error')) {
-    const placeholder = createErrorPlaceholder(img);
-    wrapper.appendChild(placeholder);
-  }
+  if (!wrapper) return;
+  wrapper.querySelector('.markdown-image-fullscreen')?.remove();
+  const placeholder = wrapper.querySelector('.markdown-image-error') ?? createErrorPlaceholder(img);
+  if (!placeholder.parentElement) wrapper.appendChild(placeholder);
+  const text = placeholder.querySelector('.markdown-image-error-text');
+  const message = t(getLocaleFromUrl(location.pathname), 'image.previewFailed');
+  if (text) text.textContent = img.alt ? `${message} · ${img.alt}` : message;
+  placeholder.querySelector('button')?.removeAttribute('aria-disabled');
 }
 
 /**

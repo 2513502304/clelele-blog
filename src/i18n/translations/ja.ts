@@ -363,6 +363,9 @@ export const uiStrings: UIStrings = {
   'diagram.download': '画像をダウンロード',
 
   // ── Lightboxでの画像表示 ──────────────────────────────────────────
+  'image.previewFailed': '画像を読み込めませんでした',
+  'image.retry': '画像を再読み込み',
+  'image.fallback': '画像',
   'image.zoomIn': '拡大',
   'image.openLightbox': '画像を拡大表示',
   'image.zoomOut': '縮小',
