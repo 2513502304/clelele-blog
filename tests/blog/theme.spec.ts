@@ -158,3 +158,37 @@ test('the live toggle receives a second pointer click during the horizontal reve
   await expectTheme(page, false);
   await expect(page.locator('html')).not.toHaveClass(/appearance-(transition|updated)|theme-transition/);
 });
+
+test('a full quota keeps newer palette and reading choices across Astro swaps without claiming they were saved', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance', 'sage');
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, fontSize: 96 }));
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage full', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/post/getting-started');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-appearance', 'sage');
+  const open = page.getByRole('button', { name: '主题与阅读', exact: true });
+  await open.click();
+  await page.getByRole('button', { name: '纸上画廊', exact: true }).click();
+  await page.getByRole('button', { name: '阅读与界面', exact: true }).click();
+  await page.getByRole('spinbutton', { name: '字号', exact: true }).fill('115');
+  await expect(page.locator('.appearance-footer')).toContainText('部分设置仅本次生效');
+  await page.getByRole('button', { name: '关闭主题设置' }).click();
+  await page
+    .locator('#site-header a:visible')
+    .filter({ has: page.locator('img') })
+    .click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(root).toHaveAttribute('data-appearance', 'paper');
+  await expect(root).toHaveAttribute('data-reading-font-size', '115');
+  await open.click();
+  await expect(page.locator('.appearance-footer')).toContainText('部分设置仅本次生效');
+  expect(await page.evaluate(() => localStorage.getItem('appearance'))).toBe('sage');
+});

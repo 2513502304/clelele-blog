@@ -1,4 +1,5 @@
 import { transitionAppearance } from './appearance-transition';
+import { saveAppearancePreference } from './preference-storage';
 import { DEFAULT_READING, setReadingPreferences } from './reading-preferences';
 import { DEFAULT_SCENERY, setSceneryPreferences } from './scenery-preferences';
 /** Palettes change color and typography only; navigation, image rendering and Gallery data stay untouched. */
@@ -30,11 +31,7 @@ export function setAppearance(appearance: Appearance, animate = true) {
     'palette',
     () => {
       document.documentElement.dataset.appearance = appearance;
-      try {
-        localStorage.setItem('appearance', appearance);
-      } catch {
-        /* Browser privacy settings may disable storage; the current page still works. */
-      }
+      saveAppearancePreference('appearance', appearance);
       window.dispatchEvent(new Event('appearance-change'));
     },
     animate,

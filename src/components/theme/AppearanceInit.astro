@@ -4,16 +4,24 @@ import { READING_RULES } from './reading-preferences';
 ---
 <script is:inline define:vars={{ appearanceIds: APPEARANCES.map(({ id }) => id), readingRules: READING_RULES }}>
   (() => {
-    const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+    function read(key) {
+      const pending = window.__unsavedAppearance?.get(key);
+      if (pending !== undefined) return pending;
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
     function apply() {
       const root = document.documentElement;
       const appearance = read('appearance');
       const size = read('appearance-text-size');
       root.dataset.appearance = appearanceIds.includes(appearance) ? appearance : 'original';
+      const serialized = read('appearance-reading');
       let reading = {};
-      try { reading = JSON.parse(read('appearance-reading') || '{}') || {}; } catch { /* Ignore corrupt preferences. */ }
+      try {
+        const stored = JSON.parse(serialized || '{}');
+        if (stored && typeof stored === 'object' && !Array.isArray(stored)) reading = stored;
+      } catch { /* Ignore corrupt preferences. */ }
       // Migrate the former three text sizes only when no numeric preference has been saved.
-      if (!read('appearance-reading')) reading.fontSize = size === 'large' ? 113 : size === 'comfort' ? 106 : 100;
+      if (!serialized) reading.fontSize = size === 'large' ? 113 : size === 'comfort' ? 106 : 100;
       if (reading.scaleVersion !== 2) {
         // Preserve custom sizes. Former default 100 and the requested 95 adopt the new baseline.
         if ([95, 100].includes(reading.fontSize)) reading.fontSize = 100;
@@ -36,7 +44,9 @@ import { READING_RULES } from './reading-preferences';
       window.__appearanceListeners = true;
       document.addEventListener('astro:after-swap', apply);
       window.addEventListener('storage', (event) => {
-        if (!event.key || ['appearance', 'appearance-text-size', 'appearance-reading'].includes(event.key)) {
+        if (event.key === null) window.__unsavedAppearance?.clear();
+        else window.__unsavedAppearance?.delete(event.key);
+        if (event.key === null || ['appearance', 'appearance-text-size', 'appearance-reading'].includes(event.key)) {
           apply();
           window.dispatchEvent(new Event('appearance-change'));
           window.dispatchEvent(new Event('reading-change'));
