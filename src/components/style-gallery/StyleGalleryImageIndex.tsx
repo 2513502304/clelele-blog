@@ -13,6 +13,7 @@ import {
   locateStyleGalleryElement,
   type StyleGalleryLightboxCopyLabels,
 } from '@lib/style-gallery-lightbox-actions';
+import { type MatrixItem, unpackMatrix } from '@lib/style-gallery-matrix-payload';
 import { loadStyleGalleryDefaultPrompt, loadStyleGalleryPromptChoices } from '@lib/style-gallery-prompt-client';
 import { loadStyleGalleryPromptSearchIndex } from '@lib/style-gallery-prompt-search-client';
 import { getSelectedStyleGalleryPrompt } from '@lib/style-gallery-prompt-selection';
@@ -31,14 +32,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
-import type { StyleGalleryCardData } from '@/types/style-gallery';
 import GalleryLocateButton from './GalleryLocateButton';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import { useGalleryTagSelection } from './StyleGalleryTagSelection';
 import { GalleryTagEditor, GalleryTagFilter } from './StyleGalleryTags';
 
 interface StyleGalleryImageIndexProps {
-  items: StyleGalleryCardData[];
+  matrix: string;
   galleryBasePath: string;
   locale: string;
   labels: StyleGalleryImageIndexLabels;
@@ -85,12 +85,13 @@ function reportUrlStateError(error: unknown) {
  * 防止后到图片改变网格位置。
  */
 function StyleGalleryImageIndexContent({
-  items,
+  matrix,
   galleryBasePath,
   locale,
   labels,
   lightboxCopyLabels,
 }: StyleGalleryImageIndexProps) {
+  const items = useMemo(() => unpackMatrix(matrix), [matrix]);
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
@@ -199,7 +200,7 @@ function StyleGalleryImageIndexContent({
     clearVisualFilter: () => setVisualMatches(null),
   });
 
-  function openSourceLightbox(item: StyleGalleryCardData) {
+  function openSourceLightbox(item: MatrixItem) {
     const data = createStyleGallerySourceLightboxData(
       visibleItems.map((candidate) => ({
         id: candidate.slug,
