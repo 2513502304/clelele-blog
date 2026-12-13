@@ -210,6 +210,7 @@ export const uiStrings = {
   'gallery.examplesAllPlatforms': '全部平台',
   'gallery.examplesOtherPlatform': '其他平台',
   'gallery.examplesNoMatches': '没有符合当前筛选条件的生成示例。',
+  'gallery.examplesRetry': '加载失败，重试',
   'gallery.like': '点赞',
   'gallery.unlike': '取消点赞',
   'gallery.likeLoginRequired': '使用 GitHub 登录后点赞',
@@ -234,6 +235,7 @@ export const uiStrings = {
   'live2d.initializing': '资源已就绪，正在初始化模型…',
   'live2d.failed': '角色载入失败',
   'live2d.retry': '重试',
+  'live2d.reload': '重新加载页面以重试 Live2D',
   'live2d.catalogLoading': '正在加载完整角色目录…',
   'live2d.catalogFailed': '完整角色目录加载失败；当前角色仍可使用，请重试。',
   'live2d.audio': '角色语音',
@@ -349,6 +351,7 @@ export const uiStrings = {
 
   // ── Diagram / Infographic ───────────────────────────────────
   'diagram.fullscreen': '全屏查看',
+  'diagram.sourceFallback': '图表加载失败，已显示源码',
   'diagram.exitFullscreen': '退出全屏',
   'diagram.viewSource': '查看源码',
   'diagram.zoomIn': '放大',
@@ -394,6 +397,7 @@ export const uiStrings = {
 
   // ── Media Controls ──────────────────────────────────────────
   'media.play': '播放',
+  'media.retryPlayback': '重试播放',
   'media.pause': '暂停',
   'media.mute': '静音',
   'media.unmute': '取消静音',
@@ -550,7 +554,9 @@ export const uiStrings = {
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': '加载播放列表…',
-  'audio.loadError': '加载失败: {error}',
+  'audio.loadError': '暂时无法加载播放列表',
+  'audio.playerError': '暂时无法打开播放器',
+  'audio.reload': '刷新页面',
   'audio.retry': '重试',
   'audio.empty': '暂无曲目',
   'audio.listTab': '列表 {index}',
@@ -559,6 +565,7 @@ export const uiStrings = {
   // ── Table of Contents ───────────────────────────────────────
   'toc.title': '文章目录',
   'toc.expand': '展开目录',
+  'toc.progress': '阅读进度',
   'toc.empty': '暂无目录',
 
   // ── Embed ─────────────────────────────────────────────────

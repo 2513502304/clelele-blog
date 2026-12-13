@@ -27,8 +27,8 @@ export function MacToolbar({ language, title, url, linkText, className, children
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between pr-2 pl-4">
-        <div className="flex min-w-0 items-center gap-3 py-2">
+      <div className="mac-toolbar-row flex flex-wrap items-center justify-between pr-2 pl-4">
+        <div className="mac-toolbar-language flex min-w-0 items-center gap-3 py-2">
           <TrafficLights onClose={onClose} onFullscreen={onFullscreen} />
           <span className="min-w-0 font-medium font-mono text-muted-foreground text-xs uppercase tracking-wider [overflow-wrap:anywhere]">
             {language}

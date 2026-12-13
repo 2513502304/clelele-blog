@@ -11,12 +11,24 @@ import { atom } from 'nanostores';
 
 export type PlayMode = 'order' | 'random' | 'loop';
 
-/** The ID of the currently playing player instance (audio or video), or null if none. */
+/** The active audio, video or character voice, or null if none. */
 export const $activePlayerId = atom<string | null>(null);
 
-/** Claims the global media mutex. Existing players observe the atom and pause themselves. */
-export function claimActivePlayer(playerId: string): void {
+let sequence = 0;
+let lastStarted = 0;
+
+/** Record intent without interrupting the current owner while media buffers. */
+export function reservePlayback(): number {
+  return ++sequence;
+}
+
+/** Immediate claims (including character voices) share the same ordering as
+ * delayed media. A stale start must stop, even if the newer voice has ended. */
+export function claimActivePlayer(playerId: string, request = reservePlayback()): boolean {
+  if (request < lastStarted) return false;
+  lastStarted = request;
   $activePlayerId.set(playerId);
+  return true;
 }
 
 /** Compare-and-clear prevents a stale player from releasing a newer owner's claim. */

@@ -28,6 +28,7 @@
 
 @import "./theme/appearance.css";
 @import "./theme/reading.css";
+@import "./theme/chapters.css";
 @import "./components/gallery-controls.css";
 @import "./components/gallery-surfaces.css";
 

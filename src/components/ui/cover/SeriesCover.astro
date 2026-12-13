@@ -112,6 +112,6 @@ const descriptionHtml = getSanitizeHtml(rawHtml);
     }
   </div>
 
-  {assetSlot && <ProfileQuickEdit slot={assetSlot} client:idle />}
+  {assetSlot && <ProfileQuickEdit slot={assetSlot} client:only="react" />}
   <WaveSvg />
 </div>

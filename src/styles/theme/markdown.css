@@ -138,7 +138,8 @@
   h3:hover .anchor-link > span::before,
   h4:hover .anchor-link > span::before,
   h5:hover .anchor-link > span::before,
-  h6:hover .anchor-link > span::before {
+  h6:hover .anchor-link > span::before,
+  .anchor-link:focus-visible > span::before {
     opacity: 1;
   }
 
@@ -347,6 +348,25 @@
   }
 }
 
+/* Wrap only the visual lines. Shiki's spans, copied source and print
+   layout stay unchanged. Apply before the article toolbars mount. */
+@media screen {
+  html[data-reading-code="wrap"] {
+    --reading-code-space: pre-wrap;
+  }
+
+  @media (width <= 768px) {
+    html[data-reading-code="mobile"] {
+      --reading-code-space: pre-wrap;
+    }
+  }
+
+  .prose :is(pre.astro-code, .code-block-wrapper pre) > code {
+    white-space: var(--reading-code-space, inherit);
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ========== Code/Mermaid/Infographic wrapper layout ========== */
 
 .code-block-wrapper {
@@ -370,14 +390,21 @@
   background-color: hsl(var(--muted));
 }
 
-/* Image styles — default 4:3 placeholder aspect ratio */
+/* Match the decoded figure's intrinsic width, including the 70vh height
+   cap. Images without local metadata keep their shrink-to-fit fallback. */
+.prose .markdown-image-wrapper:has(> .markdown-image[width][height]:not(.loaded, .error)) {
+  --reserved-width: min(var(--image-width), 70vh * var(--image-ratio));
+  inline-size: var(--reserved-width, fit-content);
+  max-inline-size: 100%;
+}
+
 .prose .markdown-image {
   display: block;
   width: 100%;
   height: auto;
 
-  /* Default 4:3 ratio to prevent layout shift, balanced for landscape & portrait */
-  aspect-ratio: 4 / 3;
+  /* Remote images still have the original fallback until their size is known. */
+  aspect-ratio: var(--image-ratio, 4 / 3);
   object-fit: contain;
 
   /* 淡入动画 */
@@ -386,6 +413,10 @@
 
   /* 加载时的背景色 */
   background-color: hsl(var(--muted));
+}
+
+.prose .markdown-image[width][height] {
+  max-height: 70vh;
 }
 
 /* 图片加载完成状态 - 使用实际尺寸，限制最大高度 */
@@ -449,6 +480,18 @@
 
 .prose .markdown-image.loaded ~ .markdown-image-caption {
   visibility: visible;
+}
+
+/* The enhancement script normally reveals both after decode. */
+@media (scripting: none) {
+  .prose .markdown-image {
+    opacity: 1;
+    aspect-ratio: auto;
+    max-height: 70vh;
+  }
+  .prose .markdown-image-caption {
+    visibility: visible;
+  }
 }
 
 /* ========== Portrait image centering ========== */
@@ -587,15 +630,25 @@
 }
 
 /* Mermaid pre styling when in wrapper */
-.mermaid-wrapper > pre.mermaid {
+.mermaid-wrapper > pre.mermaid,
+.mermaid-wrapper .mermaid-source {
   border-radius: 0 0 0.75rem 0.75rem;
   border: 1px solid hsl(var(--border));
   border-top: none;
   padding: 1rem;
   margin: 0;
-  overflow: hidden;
+  overflow: auto;
   background-color: hsl(var(--card));
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+pre.mermaid[data-processed="true"]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
 
 /* Fullscreen SVG container */
@@ -615,7 +668,11 @@
 /* ========== Infographic layout styles ========== */
 
 .infographic-wrapper {
+  position: relative;
   margin-bottom: 1.25rem;
+}
+.infographic-wrapper:has(> .infographic-container:not(.showing-source)) > pre {
+  display: none;
 }
 
 /* Infographic container */
@@ -629,6 +686,30 @@
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
   min-height: 200px;
   min-width: min(920px, 100%);
+}
+.infographic-wrapper > .infographic-container:empty::before {
+  content: attr(data-loading);
+  display: grid;
+  place-items: center;
+  min-height: inherit;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+}
+.infographic-wrapper > .infographic-container.showing-source {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Print can start before an offscreen illustration has been requested. */
+@media print {
+  .infographic-wrapper:has(> .infographic-container:empty) > pre {
+    display: block;
+  }
+  .infographic-wrapper > .infographic-container:empty {
+    display: none;
+  }
 }
 
 /* Override infographic text wrapping - prevent title and label wrapping */

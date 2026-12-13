@@ -52,6 +52,7 @@
 }
 
 .audio-player-song-name {
+  max-width: 100%;
   font-weight: 700;
   font-size: 1.25em;
   letter-spacing: -0.01em;
@@ -62,6 +63,7 @@
 }
 
 .audio-player-artist {
+  max-width: 100%;
   font-size: 0.9em;
   color: var(--player-muted-fg);
   font-weight: 500;
@@ -71,6 +73,7 @@
 }
 
 .audio-player-lrc {
+  max-width: 100%;
   margin-top: 0.8em;
   height: 132px;
   overflow: hidden;
@@ -78,6 +81,12 @@
   width: 100%;
   mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
+}
+
+.audio-player-lrc[aria-busy="true"] {
+  display: flex;
+  align-items: center;
+  color: var(--player-muted-fg);
 }
 
 .audio-player-lrc-inner {
@@ -182,10 +191,12 @@
 .audio-player-btn-play svg {
   width: 22px;
   height: 22px;
-  margin-left: 2px;
 }
-.audio-player-btn-play svg[data-icon="pause-large-line"] {
-  margin-left: 0;
+
+.audio-player-controls :is(button, input):focus-visible,
+.audio-player :is(.audio-player-disc-button, .audio-player-tab, .audio-player-retry):focus-visible {
+  outline: 2px solid var(--player-highlight);
+  outline-offset: 2px;
 }
 
 /* Volume Group */
@@ -409,6 +420,11 @@
   isolation: isolate;
 }
 
+.audio-player-song-item:focus-visible {
+  outline: 2px solid var(--player-highlight);
+  outline-offset: -2px;
+}
+
 .audio-player-song-item:hover {
   background: hsl(var(--muted) / 0.5);
   padding-left: 1.8em;
@@ -488,6 +504,10 @@
     transform-origin: center center;
   }
 
+  .audio-player-lrc[aria-busy="true"] {
+    justify-content: center;
+  }
+
   .audio-player-controls {
     padding-left: 1.5em;
     padding-right: 1.5em;
@@ -538,5 +558,35 @@
   .audio-player-song-item {
     padding: 0.4em 1em;
     font-size: 0.85em;
+  }
+}
+
+/* A narrow article column can be much smaller than the viewport. Give
+   the volume control a separate row before it squeezes the transport. */
+:is(.audio-player, .video-player) .audio-player-controls {
+  container-type: inline-size;
+}
+
+@container (width < 350px) {
+  :is(.audio-player, .video-player) .audio-player-buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: clamp(5px, 4cqw, 16px);
+    row-gap: 2px;
+  }
+
+  :is(.audio-player, .video-player) .audio-player-btn {
+    flex: none;
+  }
+
+  :is(.audio-player, .video-player) .audio-player-volume-group {
+    margin: 0;
+    flex: 0 0 100%;
+    padding: 0;
+  }
+
+  :is(.audio-player, .video-player) .audio-player-volume {
+    flex: 1;
+    min-width: 0;
   }
 }

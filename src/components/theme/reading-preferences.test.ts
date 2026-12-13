@@ -37,9 +37,11 @@ test('old profiles retain their scale and new layout fields default to the exist
     ...expected,
     measure: 'full',
     paragraphs: 'normal',
+    code: 'scroll',
     tracking: 'normal',
     sheet: 'clear',
     texture: 'theme',
+    chapter: 'theme',
     cards: 'theme',
     toolbar: 'expanded',
   });
@@ -47,9 +49,11 @@ test('old profiles retain their scale and new layout fields default to the exist
     normalizeReadingPreferences({
       measure: '10px',
       paragraphs: -1,
+      code: 'pre-wrap',
       tracking: 'initial',
       sheet: {},
       texture: 'url(example)',
+      chapter: 'url(example)',
       cards: 'unknown',
       toolbar: 123,
     }),
@@ -65,8 +69,10 @@ test('reading presets are unique, bounded and reversible without changing indepe
     density: 'spacious',
     transparency: 'solid',
     texture: 'dots',
+    chapter: 'folio',
     cards: 'album',
     toolbar: 'mobile',
+    code: 'wrap',
   });
   assert.equal(new Set(READING_PRESETS.map(({ id }) => id)).size, READING_PRESETS.length);
   assert.equal(matchesLayout(DEFAULT_READING, READING_PRESETS[0].layout), true);
@@ -83,11 +89,18 @@ test('reading presets are unique, bounded and reversible without changing indepe
 });
 
 test('reading sets are distinct and round-trip without adopting toolbar or accessibility choices', () => {
-  const previous = { ...DEFAULT_READING, toolbar: 'compact', transparency: 'solid', motion: 'reduced' } as const;
+  const previous = {
+    ...DEFAULT_READING,
+    code: 'mobile',
+    toolbar: 'compact',
+    transparency: 'solid',
+    motion: 'reduced',
+  } as const;
   for (const { set } of APPEARANCE_SETS) {
     const next = normalizeReadingPreferences({ ...previous, ...set.reading });
     assert.deepEqual(captureSet(set.palette, next), set);
     assert.equal(next.motion, 'reduced');
+    assert.equal(next.code, 'mobile');
     assert.equal(next.toolbar, 'compact');
     assert.equal(next.transparency, 'solid');
     assert.equal(APPEARANCE_SETS.filter((other) => matchesSet(other.set, set)).length, 1);
@@ -98,7 +111,7 @@ test('reading sets are distinct and round-trip without adopting toolbar or acces
 test('personal sets use the same bounded preferences and never accept a partial or ambiguous shelf', () => {
   const set = captureSet('ocean', { ...DEFAULT_READING, fontSize: 112, cards: 'text' });
   const item = { name: 'Sea', set };
-  const pack = (items: unknown[]) => JSON.stringify({ version: 1, items });
+  const pack = (items: unknown[]) => JSON.stringify({ version: 2, items });
   const raw = pack([item]);
   assert.deepEqual(parseSavedSets(null), []);
   assert.deepEqual(parseSavedSets(raw), [item]);
@@ -111,4 +124,20 @@ test('personal sets use the same bounded preferences and never accept a partial 
   assert.equal(parseSavedSets(pack([{ name: '', set }])), undefined);
   const extra = { ...item, set: { ...set, reading: { ...set.reading, toolbar: 'compact', motion: 'full' } } };
   assert.deepEqual(parseSavedSets(pack([extra])), [item]);
+});
+
+test('only old shelves can omit the chapter style and all other fields are still required', () => {
+  const set = captureSet('paper', DEFAULT_READING);
+  const { chapter, ...legacy } = set.reading;
+  const pack = (version: number, reading: unknown) =>
+    JSON.stringify({ version, items: [{ name: 'Book', set: { palette: set.palette, reading } }] });
+  assert.deepEqual(parseSavedSets(pack(1, legacy)), [{ name: 'Book', set }]);
+  assert.equal(parseSavedSets(pack(1, { ...legacy, texture: undefined })), undefined);
+  assert.equal(parseSavedSets(pack(1, { ...legacy, chapter: null })), undefined);
+  assert.equal(parseSavedSets(pack(2, legacy)), undefined);
+  assert.equal(parseSavedSets(pack(2, { ...legacy, chapter: 'bad' })), undefined);
+  assert.equal(parseSavedSets(pack(3, set.reading)), undefined);
+  const folio = captureSet(set.palette, { ...DEFAULT_READING, chapter: 'folio' });
+  assert.equal(matchesSet(set, folio), false);
+  assert.deepEqual(parseSavedSets(pack(2, folio.reading)), [{ name: 'Book', set: folio }]);
 });

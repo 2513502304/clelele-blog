@@ -5,8 +5,25 @@
 /* Import react-tweet styles */
 @import "react-tweet/theme.css";
 
-/* Custom tweet embed styling */
-/* [data-tweet-embed] {} */
+/* Reserve the same gap for the static address, loading state and final card. */
+[data-tweet-embed] {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the address without JavaScript. The portal owns the screen after
+   mounting, including its own localized link when the embed is unavailable. */
+@media screen {
+  [data-tweet-embed] > .tweet-source:not(:only-child) {
+    display: none;
+  }
+}
+
+@media print {
+  [data-tweet-embed] > .tweet-source ~ :is(output, a, :has(output[aria-busy="true"])) {
+    display: none;
+  }
+}
 
 /* Ensure tweet theme matches site theme */
 .react-tweet-theme {

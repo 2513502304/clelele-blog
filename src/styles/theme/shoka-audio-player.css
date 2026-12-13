@@ -27,6 +27,55 @@
   animation: audio-spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+.audio-player[data-media-pending] {
+  visibility: hidden;
+}
+
+.audio-player[data-media-pending] .audio-player-spinner {
+  animation: none;
+}
+
+.audio-player-error {
+  flex-wrap: wrap;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.audio-player-retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.35em 1em;
+  background: var(--player-muted);
+  color: var(--player-fg);
+  border: 1px solid var(--player-border);
+  border-radius: 2em;
+  cursor: pointer;
+}
+
+.audio-player-retry:hover {
+  border-color: var(--player-highlight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-player :is(.audio-player-spinner, .audio-player-disc.spinning) {
+    animation: none;
+  }
+  .audio-player :is(.audio-player-lrc-inner, .audio-player-lrc p, .audio-player-needle) {
+    transition: none;
+  }
+}
+
+html[data-reading-motion="reduced"]
+  :is(.audio-player, .video-player)
+  :is(.audio-player-spinner, .audio-player-disc.spinning, .audio-player-btn-play.loading svg) {
+  animation: none;
+}
+
+html[data-reading-motion="reduced"] .audio-player :is(.audio-player-lrc-inner, .audio-player-lrc p, .audio-player-needle) {
+  transition: none;
+}
+
 @keyframes audio-spin {
   to {
     transform: rotate(360deg);

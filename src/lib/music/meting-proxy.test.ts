@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { GET } from '../../pages/api/music/meting';
 import { rewriteMetingSongs } from './meting-proxy';
 import { createFallbackAudioUrl, isValidNeteaseSongId } from './service';
+
+test('the proxy only returns a cacheable empty playlist for a successful upstream array', async (t) => {
+  const url = new URL('https://blog.example.test/api/music/meting?server=netease&type=playlist&id=42');
+  const request = () => GET({ url } as Parameters<typeof GET>[0]);
+  let upstream: unknown = { error: true };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(upstream));
+
+  const failed = await request();
+  assert.equal(failed.status, 502);
+  assert.doesNotMatch(failed.headers.get('cache-control') ?? '', /public/);
+
+  upstream = [];
+  const empty = await request();
+  assert.equal(empty.status, 200);
+  assert.match(empty.headers.get('cache-control') ?? '', /public/);
+  assert.deepEqual(await empty.json(), []);
+});
 
 test('rewrites only trusted NetEase song IDs and upgrades metadata URLs', () => {
   const [song] = rewriteMetingSongs(

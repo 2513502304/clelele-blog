@@ -3,29 +3,38 @@ import { EmbedHydrator } from '@components/embed/EmbedHydrator';
 import ContentEnhancer from '@components/markdown/ContentEnhancer';
 import type { ContentConfig } from '@constants/content-config';
 import { defaultContentConfig } from '@constants/content-config';
-import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import { christmasConfig } from '@/constants/site-config';
 
 interface Props {
-  Content?: AstroComponentFactory;
+  postRoot?: string;
   config?: Partial<ContentConfig>;
 }
 
-const { Content, config = {} } = Astro.props;
+const { postRoot, config = {} } = Astro.props;
 const finalConfig = { ...defaultContentConfig, ...config };
+// The same Markdown may render under several language routes. Only the
+// page knows the reader's locale, including for untranslated articles.
+let article: string | undefined;
+if (postRoot && postRoot !== '/post/') {
+  article = await Astro.slots.render('default');
+  if (article.includes('/post/')) {
+    const { localizePostLinks } = await import('@lib/markdown/post-links');
+    article = localizePostLinks(article, postRoot);
+  }
+}
 ---
 
 <div
   class:list={['custom-content', { 'relative z-5': christmasConfig.enabled && christmasConfig.features.snowfall }]}
   data-config={JSON.stringify(finalConfig)}
 >
-  {Content ? <Content /> : <slot />}
+  {article === undefined ? <slot /> : <Fragment set:html={article} />}
 </div>
 
 {/* React-based content enhancement (code blocks, mermaid, infographic toolbars) */}
 {finalConfig.enhanceCodeBlock && (
   <ContentEnhancer
-    client:idle
+    client:only="react"
     enableCopy={finalConfig.enableCodeCopy}
     enableFullscreen={finalConfig.enableCodeFullscreen}
     enableQuiz={finalConfig.enableQuiz ?? true}
@@ -39,6 +48,7 @@ const finalConfig = { ...defaultContentConfig, ...config };
 <script>
   import { enhanceImages } from '@lib/image-enhancer';
   import { enhanceLinkPreviews } from '@lib/link-preview-enhancer';
+  import { prepareMermaid } from '@lib/mermaid-diagrams';
 
   let spoilerJsLoaded = false;
   const bound = new WeakSet<Element>();
@@ -50,6 +60,8 @@ const finalConfig = { ...defaultContentConfig, ...config };
 
     // Avoid re-enhancing
     if (contentContainer.getAttribute('data-enhanced') === 'true') return;
+
+    prepareMermaid(contentContainer);
 
     // Dynamically load spoilerjs when <spoiler-span> elements are present
     if (!spoilerJsLoaded && contentContainer.querySelector('spoiler-span')) {
@@ -164,6 +176,26 @@ const finalConfig = { ...defaultContentConfig, ...config };
 
   // Initial page-load also follows DOMContentLoaded. Keep handlers attached just once.
   document.addEventListener('astro:page-load', enhanceContent);
+
+  // A fractional scroll margin can leave a second native fragment scroll
+  // queued for the old layout. Settle only the rounding error at first show,
+  // before toolbars and SVGs above the chapter change its document offset.
+  if (location.hash && document.readyState !== 'complete') {
+    window.addEventListener(
+      'pageshow',
+      (event) => {
+        if (event.persisted) return;
+        const heading = document.querySelector('article.prose > .custom-content > :is(h1, h2, h3, h4, h5, h6):target');
+        if (!heading) return;
+        const offset = heading.getBoundingClientRect().top - Number.parseFloat(getComputedStyle(heading).scrollMarginTop);
+        // Never return a reader who has already scrolled away to the target.
+        if (Math.abs(offset) < 1 && Math.round(offset)) {
+          window.scrollBy({ top: Math.round(offset), behavior: 'instant' });
+        }
+      },
+      { once: true },
+    );
+  }
 
   // Re-enhance after encrypted post decryption (new DOM needs external links, anchors, etc.)
   document.addEventListener('content:decrypted', () => {

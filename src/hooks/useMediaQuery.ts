@@ -67,7 +67,29 @@ export function usePrefersColorSchemeDark(): boolean {
   return useMediaQuery('(prefers-color-scheme: dark)');
 }
 
-/** User prefers reduced motion for accessibility */
+function subscribeToReading(callback: () => void) {
+  window.addEventListener('reading-change', callback);
+  return () => window.removeEventListener('reading-change', callback);
+}
+
+/** Match the pre-paint code styles when a reader opens a fullscreen listing. */
+export function useCodeWrapping(): boolean {
+  const phone = useIsMobile();
+  const mode = useSyncExternalStore(
+    subscribeToReading,
+    () => document.documentElement.dataset.readingCode,
+    () => 'scroll',
+  );
+  return mode === 'wrap' || (mode === 'mobile' && phone);
+}
+
+/** Either the operating system or the blog's reading panel can opt out of motion. */
 export function usePrefersReducedMotion(): boolean {
-  return useMediaQuery('(prefers-reduced-motion: reduce)');
+  const system = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const reading = useSyncExternalStore(
+    subscribeToReading,
+    () => document.documentElement.dataset.readingMotion === 'reduced',
+    () => false,
+  );
+  return system || reading;
 }

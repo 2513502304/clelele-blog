@@ -12,6 +12,28 @@
   margin-bottom: 0.5em;
 }
 
+.media-sources {
+  display: grid;
+  gap: 0.35em;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid hsl(var(--primary) / 0.45);
+  margin-block: 1em;
+  overflow-wrap: anywhere;
+}
+
+.media-sources a {
+  justify-self: start;
+}
+
+@media screen {
+  /* Audio and video share this control bar. Keep links while the module
+     or playlist is pending, after a failure and while a link has focus. */
+  :is([data-audio-player], [data-video-player]):has(.audio-player-controls):not(:has([data-media-failed]))
+    > .media-sources:not(:focus-within) {
+    display: none;
+  }
+}
+
 /* =============================================================================
  * Custom Video Player
  *

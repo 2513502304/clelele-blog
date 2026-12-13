@@ -2,61 +2,71 @@
  * PlayerPreview — vinyl disc with tonearm (left) + song info + centered lyrics (right).
  */
 
+import { rememberReadingPosition } from '@components/theme/reading-position';
 import { usePlaybackLrcIndex } from '@hooks/usePlaybackTime';
 import { useTranslation } from '@hooks/useTranslation';
 import type { MetingSong } from '@lib/meting';
 import type { PlaybackTimeStore } from '@lib/playback-time-store';
 import { cn } from '@lib/utils';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { parseLrc } from './LrcParser';
 
 interface PlayerPreviewProps {
+  inline: boolean;
   track: MetingSong | null;
   playing: boolean;
   timeStore: PlaybackTimeStore;
   onTogglePlay: () => void;
   /** Line height in px — must match CSS `.audio-player-lrc p` height. @default 32 */
   lrcLineHeight?: number;
-  /** Container height in px — must match CSS `.audio-player-lrc` height. @default 128 */
+  /** Container height in px — must match CSS `.audio-player-lrc` height. @default 132 */
   lrcContainerHeight?: number;
 }
 
 /** Default line height and container height (match CSS values) */
 const DEFAULT_LRC_LINE_HEIGHT = 32;
-const DEFAULT_LRC_CONTAINER_HEIGHT = 128;
+const DEFAULT_LRC_CONTAINER_HEIGHT = 132;
 
-/** Resolve LRC: if it's a URL, fetch it; otherwise use as-is. */
-function useLrcText(lrcSource: string | undefined): string {
-  const [text, setText] = useState('');
+/** Inline lyrics belong in the first layout. For URLs, undefined reserves
+ * the lyric area while the current song loads and an empty string frees it. */
+function useLrcText(source: string | undefined, inline: boolean): string | undefined {
+  const url = source && /^https?:\/\//i.test(source) ? source : undefined;
+  const [remote, setRemote] = useState<{ url: string; text: string }>();
+  const restore = useRef<ReturnType<typeof rememberReadingPosition>>(undefined);
+
+  useLayoutEffect(() => {
+    if (remote) restore.current?.();
+    restore.current = undefined;
+  }, [remote]);
 
   useEffect(() => {
-    if (!lrcSource) {
-      setText('');
-      return;
-    }
+    if (!url) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+    void fetch(url, { signal: controller.signal })
+      .then((response) => (response.ok ? response.text() : ''))
+      .catch(() => '')
+      .then((text) => {
+        window.clearTimeout(timeout);
+        if (!active) return;
+        // A missing or invalid lyric file collapses the reserved area.
+        if (inline) restore.current = rememberReadingPosition();
+        setRemote({ url, text });
+      });
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [url, inline]);
 
-    if (lrcSource.startsWith('http')) {
-      let cancelled = false;
-      fetch(lrcSource)
-        .then((r) => r.text())
-        .then((t) => {
-          if (!cancelled) setText(t);
-        })
-        .catch(() => {
-          if (!cancelled) setText('');
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setText(lrcSource);
-  }, [lrcSource]);
-
-  return text;
+  if (!url) return source ?? '';
+  return remote?.url === url ? remote.text : undefined;
 }
 
 export const PlayerPreview = memo(function PlayerPreview({
+  inline,
   track,
   playing,
   timeStore,
@@ -65,8 +75,8 @@ export const PlayerPreview = memo(function PlayerPreview({
   lrcContainerHeight = DEFAULT_LRC_CONTAINER_HEIGHT,
 }: PlayerPreviewProps) {
   const { t } = useTranslation();
-  const lrcText = useLrcText(track?.lrc);
-  const lrcLines = useMemo(() => parseLrc(lrcText), [lrcText]);
+  const lrcText = useLrcText(track?.lrc, inline);
+  const lrcLines = useMemo(() => parseLrc(lrcText ?? ''), [lrcText]);
   const currentLrcIndex = usePlaybackLrcIndex(timeStore, lrcLines);
 
   const lrcCenterOffset = (lrcContainerHeight - lrcLineHeight) / 2;
@@ -108,6 +118,11 @@ export const PlayerPreview = memo(function PlayerPreview({
         </div>
 
         {/* Lyrics area — current line centered vertically */}
+        {lrcText === undefined && (
+          <div className="audio-player-lrc" aria-busy="true">
+            {t('common.loading')}
+          </div>
+        )}
         {lrcLines.length > 0 && (
           <div className="audio-player-lrc">
             <div

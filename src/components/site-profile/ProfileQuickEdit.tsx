@@ -2,7 +2,7 @@ import { useSiteAdminAccess } from '@hooks/useSiteAdminAccess';
 import type { SiteAssetSlot } from '@/lib/site-profile/schema';
 
 export function ProfileQuickEdit({ slot }: { slot: SiteAssetSlot }) {
-  const admin = useSiteAdminAccess();
+  const admin = useSiteAdminAccess({ persistAcrossPages: slot === 'avatar' });
   return admin ? (
     <a
       href={`/admin?asset=${slot}`}

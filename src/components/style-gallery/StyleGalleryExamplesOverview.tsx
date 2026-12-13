@@ -3,7 +3,6 @@ import StyleGalleryDateRangeFilter from '@components/style-gallery/StyleGalleryD
 import StyleGalleryVisualFilter, {
   type StyleGalleryVisualFilterLabels,
 } from '@components/style-gallery/StyleGalleryVisualFilter';
-import { Icon } from '@iconify/react';
 import { createStyleGalleryDateRangeMatcher, getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { generationCaption } from '@lib/style-gallery-generation-settings';
@@ -34,6 +33,15 @@ import { openModal } from '@store/modal';
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  RiArrowDownSLine,
+  RiLoader4Line,
+  RiRefreshLine,
+  RiSearchLine,
+  RiSortAsc,
+  RiSortDesc,
+  RiStackLine,
+} from 'react-icons/ri';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 import { getStyleGallerySourceCards, getStyleGallerySourceHash } from '@/lib/style-gallery-source-groups';
@@ -68,6 +76,8 @@ export interface StyleGalleryExamplesOverviewLabels {
   otherPlatform: string;
   noMatches: string;
   loadMore: string;
+  loading: string;
+  retry: string;
   sortItems: string;
   sortDefault: string;
   sortImportedAt: string;
@@ -113,7 +123,7 @@ function StyleGalleryExamplesOverviewContent({
     : locale.startsWith('ja')
       ? '同じ元画像をまとめる'
       : 'Group by source';
-  const { examples, page, failed: pageFailed, load, remove, removed } = useOverviewPages(initial);
+  const { examples, page, progress, load, remove, removed } = useOverviewPages(initial);
   // 不放进 state：加载完成只影响下一次打开 Lightbox，不应让数千张卡片重新渲染。
   const loadedExampleSources = useRef(new Set<string>());
   const [uploadToken, setUploadToken] = useState('');
@@ -140,6 +150,9 @@ function StyleGalleryExamplesOverviewContent({
     sortKey !== 'default' ||
     sortDirection !== 'asc';
   const waitingForAll = needsAll && !page.full;
+  // Returning to source stacks after a failed filter can still page through the original list.
+  const pageFailed = progress?.status === 'failed' && progress.cursor === (needsAll ? 'all' : page.next);
+  const loading = progress?.status === 'loading';
   useEffect(() => {
     if (waitingForAll) void load('all');
   }, [waitingForAll, load]);
@@ -360,9 +373,12 @@ function StyleGalleryExamplesOverviewContent({
   const { hasMore, loadMore, loadMoreRef, revealThrough, visibleItems } = useProgressiveList(sourceCards, {
     initialCount: INITIAL_EXAMPLE_COUNT,
     batchSize: EXAMPLE_BATCH_SIZE,
-    requestNextPage: !page.full && !needsAll && page.next !== null && !pageFailed ? nextPage : undefined,
+    // Advancing the visible count re-observes the sentinel. Pause that observer
+    // during the request so a fast failure cannot immediately retry itself.
+    requestNextPage: !page.full && !needsAll && page.next !== null && !pageFailed && !loading ? nextPage : undefined,
     resetKey: `${tag}\u0000${platform}\u0000${query.trim().toLowerCase()}\u0000${dateFrom}\u0000${dateTo}\u0000${sortKey}\u0000${sortDirection}\u0000${visualRevision}`,
   });
+  const showPageAction = hasMore || (page.next !== null && (loading || pageFailed));
   const originalPosition = useGalleryOriginalPosition({
     items: sourceCards,
     visibleCount: visibleItems.length,
@@ -397,13 +413,35 @@ function StyleGalleryExamplesOverviewContent({
       (Boolean(tag) && tagStatus !== 'ready'),
   );
 
+  const SortIcon = sortDirection === 'asc' ? RiSortAsc : RiSortDesc;
+  function advance() {
+    if (loading) return;
+    if (waitingForAll) void load('all');
+    else if (pageFailed) nextPage();
+    else loadMore();
+  }
+  // Keep one focusable control in the grid while an append is pending, failed or retried.
+  const pageAction = (
+    <button
+      type="button"
+      aria-busy={loading}
+      aria-disabled={loading}
+      onClick={advance}
+      className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-background px-4 py-2 font-medium text-muted-foreground text-sm transition hover:border-primary/40 hover:text-foreground aria-disabled:cursor-wait"
+    >
+      {loading && <RiLoader4Line aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
+      {pageFailed && <RiRefreshLine aria-hidden="true" className="size-4" />}
+      {loading ? labels.loading : pageFailed ? labels.retry : labels.loadMore}
+    </button>
+  );
+
   return (
     <section ref={tagSelection.rootRef} className="space-y-5" aria-label="Generated example overview">
       {tagSelection.overlays}
       <GalleryTagEditor locale={locale} />
       <div className="glass-surface glass-toolbar p-4">
         <label className="relative block w-full">
-          <Icon icon="ri:search-line" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <RiSearchLine aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             aria-busy={searchIndexStatus === 'loading'}
@@ -412,8 +450,8 @@ function StyleGalleryExamplesOverviewContent({
             className="h-10 w-full rounded-md border border-border bg-background pr-9 pl-9 text-sm outline-none focus:border-primary"
           />
           {searchIndexStatus === 'loading' && (
-            <Icon
-              icon="ri:loader-4-line"
+            <RiLoader4Line
+              aria-hidden="true"
               className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground motion-safe:animate-spin"
             />
           )}
@@ -454,8 +492,8 @@ function StyleGalleryExamplesOverviewContent({
                 </option>
               ))}
             </select>
-            <Icon
-              icon="ri:arrow-down-s-line"
+            <RiArrowDownSLine
+              aria-hidden="true"
               className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
             />
           </div>
@@ -489,14 +527,14 @@ function StyleGalleryExamplesOverviewContent({
               }}
               className="gallery-view-toggle inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm"
             >
-              <Icon icon="ri:stack-line" className="size-4" />
+              <RiStackLine aria-hidden="true" className="size-4" />
               {groupLabel}
               <span className="gallery-toggle-status" aria-hidden="true">
                 {grouped ? '✓' : ''}
               </span>
             </button>
             <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
-              {waitingForAll ? '…' : !page.full ? page.total - removed.size : filtered.length} /{' '}
+              {waitingForAll ? (pageFailed ? '—' : '…') : !page.full ? page.total - removed.size : filtered.length} /{' '}
               {page.full ? examples.length : page.total - removed.size}
             </span>
           </div>
@@ -517,8 +555,8 @@ function StyleGalleryExamplesOverviewContent({
                   </option>
                 ))}
               </select>
-              <Icon
-                icon="ri:arrow-down-s-line"
+              <RiArrowDownSLine
+                aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
               />
             </div>
@@ -528,7 +566,7 @@ function StyleGalleryExamplesOverviewContent({
                 onClick={refreshLikeSortCounts}
                 className="inline-flex h-10 items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 font-medium text-rose-600 text-sm transition hover:border-rose-300 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
               >
-                <Icon icon="ri:refresh-line" className="size-4" />
+                <RiRefreshLine aria-hidden="true" className="size-4" />
                 {labels.refreshLikeSort}
               </button>
             )}
@@ -539,27 +577,25 @@ function StyleGalleryExamplesOverviewContent({
               aria-label={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
               className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
             >
-              <Icon icon={sortDirection === 'asc' ? 'ri:sort-asc' : 'ri:sort-desc'} className="size-4" />
+              <SortIcon aria-hidden="true" className="size-4" />
             </button>
           </div>
         </div>
       </div>
 
       {tagSelection.toolbar}
-      {pageFailed && (
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-2"
-          onClick={() => void load(needsAll ? 'all' : (page.next ?? 'all'))}
-        >
-          {locale.startsWith('zh') ? '加载失败，重试' : locale.startsWith('ja') ? '再読み込み' : 'Retry loading'}
-        </button>
-      )}
       {waitingForAll ? (
-        <div role="status" aria-busy="true" className="flex min-h-52 items-center justify-center text-muted-foreground">
-          <Icon icon="ri:loader-4-line" className="size-5 motion-safe:animate-spin" aria-label={labels.loadMore} />
+        <div aria-live="polite" className="flex min-h-52 items-center justify-center text-muted-foreground text-sm">
+          {pageFailed ? (
+            pageAction
+          ) : (
+            <output aria-busy="true" className="inline-flex items-center gap-2">
+              <RiLoader4Line aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+              {labels.loading}
+            </output>
+          )}
         </div>
-      ) : filtered.length ? (
+      ) : filtered.length || showPageAction ? (
         <>
           <StyleGalleryGrid masonry={masonry}>
             {visibleItems.map(({ example, stack }, index) => (
@@ -674,15 +710,9 @@ function StyleGalleryExamplesOverviewContent({
               </figure>
             ))}
           </StyleGalleryGrid>
-          {hasMore && (
-            <div ref={loadMoreRef} className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={loadMore}
-                className="rounded-md border border-border bg-background px-4 py-2 font-medium text-muted-foreground text-sm transition hover:border-primary/40 hover:text-foreground"
-              >
-                {labels.loadMore}
-              </button>
+          {showPageAction && (
+            <div ref={loadMoreRef} aria-live="polite" className="flex justify-center pt-2">
+              {pageAction}
             </div>
           )}
         </>

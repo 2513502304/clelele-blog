@@ -5,9 +5,12 @@
  * Uses Motion's useScroll for tracking and useSpring for smooth animation.
  */
 
-import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { useTranslation } from '@hooks/useTranslation';
+import { motion, useMotionValueEvent, useScroll, useSpring } from 'motion/react';
+import { useRef } from 'react';
 
 interface ProgressCircleProps {
+  reducedMotion: boolean;
   /** Circle size in pixels (default: 28) */
   size?: number;
   /** Stroke width in pixels (default: 2) */
@@ -16,9 +19,17 @@ interface ProgressCircleProps {
   className?: string;
 }
 
-export function ProgressCircle({ size = 28, strokeWidth = 2, className }: ProgressCircleProps) {
-  const shouldReduceMotion = useReducedMotion();
+export function ProgressCircle({ size = 28, strokeWidth = 2, className, reducedMotion }: ProgressCircleProps) {
+  const { t } = useTranslation();
+  const indicator = useRef<SVGSVGElement>(null);
   const { scrollYProgress } = useScroll();
+
+  // Update only the integer percentage without rendering React on scroll.
+  useMotionValueEvent(scrollYProgress, 'change', (value) => {
+    const percent = String(Math.round(Math.min(1, Math.max(0, value)) * 100));
+    const node = indicator.current;
+    if (node && node.getAttribute('aria-valuenow') !== percent) node.setAttribute('aria-valuenow', percent);
+  });
 
   const springProgress = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -27,17 +38,19 @@ export function ProgressCircle({ size = 28, strokeWidth = 2, className }: Progre
   });
 
   // Apply spring smoothing unless user prefers reduced motion
-  const progress = shouldReduceMotion ? scrollYProgress : springProgress;
+  const progress = reducedMotion ? scrollYProgress : springProgress;
 
   const radius = (size - strokeWidth) / 2;
   const center = size / 2;
 
   return (
     <svg
+      ref={indicator}
       width={size}
       height={size}
       className={className}
-      aria-label="阅读进度"
+      aria-label={t('toc.progress')}
+      aria-valuenow={0}
       role="progressbar"
       style={{ transform: 'rotate(-90deg)' }}
     >

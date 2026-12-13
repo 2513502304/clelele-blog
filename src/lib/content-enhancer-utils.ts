@@ -37,10 +37,14 @@ export function extractCodeClassName(preElement: HTMLElement): string {
   return preElement.querySelector('code')?.className || '';
 }
 
+/** Raw Markdown can put the definition outside an empty code element. */
+export function extractInfographicSource(preElement: HTMLElement): string {
+  return preElement.querySelector('code')?.textContent?.trim() || preElement.textContent?.trim() || '';
+}
+
 /** Check if a pre element contains infographic syntax */
 export function isInfographicBlock(preElement: HTMLElement): boolean {
-  const content = preElement.querySelector('code')?.textContent?.trim() || preElement.textContent?.trim() || '';
-  return content.startsWith('infographic ');
+  return extractInfographicSource(preElement).startsWith('infographic ');
 }
 
 /**

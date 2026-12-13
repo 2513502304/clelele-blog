@@ -375,14 +375,13 @@ html.dark .appearance-swatch[data-appearance="original"] {
   width: min(100%, 54px);
   height: 32px;
 }
-.reading-presets {
+:is(.reading-presets, .chapter-presets) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
   gap: 7px;
 }
-.card-layout-presets button,
-.reading-presets button {
+:is(.card-layout-presets, .reading-presets, .chapter-presets) button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -396,16 +395,35 @@ html.dark .appearance-swatch[data-appearance="original"] {
   font-size: 11px;
   letter-spacing: normal;
 }
-.card-layout-presets button:hover,
-.reading-presets button:hover {
+:is(.card-layout-presets, .reading-presets, .chapter-presets) button:hover {
   background: hsl(var(--card));
 }
-.card-layout-presets [aria-pressed="true"],
-.reading-presets [aria-pressed="true"] {
+:is(.card-layout-presets, .reading-presets, .chapter-presets) [aria-pressed="true"] {
   color: var(--panel-ink);
   border-color: currentColor;
   background: var(--panel-highlight);
   box-shadow: inset 0 0 0 1px currentColor;
+}
+.chapter-presets button {
+  gap: 10px;
+  min-height: 68px;
+}
+.chapter-sample {
+  position: relative;
+  font: bold 15px / 1.4 var(--reading-font, var(--reading-theme-font, var(--font-sans, sans-serif)));
+  max-width: 100%;
+}
+.chapter-sample[data-style="theme"]::before {
+  content: "H2";
+  margin-inline-end: 3px;
+  font: 9px / 1 monospace;
+  color: var(--panel-caption);
+}
+.chapter-sample[data-style="press"] {
+  padding-inline: 0.5em;
+}
+.chapter-sample[data-style="folio"] {
+  --ornament-offset: -0.46em;
 }
 .reading-sample {
   display: flex;

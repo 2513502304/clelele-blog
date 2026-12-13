@@ -1,0 +1,50 @@
+/* Collapse labels in the order they run out of room, including when the
+   reader increases the font size. Copy feedback must not move the code. */
+.code-tools {
+  container: code-tools / inline-size;
+}
+
+@container code-tools (width < 26rem) {
+  .code-viewer-copy,
+  .code-viewer-wrap {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .code-viewer-copy {
+    width: 2rem;
+    height: 2rem;
+    padding-inline: 0;
+  }
+
+  .code-viewer-copy > span {
+    display: none;
+  }
+}
+
+@container code-tools (width < 21rem) {
+  .code-viewer-wrap {
+    padding-inline: 0;
+  }
+
+  .code-viewer-wrap > span {
+    display: none;
+  }
+}
+
+/* Keep the language, traffic lights and both actions on the same line
+   even at a large reading scale. Unusually long labels can still wrap. */
+@container code-tools (width < 16rem) {
+  .mac-toolbar-row {
+    padding-inline: 0.7rem 0.3rem;
+  }
+
+  .mac-toolbar-language {
+    gap: 0.45rem;
+  }
+
+  .mac-toolbar-language > span {
+    font-size: max(12px, 0.675rem);
+    letter-spacing: normal;
+  }
+}

@@ -2,16 +2,15 @@
  * Navigator Component
  *
  * Navigation header with scroll-based visibility control.
- * Uses useScrollTrigger hook for optimized scroll handling.
  */
 
 import { ErrorBoundary } from '@components/common';
 import ThemeToggle from '@components/theme/ThemeToggle';
 import { useIsTablet } from '@hooks/useMediaQuery';
-import { useScrollTrigger } from '@hooks/useScrollTrigger';
+import { pageScroll } from '@hooks/useScrollTrigger';
 import { navigationItems } from '@lib/navigation';
 import { cn } from '@lib/utils';
-import { lazy, memo, Suspense, useEffect, useRef } from 'react';
+import { lazy, memo, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { defaultLocale, localizedPath, resolveNavName, stripLocaleFromPath, t } from '@/i18n';
 import DropdownNav from './DropdownNav';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -43,7 +42,7 @@ function ArticleIdentity({ article, active }: { article: NonNullable<NavigatorPr
     </a>
   );
   return (
-    <div className="tablet:flex hidden tablet:grow items-center justify-center">
+    <div className="tablet:flex hidden min-w-0 flex-1 items-center justify-center px-[5px]">
       {active ? (
         <ErrorBoundary fallback={logo}>
           <Suspense fallback={logo}>
@@ -83,74 +82,33 @@ function ButtonLink({ url, label, isActive, children }: ButtonLinkProps) {
   );
 }
 
-const Navigator = memo(function Navigator({ currentPath, locale = defaultLocale, mobilePost }: NavigatorProps) {
-  const { isBeyond, direction } = useScrollTrigger({
-    triggerDistance: 0.45,
-    throttleMs: 80,
-  });
-
-  const isTablet = useIsTablet();
-  const strippedPath = stripLocaleFromPath(currentPath);
-  const isPostPageMobile = isTablet && strippedPath.startsWith('/post/');
-
-  const scrollEndTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isScrollingRef = useRef(false);
-  const firstScrollRef = useRef(true);
-
-  // Apply with-background class based on scroll position
+/** Isolate high-frequency scroll updates from the menus, search and article title. */
+function HeaderVisibility({ pinned }: { pinned: boolean }) {
+  const { isBeyond, direction } = useSyncExternalStore(
+    pageScroll.subscribe,
+    pageScroll.getSnapshot,
+    pageScroll.getServerSnapshot,
+  );
   useEffect(() => {
     document.getElementById('site-header')?.classList.toggle('with-background', isBeyond);
   }, [isBeyond]);
 
-  // Handle header visibility based on scroll
   useEffect(() => {
-    const siteHeader = document.getElementById('site-header');
-    const mobileMenuContainer = document.getElementById('mobile-menu-container');
+    if (!pinned && direction === 'none') return;
+    const hide = !pinned && direction === 'down';
+    document.getElementById('site-header')?.classList.toggle('-translate-y-full', hide);
+    document.getElementById('mobile-menu-container')?.classList.toggle('-translate-y-full', hide);
+  }, [direction, pinned]);
+  return null;
+}
 
-    // Skip first scroll
-    if (firstScrollRef.current) {
-      firstScrollRef.current = false;
-      return;
-    }
-
-    // Post page mobile: keep header visible during scroll
-    if (isPostPageMobile) {
-      if (scrollEndTimerRef.current) {
-        clearTimeout(scrollEndTimerRef.current);
-      }
-      isScrollingRef.current = true;
-
-      // Ensure header is visible
-      siteHeader?.classList.remove('-translate-y-full');
-      mobileMenuContainer?.classList.remove('-translate-y-full');
-
-      scrollEndTimerRef.current = setTimeout(() => {
-        isScrollingRef.current = false;
-      }, 800);
-      return;
-    }
-
-    // Normal behavior: hide on scroll down, show on scroll up
-    if (direction === 'down') {
-      siteHeader?.classList.add('-translate-y-full');
-      mobileMenuContainer?.classList.add('-translate-y-full');
-    } else if (direction === 'up') {
-      siteHeader?.classList.remove('-translate-y-full');
-      mobileMenuContainer?.classList.remove('-translate-y-full');
-    }
-  }, [direction, isPostPageMobile]);
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (scrollEndTimerRef.current) {
-        clearTimeout(scrollEndTimerRef.current);
-      }
-    };
-  }, []);
+const Navigator = memo(function Navigator({ currentPath, locale = defaultLocale, mobilePost }: NavigatorProps) {
+  const isTablet = useIsTablet();
+  const strippedPath = stripLocaleFromPath(currentPath);
 
   return (
     <>
+      <HeaderVisibility pinned={isTablet && strippedPath.startsWith('/post/')} />
       {mobilePost && <ArticleIdentity article={mobilePost} active={isTablet} />}
       <div className="flex min-w-0 grow tablet:grow-0 items-center">
         {/* Desktop navigation */}

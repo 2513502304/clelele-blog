@@ -1,0 +1,245 @@
+/* A named page leaves the paper size and other routes to the browser. */
+@page blog-article {
+  margin: 14mm 15mm 16mm;
+}
+
+@media print {
+  /* The site shares its shell across client navigations. Scope even if the
+     stylesheet is bundled with a route that has no article. */
+  html:has(.article-imprint) {
+    color-scheme: light;
+    background: white;
+    --reading-leading: 1.62;
+    --reading-tracking: normal;
+
+    body {
+      page: blog-article;
+      background: white;
+    }
+
+    /* Leave portals, site navigation, adjacent posts and comments off paper.
+       Preserve the language notice and any summary the reader expanded. */
+    body > :not(#appearance-stage),
+    #appearance-stage > :not(main),
+    .site-banner > :not(.banner-copy),
+    .banner-copy :is(copy-page-link, svg, span:has(astro-island)),
+    .page-home-sider,
+    .shadow-box:has(> article.prose) ~ *,
+    .shadow-box > :is(nav, .comments, [data-article-summary]:not([open])),
+    .anchor-link,
+    .markdown-image-fullscreen,
+    .audio-player-mount,
+    .video-player-mount,
+    .code-block-wrapper-toolbar-mount :is(button, .group) {
+      display: none;
+    }
+
+    #appearance-stage {
+      --primary: 209 47% 34%;
+      --foreground: 212 28% 16%;
+      --card-foreground: var(--foreground);
+      --muted: 212 15% 96%;
+      --card: 0 0% 100%;
+      --muted-foreground: 215 14% 34%;
+      --border: 211 13% 75%;
+      --background: 0 0% 100%;
+      color: hsl(var(--foreground));
+    }
+    #appearance-stage,
+    main,
+    main > div,
+    .page-reading-layout,
+    .page-reading-layout > div:has(article),
+    .shadow-box:has(> article.prose),
+    article.prose > .custom-content {
+      display: block;
+      max-width: none;
+      min-height: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    /* Reuse the original heading and dateline without the cover's viewport
+       height, artwork, translucent mask or screen-only visibility setting. */
+    .site-banner {
+      display: contents;
+    }
+    .site-banner .banner-copy {
+      display: block;
+      visibility: visible;
+      position: static;
+      padding: 0 0 10pt;
+      margin-bottom: 13pt;
+      border-bottom: 0.7pt solid #b2bdc3;
+      color: inherit;
+      opacity: 1;
+      break-inside: avoid;
+      break-after: avoid;
+    }
+    .article-imprint {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4pt 12pt;
+      color: hsl(var(--muted-foreground));
+      text-decoration: none;
+      font:
+        8.5pt / 1.4 ui-sans-serif,
+        system-ui,
+        sans-serif;
+      overflow-wrap: anywhere;
+    }
+    .article-imprint strong {
+      font-size: 10pt;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: hsl(var(--primary));
+      text-transform: uppercase;
+    }
+    .banner-copy h1 {
+      max-width: none;
+      display: block;
+      text-align: start;
+      font:
+        700 22pt / 1.3 Georgia,
+        "Songti SC",
+        "Yu Mincho",
+        serif;
+      letter-spacing: 0.01em;
+      margin: 10pt 0 5pt;
+      text-shadow: none;
+    }
+    .banner-copy h1::before {
+      display: none;
+    }
+    .banner-copy p {
+      justify-content: start;
+      color: hsl(var(--muted-foreground));
+      margin: 0;
+      font-size: 9pt;
+      text-shadow: none;
+    }
+
+    article.prose {
+      --tw-prose-body: #202c36;
+      --tw-prose-headings: #132638;
+      --tw-prose-bold: #152737;
+      --tw-prose-quotes: #394d5d;
+      --tw-prose-code: #233344;
+      color: var(--tw-prose-body);
+      font-size: clamp(10pt, 0.93rem, 14pt);
+      line-height: var(--reading-leading);
+      orphans: 3;
+      widows: 3;
+      overflow-wrap: anywhere;
+    }
+    article.prose :is(h1, h2, h3, h4, h5, h6) {
+      break-inside: avoid;
+      break-after: avoid;
+      margin-block: 1.1em 0.55em;
+      line-height: 1.38;
+    }
+    article.prose > .custom-content > :is(h1, h2, h3, h4, h5, h6)::before {
+      content: none;
+    }
+    article.prose > .custom-content > :is(p, ul, ol, blockquote) {
+      margin-block: 0.8em;
+    }
+    article.prose :is(ul, ol) > li {
+      margin-block: 0.28em;
+    }
+    article.prose :not(pre) > code {
+      color: #23445b;
+      padding: 0.12em 0.22em;
+      box-shadow: none;
+    }
+    article.prose ul > li::before {
+      border: 0.8pt solid currentColor;
+    }
+    article.prose .markdown-image {
+      opacity: 1;
+      max-height: 70vh;
+      aspect-ratio: auto;
+    }
+    /* Paper needs a readable destination, even when the preview has no
+       metadata. Leave the anchor in place for clickable PDF exports. */
+    .media-sources {
+      display: block;
+      margin-block: 0.7em;
+    }
+    .media-sources a {
+      display: block;
+      break-inside: avoid;
+      font-size: 10pt;
+    }
+    .media-sources a::after {
+      content: attr(href);
+      display: block;
+      font:
+        8pt / 1.4 ui-monospace,
+        monospace;
+      color: hsl(var(--muted-foreground));
+      overflow-wrap: anywhere;
+    }
+    .link-preview-block > a {
+      border: 0;
+      border-inline-start: 1.4pt solid #b2bdc3;
+      border-radius: 0;
+      padding: 2pt 9pt;
+      color: hsl(var(--primary));
+      font-size: 9pt;
+      break-inside: avoid;
+    }
+    .link-preview-block > a > div {
+      display: none;
+    }
+    .link-preview-block > a:not([aria-label^="http://" i], [aria-label^="https://" i])::before {
+      content: attr(aria-label);
+      display: block;
+      color: hsl(var(--foreground));
+      font-weight: 600;
+    }
+    .link-preview-block > a::after {
+      content: attr(href);
+    }
+    /* Keep short examples together. Longer code listings can span pages. */
+    article.prose :is(
+        figure,
+        .markdown-image-wrapper,
+        img,
+        tr,
+        .mermaid-wrapper,
+        .infographic-wrapper,
+        .code-block-wrapper:not(:has(.line:nth-child(18)))
+      ) {
+      break-inside: avoid;
+    }
+    article.prose table {
+      table-layout: auto;
+      display: table;
+      width: 100%;
+      overflow: visible;
+    }
+    article.prose pre,
+    article.prose pre code {
+      overflow: visible;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    article.prose pre code {
+      padding: 8pt 10pt;
+      font-size: 9pt;
+      line-height: 1.5;
+    }
+    .code-block-wrapper-toolbar-mount > div {
+      box-shadow: none;
+      border-radius: 0;
+      background: transparent;
+      break-after: avoid;
+    }
+  }
+}

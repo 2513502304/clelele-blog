@@ -22,7 +22,9 @@ const started = performance.now();
 const { payload, source } = await getOverviewSnapshot();
 Astro.response.headers.append('Server-Timing', `gallery;dur=${(performance.now() - started).toFixed(1)};desc="${source}"`);
 // Direct filtered links have the complete matching universe on the first render.
-const scoped = ['q', 'tag', 'from', 'to', 'platform', 'dir', 'sort'].some(key => Astro.url.searchParams.has(key)) || Astro.url.searchParams.get('grouped') === 'false';
+const scoped =
+  ['q', 'tag', 'from', 'to', 'platform', 'dir', 'sort'].some((key) => Astro.url.searchParams.has(key)) ||
+  Astro.url.searchParams.get('grouped') === 'false';
 const initial = overviewPage(payload, scoped ? 'all' : 0);
 const galleryBasePath = localizedPath('/image-style-prompt-gallery', locale);
 const title = `${t(locale, 'gallery.subGallery')} | ${t(locale, 'gallery.title')} | ${siteConfig.title}`;
@@ -33,6 +35,8 @@ const overviewLabels = {
   otherPlatform: t(locale, 'gallery.examplesOtherPlatform'),
   noMatches: t(locale, 'gallery.examplesNoMatches'),
   loadMore: t(locale, 'search.loadMore'),
+  loading: t(locale, 'common.loading'),
+  retry: t(locale, 'gallery.examplesRetry'),
   sortItems: t(locale, 'gallery.sortItems'),
   sortDefault: t(locale, 'gallery.sortDefault'),
   sortImportedAt: t(locale, 'gallery.sortImportedAt'),

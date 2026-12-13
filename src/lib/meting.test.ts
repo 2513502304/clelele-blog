@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchMeting } from './meting';
+import { fetchMeting, resolveAudioGroups, resolvePlaylist } from './meting';
 
 class MemoryStorage implements Storage {
   private readonly data = new Map<string, string>();
@@ -104,4 +104,44 @@ test('drops songs that do not provide a playable URL', async () => {
     if (localStorageDescriptor) Object.defineProperty(globalThis, 'localStorage', localStorageDescriptor);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
+});
+
+test('unsupported links yield an empty playlist without contacting the resolver', async (context) => {
+  const request = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+  assert.deepEqual(await resolvePlaylist(['/local/music.wav', 'https://example.test/recording']), []);
+  assert.equal(request.mock.callCount(), 0);
+});
+
+test('keeps successful sources in queue order and distinguishes an outage from an empty playlist', async (context) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: new MemoryStorage() });
+  context.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+  context.mock.method(globalThis, 'fetch', async (input: URL) => {
+    const id = input.searchParams.get('id');
+    if (id === '1') return new Response(null, { status: 403 });
+    if (id === '2') return Response.json([]);
+    if (id === '3') return Response.json({ error: true });
+    return Response.json([{ name: id, artist: 'Artist', url: `/song/${id}` }]);
+  });
+  const group = (title: string, ...ids: number[]) => ({
+    title,
+    list: ids.map((id) => `https://music.163.com/song?id=${id}`),
+  });
+  const empty = group('Empty', 2);
+  const rejected = group('Unavailable', 1);
+  await assert.rejects(resolveAudioGroups([rejected, empty]), /403/);
+  await assert.rejects(resolveAudioGroups([group('Malformed', 3)]), /Unexpected playlist/);
+  assert.deepEqual(await resolveAudioGroups([empty]), { tracks: [], groups: [] });
+  const { tracks, groups } = await resolveAudioGroups([rejected, group('A', 4, 1, 5), empty, group('B', 6)]);
+  assert.deepEqual(
+    tracks.map((song) => song.name),
+    ['4', '5', '6'],
+  );
+  assert.deepEqual(groups, [
+    { title: 'A', startIndex: 0, count: 2 },
+    { title: 'B', startIndex: 2, count: 1 },
+  ]);
 });

@@ -43,6 +43,7 @@ const pageStatsConfig = href ? createArticleStatsConfig(href) : null;
   <div class="banner-mask"></div>
   <div class="banner-tint" aria-hidden="true"></div>
   <div class="banner-copy absolute inset-0 bottom-[8dvh] flex flex-col items-center justify-center px-5 text-white">
+    <slot name="imprint" />
     {
       title ? (
         <div class={`flex items-center justify-center gap-2 ${MAX_WIDTH.content}`}>
@@ -115,7 +116,7 @@ const pageStatsConfig = href ? createArticleStatsConfig(href) : null;
       decoding="async"
     />
   </div>
-  <ProfileQuickEdit slot={assetSlot} client:idle />
+  <ProfileQuickEdit slot={assetSlot} client:only="react" />
   <WaveSvg />
 </div>
 

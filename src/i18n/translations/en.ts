@@ -212,6 +212,7 @@ export const uiStrings: UIStrings = {
   'gallery.examplesAllPlatforms': 'All platforms',
   'gallery.examplesOtherPlatform': 'Other platform',
   'gallery.examplesNoMatches': 'No generated examples match the current filters.',
+  'gallery.examplesRetry': 'Retry loading',
   'gallery.like': 'Like',
   'gallery.unlike': 'Unlike',
   'gallery.likeLoginRequired': 'Sign in with GitHub to like',
@@ -236,6 +237,7 @@ export const uiStrings: UIStrings = {
   'live2d.initializing': 'Assets ready, initializing model…',
   'live2d.failed': 'Character failed to load',
   'live2d.retry': 'Retry',
+  'live2d.reload': 'Reload page to retry Live2D',
   'live2d.catalogLoading': 'Loading the full character catalog…',
   'live2d.catalogFailed': 'Could not load the full catalog. Your current character is still available. Please retry.',
   'live2d.audio': 'Character voice',
@@ -354,6 +356,7 @@ export const uiStrings: UIStrings = {
 
   // ── Diagram / Infographic ───────────────────────────────────
   'diagram.fullscreen': 'Full screen',
+  'diagram.sourceFallback': 'Diagram unavailable. Showing source.',
   'diagram.exitFullscreen': 'Exit full screen',
   'diagram.viewSource': 'View source',
   'diagram.zoomIn': 'Zoom in',
@@ -399,6 +402,7 @@ export const uiStrings: UIStrings = {
 
   // ── Media Controls ──────────────────────────────────────────
   'media.play': 'Play',
+  'media.retryPlayback': 'Retry playback',
   'media.pause': 'Pause',
   'media.mute': 'Mute',
   'media.unmute': 'Unmute',
@@ -555,7 +559,9 @@ export const uiStrings: UIStrings = {
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': 'Loading playlist...',
-  'audio.loadError': 'Load failed: {error}',
+  'audio.loadError': 'Could not load the playlist.',
+  'audio.playerError': 'Could not open the player.',
+  'audio.reload': 'Reload page',
   'audio.retry': 'Retry',
   'audio.empty': 'No tracks',
   'audio.listTab': 'List {index}',
@@ -564,6 +570,7 @@ export const uiStrings: UIStrings = {
   // ── Table of Contents ───────────────────────────────────────
   'toc.title': 'Table of Contents',
   'toc.expand': 'Expand table of contents',
+  'toc.progress': 'Reading progress',
   'toc.empty': 'No headings',
 
   // ── Embed ─────────────────────────────────────────────────

@@ -46,7 +46,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
   if (tracks.length === 0) return null;
 
   return (
-    <div className="video-player not-prose">
+    <div className="video-player not-prose" data-media-failed={player.state.error ? '' : undefined}>
       <div className="video-player-screen">
         {/* biome-ignore lint/a11y/useMediaCaption: user-provided content without caption tracks */}
         <video ref={videoRef} preload="metadata" playsInline onClick={handleVideoClick} />
@@ -54,6 +54,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
       </div>
       <VideoControls
         playing={player.state.playing}
+        failed={Boolean(player.state.error)}
         loading={player.state.loading}
         mode={player.state.mode}
         volume={player.state.volume}
@@ -75,6 +76,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
           currentIndex={player.state.currentIndex}
           timeStore={player.timeStore}
           onTrackSelect={handleTrackSelect}
+          onTogglePlay={player.togglePlay}
           onSeek={player.seek}
         />
       )}

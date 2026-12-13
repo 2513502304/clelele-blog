@@ -5,6 +5,7 @@
  * Supports NetEase Cloud Music and QQ Music.
  */
 
+import type { BgmAudioGroup } from './config/types';
 import { fetchWithRetry } from './fetch-with-retry';
 
 const DEFAULT_API = '/api/music/meting';
@@ -136,7 +137,7 @@ export async function fetchMeting(server: string, type: string, id: string, apiU
   if (!response.ok) throw new Error(`Meting API error: ${response.status}`);
 
   const data: unknown = await response.json();
-  if (!Array.isArray(data)) return [];
+  if (!Array.isArray(data)) throw new Error('Unexpected playlist response');
   const songs = data
     .map((song) => normalizeMetingSong(song, resolvedApiUrl.href))
     .filter((song): song is MetingSong => Boolean(song));
@@ -144,7 +145,8 @@ export async function fetchMeting(server: string, type: string, id: string, apiU
   return songs;
 }
 
-/** Resolve multiple music URLs into a flat song list. */
+/** Keep playable sources in order, but let callers retry a failed request
+ * when no source returned usable tracks. An empty playlist is valid. */
 export async function resolvePlaylist(urls: string[], apiUrl?: string): Promise<MetingSong[]> {
   const results = await Promise.allSettled(
     urls.map((url) => {
@@ -154,5 +156,30 @@ export async function resolvePlaylist(urls: string[], apiUrl?: string): Promise<
     }),
   );
 
-  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  const tracks = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  const failure = results.find((r) => r.status === 'rejected');
+  if (!tracks.length && failure) throw failure.reason;
+  return tracks;
+}
+
+export interface PlaylistGroup {
+  title?: string;
+  startIndex: number;
+  count: number;
+}
+
+/** The player uses one flat queue. A missing group must not shift tab
+ * offsets into another group or leave the first playable track hidden. */
+export async function resolveAudioGroups(sources: BgmAudioGroup[], apiUrl?: string) {
+  const results = await Promise.allSettled(sources.map((source) => resolvePlaylist(source.list, apiUrl)));
+  const tracks: MetingSong[] = [];
+  const groups: PlaylistGroup[] = [];
+  for (const [index, result] of results.entries()) {
+    if (result.status !== 'fulfilled' || !result.value.length) continue;
+    groups.push({ title: sources[index].title, startIndex: tracks.length, count: result.value.length });
+    tracks.push(...result.value);
+  }
+  const failure = results.find((r) => r.status === 'rejected');
+  if (!tracks.length && failure) throw failure.reason;
+  return { tracks, groups };
 }

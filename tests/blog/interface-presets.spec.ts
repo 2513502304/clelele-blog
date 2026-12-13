@@ -277,3 +277,134 @@ test('automatic folds move focus only when a focused tool would disappear', asyn
     await other.close();
   }
 });
+
+test('auto-hide clears both corners over a real title and reveals the tools on reverse scroll or at the bottom', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.goto('/en/');
+  const panel = await openInterface(page);
+  await panel.locator('[data-card-layout="text"]').click();
+  await panel.getByRole('combobox', { name: 'Toolbar', exact: true }).selectOption('auto');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  const wake = page.locator('.live2d-wake');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(wake).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  // Center a real title under the right edge of the button we just removed from hit testing.
+  const link = page.locator('[data-post-list]').last().locator('.post-title a').nth(3);
+  await link.evaluate((element) => {
+    const title = element.getBoundingClientRect();
+    const button = document.querySelector('.live2d-wake')?.getBoundingClientRect();
+    if (!button) throw new Error('Missing character wake button');
+    window.scrollBy({ top: title.top + title.height / 2 - button.top - button.height / 2, behavior: 'instant' });
+  });
+  await expect(wake).toHaveCSS('opacity', '0');
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await expect
+    .poll(() =>
+      link.evaluate((element) => {
+        const wake = document.querySelector('.live2d-wake')?.getBoundingClientRect();
+        const toggle = document.querySelector('[data-toolbar-toggle]')?.getBoundingClientRect();
+        if (!wake || !toggle) return false;
+        const title = document.elementFromPoint(wake.right - 6, wake.top + wake.height / 2);
+        const tools = document.elementFromPoint(toggle.left + toggle.width / 2, toggle.top + toggle.height / 2);
+        return element.contains(title) && !tools?.closest('[data-floating-group]');
+      }),
+    )
+    .toBe(true);
+
+  await page.evaluate(() => window.scrollBy({ top: -20, behavior: 'instant' }));
+  await expect(wake).toHaveCSS('opacity', '1');
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollBy({ top: 120, behavior: 'instant' }));
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await expect(wake).toHaveCSS('opacity', '1');
+});
+
+test('a taller viewport can reach the end of an article without another scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, toolbar: 'auto' }));
+  });
+  await page.goto('/en/post/getting-started');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.code-block-wrapper button').first()).toBeVisible();
+  // Isolate a height change from the responsive cover and lazy badge images.
+  await page.locator('.site-banner').evaluate((el) => {
+    el.style.height = '220px';
+  });
+  await page.locator('article.prose').evaluate((el) => {
+    el.style.minHeight = '2200px';
+  });
+  const initial = await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo({ top: document.documentElement.scrollHeight - innerHeight - 180, behavior: 'instant' });
+    return window.scrollY;
+  });
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await page.setViewportSize({ width: 390, height: 790 });
+  await expect(toggle).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => window.scrollY)).toBe(initial);
+});
+
+test('auto-hide respects keyboard focus, the pinned article header and always-visible characters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.addInitScript(() => {
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, toolbar: 'auto' }));
+    localStorage.setItem('live2d-preferences', JSON.stringify({ version: 1, displayPolicy: 'always-visible' }));
+  });
+  await page.goto('/post/astro-koharu-guide');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  const wake = page.locator('.live2d-wake');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(wake).toHaveAttribute('data-live2d-policy', 'always-visible');
+  const move = () => page.evaluate(() => window.scrollBy({ top: 740, behavior: 'instant' }));
+  await move();
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await expect(wake).toHaveCSS('opacity', '1');
+  await move();
+  await expect(page.locator('#site-header')).not.toHaveClass(/-translate-y-full/);
+  await page.keyboard.press('Tab');
+  await toggle.focus();
+  await expect(toggle).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await move();
+  // A focus tooltip attached to the collapsed button must not intercept
+  // the first pointer tap after expanding the vertical stack.
+  await expect(page.locator('[data-appearance-toggle]')).toBeVisible();
+  await expect(toggle).toHaveAttribute('data-tooltip-interactive', 'false');
+  const tools = page.locator('[data-floating-group] button:visible');
+  await expect
+    .poll(() =>
+      tools.evaluateAll(
+        (buttons) =>
+          buttons.length > 1 &&
+          buttons.every((button) => {
+            const rect = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+          }),
+      ),
+    )
+    .toBe(true);
+  await expect(page.locator('body')).not.toHaveAttribute('data-quiet-tools', '');
+  const panel = await openInterface(page);
+  await panel.getByRole('combobox', { name: '悬浮工具栏' }).selectOption('compact');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.blur();
+  await move();
+  await expect(page.locator('body')).not.toHaveAttribute('data-quiet-tools', '');
+  await expect(toggle).toHaveCSS('opacity', '1');
+});

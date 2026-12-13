@@ -1,0 +1,141 @@
+.appearance-heading .appearance-chevron {
+  display: inline-block;
+  vertical-align: -0.18em;
+  color: var(--panel-caption);
+  font-size: 1.1em;
+}
+.appearance-heading[aria-expanded="false"] .appearance-chevron {
+  transform: rotate(180deg);
+}
+.appearance-header[data-compact] {
+  padding: 10px 10px 10px 12px;
+  gap: 6px;
+  min-height: 64px;
+}
+.appearance-header .compact-art {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin-right: 4px;
+  padding: 0;
+  border-radius: 11px;
+}
+.compact-art .palette-mark {
+  width: 86%;
+  height: 86%;
+  inset: 7%;
+}
+.compact-art .palette-print {
+  width: 144%;
+  left: auto;
+  right: 0;
+}
+.appearance-header[data-compact] .appearance-heading strong {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.25;
+  letter-spacing: normal;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.appearance-header[data-compact] .appearance-chevron {
+  flex: none;
+}
+.appearance-header[data-compact] .appearance-heading span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.compact-presets,
+.compact-arrows {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+}
+.compact-arrows {
+  gap: 0;
+  background: var(--panel-highlight);
+  color: var(--panel-ink);
+  border-radius: 12px;
+}
+.compact-arrows::before {
+  content: "";
+  width: 1px;
+  height: 14px;
+  order: 1;
+  background: currentColor;
+  opacity: 0.22;
+}
+.compact-arrows button:last-child {
+  order: 2;
+}
+.compact-presets button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+  font-size: 21px;
+  border-radius: 12px;
+}
+.compact-presets .compact-restore {
+  color: var(--panel-ink);
+  font-size: 17px;
+}
+.compact-presets button[aria-disabled="true"] {
+  color: var(--panel-caption);
+  opacity: 0.55;
+  cursor: default;
+}
+.compact-presets button:not([aria-disabled="true"]):is(:hover, :active) {
+  background: var(--panel-hover);
+}
+@media (max-width: 360px) {
+  .appearance-header[data-compact] {
+    padding-inline: 9px 7px;
+    gap: 3px;
+  }
+  .appearance-header .compact-art {
+    width: 34px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .appearance-header[data-compact] .appearance-heading strong {
+    font-size: 12px;
+  }
+  .compact-presets button {
+    width: 34px;
+  }
+}
+
+/* On phones the palette and scroll buttons share the same corner as
+   the folded panel. Keep the page underneath tappable, but give keyboard
+   focus and explicit character controls their own space above the strip. */
+@media (max-width: 479px) {
+  body:has(> .appearance-panel > .appearance-header[data-compact]) {
+    [data-floating-group]:not(:focus-within) {
+      pointer-events: none;
+    }
+    [data-floating-group]:not(:focus-within) button {
+      opacity: 0;
+    }
+    [data-floating-group]:focus-within {
+      bottom: 100px;
+    }
+  }
+}
+@media (max-width: 539px) {
+  body:has(> .appearance-panel > .appearance-header[data-compact]) {
+    [data-live2d-wake] {
+      bottom: max(100px, env(safe-area-inset-bottom));
+    }
+    [data-live2d-wake="dormant"][data-live2d-policy="smart"]:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}

@@ -212,6 +212,7 @@ export const uiStrings: UIStrings = {
   'gallery.examplesAllPlatforms': 'すべてのプラットフォーム',
   'gallery.examplesOtherPlatform': 'その他',
   'gallery.examplesNoMatches': '現在の条件に一致する生成例はありません。',
+  'gallery.examplesRetry': '再読み込み',
   'gallery.like': 'いいね',
   'gallery.unlike': 'いいねを取り消す',
   'gallery.likeLoginRequired': 'GitHub でログインしていいね',
@@ -236,6 +237,7 @@ export const uiStrings: UIStrings = {
   'live2d.initializing': '素材の準備完了、モデルを初期化中…',
   'live2d.failed': 'キャラクターを読み込めませんでした',
   'live2d.retry': '再試行',
+  'live2d.reload': 'ページを再読み込みして Live2D を再試行',
   'live2d.catalogLoading': '全キャラクターの一覧を読み込み中…',
   'live2d.catalogFailed': '一覧を読み込めませんでした。現在のキャラクターは利用できます。再試行してください。',
   'live2d.audio': 'キャラクターボイス',
@@ -354,6 +356,7 @@ export const uiStrings: UIStrings = {
 
   // ── 図表 / インフォグラフィック ───────────────────────────────────
   'diagram.fullscreen': 'フルスクリーン',
+  'diagram.sourceFallback': '図を読み込めないため、ソースを表示しています。',
   'diagram.exitFullscreen': 'フルスクリーンを終了',
   'diagram.viewSource': 'ソースを表示',
   'diagram.zoomIn': '拡大',
@@ -399,6 +402,7 @@ export const uiStrings: UIStrings = {
 
   // ── メディアコントロール ──────────────────────────────────────────
   'media.play': '再生',
+  'media.retryPlayback': 'もう一度再生',
   'media.pause': '一時停止',
   'media.mute': 'ミュート',
   'media.unmute': 'ミュートを解除',
@@ -555,7 +559,9 @@ export const uiStrings: UIStrings = {
 
   // ── オーディオプレーヤー ────────────────────────────────────────────
   'audio.loading': 'プレイリストを読み込み中...',
-  'audio.loadError': '読み込みに失敗: {error}',
+  'audio.loadError': 'プレイリストを読み込めませんでした。',
+  'audio.playerError': 'プレーヤーを開けませんでした。',
+  'audio.reload': 'ページを再読み込み',
   'audio.retry': '再試行',
   'audio.empty': 'トラックが見つかりません',
   'audio.listTab': '{index}の一覧',
@@ -564,6 +570,7 @@ export const uiStrings: UIStrings = {
   // ── 目次のコンテンツ ───────────────────────────────────────
   'toc.title': '目次',
   'toc.expand': '目次のコンテンツを展開',
+  'toc.progress': '読書の進み具合',
   'toc.empty': '見出しはありません',
 
   // ── 埋め込み ─────────────────────────────────────────────────

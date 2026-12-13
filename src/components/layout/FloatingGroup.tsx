@@ -10,6 +10,7 @@
 import { bgmConfig, christmasConfig } from '@constants/site-config';
 import { useIsMounted } from '@hooks/useIsMounted';
 import { useIsMobile, usePrefersReducedMotion } from '@hooks/useMediaQuery';
+import { pageScroll } from '@hooks/useScrollTrigger';
 import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
@@ -36,12 +37,11 @@ interface FloatingButtonProps {
   title: string;
   children: React.ReactNode;
   className?: string;
-  /** Optional data attribute for identifying BGM toggle button */
-  dataBgmToggle?: boolean;
+  bgmOpen?: boolean;
   expanded?: boolean;
 }
 
-function FloatingButton({ onClick, ariaLabel, title, children, className, dataBgmToggle, expanded }: FloatingButtonProps) {
+function FloatingButton({ onClick, ariaLabel, title, children, className, bgmOpen, expanded }: FloatingButtonProps) {
   const isMounted = useIsMounted();
 
   return (
@@ -51,9 +51,12 @@ function FloatingButton({ onClick, ariaLabel, title, children, className, dataBg
       className={cn('glass-surface glass-float rounded-full p-2', className)}
       aria-label={ariaLabel}
       title={isMounted ? title : undefined}
-      data-bgm-toggle={dataBgmToggle || undefined}
+      data-tooltip-placement="left"
+      data-tooltip-interactive="false"
+      data-bgm-toggle={bgmOpen === undefined ? undefined : ''}
+      aria-haspopup={bgmOpen === undefined ? undefined : 'dialog'}
       data-toolbar-toggle={expanded === undefined ? undefined : ''}
-      aria-expanded={expanded}
+      aria-expanded={expanded ?? bgmOpen}
       aria-controls={expanded === undefined ? undefined : 'floating-tools'}
     >
       {children}
@@ -67,16 +70,52 @@ function subscribeToReading(callback: () => void) {
 }
 
 const toolbarMode = () => document.documentElement.dataset.readingToolbar ?? 'expanded';
-const reduceEffects = () => document.documentElement.dataset.readingMotion === 'reduced';
+
+/** A little travel filters out touch jitter. A shorter reverse gesture brings the buttons back quickly. */
+function useQuietTools(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const page = document.body;
+    let anchor = Math.max(0, window.scrollY);
+    let tucked = false;
+    let last = anchor;
+    const update = () => {
+      const y = Math.max(0, window.scrollY);
+      const reading = y > 96 && y + window.innerHeight < document.documentElement.scrollHeight - 48;
+      // A taller viewport can expose the footer without moving the document.
+      // Only scroll travel can hide the tools, but either event can reveal them.
+      if (y === last && (reading || !tucked)) return;
+      last = y;
+      const hide = reading && (tucked ? y > anchor - 8 : y >= anchor + 24);
+      if (hide !== tucked) {
+        tucked = hide;
+        page.toggleAttribute('data-quiet-tools', tucked);
+        anchor = y;
+      } else {
+        anchor = tucked ? Math.max(anchor, y) : Math.min(anchor, y);
+      }
+    };
+    const unsubscribe = pageScroll.subscribe(update);
+    window.addEventListener('resize', update);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('resize', update);
+      page.removeAttribute('data-quiet-tools');
+    };
+  }, [enabled]);
+}
+
+function initiallyOpen(toolbar: string, foldOnPhone: boolean) {
+  return toolbar !== 'compact' && toolbar !== 'auto' && !foldOnPhone;
+}
 
 export default function FloatingGroup() {
   const { t } = useTranslation();
   const toolbar = useSyncExternalStore(subscribeToReading, toolbarMode, () => 'expanded');
-  const reduceThemeMotion = useSyncExternalStore(subscribeToReading, reduceEffects, () => false);
-  const reduceMotion = usePrefersReducedMotion() || reduceThemeMotion;
+  const reduceMotion = usePrefersReducedMotion();
   const mobile = useIsMobile();
   const foldOnPhone = toolbar === 'mobile' && mobile;
-  const [expanded, setExpanded] = useState(toolbar !== 'compact' && !foldOnPhone);
+  const [expanded, setExpanded] = useState(initiallyOpen(toolbar, foldOnPhone));
   const [editing, setEditing] = useState(false);
   // The panel must stay usable when the reader selects a folded toolbar.
   const isExpanded = expanded || editing;
@@ -89,13 +128,14 @@ export default function FloatingGroup() {
     }
   });
   useEffect(() => {
-    const expand = toolbar !== 'compact' && !foldOnPhone;
+    const expand = initiallyOpen(toolbar, foldOnPhone);
     if (!expand) beforeFold();
     setExpanded(expand);
   }, [toolbar, foldOnPhone]);
   const isDrawerOpen = useStore($isDrawerOpen);
   const isChristmasEnabled = useStore(christmasEnabled);
   const isBgmPanelOpen = useStore($bgmPanelOpen);
+  useQuietTools(toolbar === 'auto' && !isExpanded && !isDrawerOpen && !isBgmPanelOpen);
 
   const SnowIcon = isChristmasEnabled ? RiSnowyFill : RiSnowyLine;
   const MusicIcon = isBgmPanelOpen ? RiMusic2Fill : RiMusic2Line;
@@ -138,12 +178,12 @@ export default function FloatingGroup() {
   return (
     <motion.div
       className="fixed right-4 bottom-4 z-50 flex flex-col gap-2 text-primary"
+      data-floating-group
       data-live2d-exclusion
       inert={isHidden}
       animate={{
         x: isHidden ? 200 : 0,
         opacity: isHidden ? 0 : 1,
-        pointerEvents: isHidden ? 'none' : 'auto',
       }}
       transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeInOut' }}
     >
@@ -164,7 +204,12 @@ export default function FloatingGroup() {
                 </FloatingButton>
               )}
               {bgmConfig.enabled && bgmConfig.audio.length > 0 && (
-                <FloatingButton onClick={toggleBgmPanel} ariaLabel={t('floating.bgm')} title={t('floating.bgm')} dataBgmToggle>
+                <FloatingButton
+                  onClick={toggleBgmPanel}
+                  ariaLabel={t('floating.bgm')}
+                  title={t('floating.bgm')}
+                  bgmOpen={isBgmPanelOpen}
+                >
                   <MusicIcon aria-hidden="true" className="h-5 w-5" />
                 </FloatingButton>
               )}

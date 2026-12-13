@@ -9,7 +9,6 @@ import tailwindcss from '@tailwindcss/vite';
 import umami from '@yeskunall/astro-umami';
 import { defineConfig } from 'astro/config';
 import icon from 'astro-icon';
-import mermaid from 'astro-mermaid';
 import pagefind from 'astro-pagefind';
 import robotsTxt from 'astro-robots-txt';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
@@ -17,6 +16,8 @@ import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
 import remarkDirective from 'remark-directive';
 import remarkMath from 'remark-math';
+import githubDark from 'shiki/themes/github-dark.mjs';
+import githubLight from 'shiki/themes/github-light.mjs';
 import Sonda from 'sonda/astro';
 import { loadEnv } from 'vite';
 import svgr from 'vite-plugin-svgr';
@@ -162,7 +163,9 @@ const rehypePlugins = [
   ],
 ];
 if (contentConfig.enableShokaAttrs !== false) rehypePlugins.push(rehypeShokaAttrs);
-rehypePlugins.push(rehypeImagePlaceholder);
+// Keep the measured public directory in Astro's serialized Markdown config
+// so cached articles also receive the new dimensions on upgrade.
+rehypePlugins.push([rehypeImagePlaceholder, { publicImageDir: 'img' }]);
 if (contentConfig.enableMath !== false) rehypePlugins.push(rehypeKatex);
 // Encrypted block/post MUST be last rehype plugins — encrypt fully-rendered children
 if (contentConfig.enableEncryptedBlock) {
@@ -191,8 +194,11 @@ export default defineConfig({
     },
     shikiConfig: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        // The stock orange on white and muted comments on charcoal fall
+        // below 4.5:1. Resolve those two tokens once at build time so the
+        // article, fullscreen view and print output share the same source.
+        light: { ...githubLight, colorReplacements: { '#e36209': '#B44D02' } },
+        dark: { ...githubDark, colorReplacements: { '#6a737d': '#9DA7B3' } },
       },
       transformers: shikiTransformers,
     },
@@ -240,9 +246,6 @@ export default defineConfig({
         ]
       : []),
     pagefind(),
-    mermaid({
-      autoTheme: true,
-    }),
     robotsTxt(withCrawlPolicy(robotsConfig ?? {})),
     ...(isAnalyze ? [Sonda()] : []),
   ],
@@ -259,7 +262,7 @@ export default defineConfig({
       noExternal: ['react-tweet'],
     },
     optimizeDeps: {
-      include: ['@antv/infographic'],
+      include: ['@antv/infographic', 'mermaid'],
     },
   },
   // Only enable Astro i18n routing when multiple locales are configured.

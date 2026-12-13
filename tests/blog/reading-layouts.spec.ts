@@ -87,7 +87,7 @@ test('layout and color undo restore only their own fields and expire after exter
   await other.close();
 });
 
-test('printed book measures and paper textures are independent and survive reload', async ({ page }) => {
+test('printed book measures and paper textures are independent and survive reload', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1512, height: 900 });
   await page.goto('/en/post/getting-started');
   const root = page.locator('html');
@@ -131,6 +131,10 @@ test('printed book measures and paper textures are independent and survive reloa
   await expect(root).toHaveAttribute('data-reading-paragraphs', 'open');
   await expect(post).toHaveCSS('background-image', /linear-gradient.+linear-gradient/);
   await page.emulateMedia({ contrast: 'more' });
+  // In Playwright Firefox, matchMedia updates before CSS honors the emulated
+  // preference. Load a document under that preference to exercise its styles.
+  if (browserName === 'firefox') await page.reload();
+  expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(true);
   await expect(post).toHaveCSS('background-image', 'none');
 });
 
@@ -249,3 +253,82 @@ test('Japanese type choices reach quotes and list paragraphs without restyling c
     expect(await protectedFaces()).toEqual(original);
   }
 });
+
+for (const [lang, path, label] of [
+  ['zh', '/post/astro-koharu-guide', '章节标题'],
+  ['ja', '/ja/post/getting-started', '見出し'],
+  ['en', '/en/post/getting-started', 'Section headings'],
+] as const) {
+  test(`chapter styles preserve wrapped title links at 130% in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 738 });
+    await page.emulateMedia({ colorScheme: lang === 'en' ? 'dark' : 'light' });
+    await page.goto('/robots.txt');
+    await page.evaluate(() => {
+      localStorage.setItem('appearance', 'porcelain');
+      localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, fontSize: 130, sheet: 'paper' }));
+    });
+    await page.goto(path);
+    const toggle = page.locator('[data-appearance-toggle]');
+    await toggle.waitFor();
+    const article = page.locator('article.prose > .custom-content');
+    const title = article.locator(':scope > h2').nth(1);
+    const anchor = title.locator('a.anchor-link');
+    const link = await anchor.getAttribute('href');
+    await title.evaluate(async (el) => {
+      await document.fonts.ready;
+      window.scrollBy({ top: el.getBoundingClientRect().top - 120, behavior: 'instant' });
+      // WebKit can hit the old document layer until the first paint after an instant scroll.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await toggle.click();
+    const panel = page.locator('.appearance-panel');
+    await panel.locator('.appearance-tabs button').nth(1).click();
+    const group = panel.getByRole('group', { name: label, exact: true });
+    await expect(group.locator('[aria-pressed="true"]')).toHaveAttribute('data-chapter-style', 'theme');
+    for (const style of ['bookmark', 'marker', 'press', 'plain', 'theme', 'folio']) {
+      const button = group.locator(`[data-chapter-style="${style}"]`);
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('html')).toHaveAttribute('data-reading-chapter', style);
+      const result = await title.evaluate((el) => {
+        const headings = el.parentElement?.querySelectorAll(':scope > h2, :scope > h3') ?? [];
+        const escaped = [...headings].filter((heading) => {
+          const a = heading.querySelector('.anchor-link')?.getBoundingClientRect();
+          const box = heading.getBoundingClientRect();
+          return a && (a.left < box.left - 1 || a.right > box.right + 1 || a.bottom > box.bottom + 2);
+        });
+        return {
+          labels: getComputedStyle(el, '::before').content,
+          accent: getComputedStyle(el, '::after').content,
+          top: el.getBoundingClientRect().top,
+          escaped: escaped.map((heading) => heading.id),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(result.escaped, style).toEqual([]);
+      expect(result.overflow).toBeLessThanOrEqual(1);
+      expect(Math.abs(result.top - 120)).toBeLessThan(5);
+      if (style === 'theme') {
+        // Gecko returns the attr() expression, while other engines resolve it.
+        await expect(title).toHaveAttribute('data-level', 'H2');
+        expect(result.labels).toMatch(/H2|attr\(data-level\)/);
+      } else {
+        expect(result.labels).not.toMatch(/H2|attr\(data-level\)/);
+        expect(result.accent).toBe('none');
+      }
+    }
+    await panel.locator('[data-reading-preset="book"]').click();
+    await expect(group.locator('[data-chapter-style="folio"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(title).toHaveCSS('text-align', 'center');
+    expect(await anchor.getAttribute('href')).toBe(link);
+    await page.keyboard.press('Tab');
+    await anchor.focus();
+    await expect.poll(() => anchor.locator('span').evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
+    await anchor.press('Enter');
+    await expect
+      .poll(() => page.evaluate(() => decodeURIComponent(location.hash.slice(1))))
+      .toBe(await title.getAttribute('id'));
+  });
+}

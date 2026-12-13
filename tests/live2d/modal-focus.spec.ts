@@ -15,6 +15,8 @@ async function openImmersiveModal(page: Page, modal: ImmersiveModal): Promise<vo
   }
 
   const wrapper = page.locator(modal === 'code' ? '.code-block-wrapper' : '.mermaid-wrapper').first();
+  // Offscreen diagrams only load when the reader approaches them.
+  await wrapper.scrollIntoViewIfNeeded();
   await wrapper.getByRole('button', { name: '全屏查看' }).last().click();
 }
 

@@ -1,16 +1,11 @@
-/**
- * Infographic diagram toolbar rendered via portal.
- * Dynamically imports @antv/infographic, renders the diagram, and responds to theme changes.
- */
-
-import { CopyButton } from '@components/markdown/shared/CopyButton';
-import { MacToolbar } from '@components/markdown/shared/MacToolbar';
-import { ViewSourceToggle } from '@components/markdown/shared/ViewSourceToggle';
+import type { Infographic } from '@antv/infographic';
+import { rememberReadingPosition } from '@components/theme/reading-position';
 import { useIsDarkTheme } from '@hooks/useIsDarkTheme';
 import { useTranslation } from '@hooks/useTranslation';
-import { openModal } from '@store/modal';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RiFullscreenLine } from 'react-icons/ri';
+import { extractInfographicSource } from '@lib/content-enhancer-utils';
+import { onApproach } from '@lib/on-approach';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { DiagramActions } from './shared/DiagramActions';
 
 function getFontConfig(locale: string) {
   const fontFamily = locale === 'ja' ? 'Gen Jyuu Gothic P' : '寒蝉全圆体';
@@ -25,118 +20,86 @@ theme
 `;
 }
 
-interface InfographicToolbarProps {
-  preElement: HTMLElement;
-}
-
-export function InfographicToolbar({ preElement }: InfographicToolbarProps) {
-  const { t, locale } = useTranslation();
+/** The original pre stays available as the source view and the fallback if
+ * the optional renderer fails. Never finish a delayed import into a stale page. */
+export function InfographicToolbar({ preElement }: { preElement: HTMLElement }) {
+  const { locale, t } = useTranslation();
   const isDark = useIsDarkTheme();
-  const [isSourceView, setIsSourceView] = useState(false);
-  const instanceRef = useRef<unknown>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const renderCountRef = useRef(0);
+  const [showingSource, showSource] = useState(false);
+  const [near, setNear] = useState(false);
+  const [output, setOutput] = useState<'loading' | 'failed' | HTMLDivElement>('loading');
+  const failed = output === 'failed';
+  const target = useRef<HTMLDivElement | null>(null);
+  const instance = useRef<Infographic | null>(null);
+  const source = useMemo(() => extractInfographicSource(preElement), [preElement]);
 
-  const source = useMemo(() => {
-    const codeEl = preElement.querySelector('code');
-    return codeEl?.textContent?.trim() || preElement.textContent?.trim() || '';
-  }, [preElement]);
-
-  const destroyInstance = useCallback(() => {
-    if (instanceRef.current && typeof (instanceRef.current as { destroy?: () => void }).destroy === 'function') {
-      (instanceRef.current as { destroy: () => void }).destroy();
-      instanceRef.current = null;
-    }
-  }, []);
-
-  // Create render container on mount
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wrapper = preElement.parentElement;
-    if (!wrapper || containerRef.current) return;
-
+    if (!wrapper) return;
     const container = document.createElement('div');
     container.className = 'infographic-container';
     wrapper.appendChild(container);
-    containerRef.current = container;
-
-    // Hide the original pre element
-    preElement.style.display = 'none';
-
+    target.current = container;
+    const stop = onApproach(wrapper, () => setNear(true));
     return () => {
-      destroyInstance();
+      stop();
+      instance.current?.destroy();
+      instance.current = null;
       container.remove();
-      preElement.style.display = '';
+      target.current = null;
     };
-  }, [preElement, destroyInstance]);
+  }, [preElement]);
 
-  // Render/re-render when theme changes
+  useLayoutEffect(() => {
+    const container = target.current;
+    if (!container) return;
+    const visible = showingSource || failed;
+    const restore = failed ? rememberReadingPosition() : undefined;
+    container.dataset.loading = t('common.loading');
+    // The renderer measures the SVG to set its viewBox. A hidden source preview
+    // must not leave a new dark/light rendering with a zero-width viewport.
+    container.classList.toggle('showing-source', visible);
+    restore?.();
+  }, [showingSource, failed, t]);
+
   useEffect(() => {
-    if (!containerRef.current || !source) return;
-
-    const container = containerRef.current;
-    const currentRender = ++renderCountRef.current;
+    const container = target.current;
+    if (!near || !container || !source) return;
+    let active = true;
 
     async function render() {
       try {
         const { Infographic } = await import('@antv/infographic');
-
-        // Skip if a newer render was requested
-        if (currentRender !== renderCountRef.current) return;
-
-        destroyInstance();
-        container.innerHTML = '';
-
-        const infographic = new Infographic({
-          container,
-          width: '100%',
-          height: 'auto',
-          theme: isDark ? 'dark' : 'default',
-        });
-
-        infographic.render(`${source}\n${getFontConfig(locale)}`);
-        instanceRef.current = infographic;
-      } catch (error) {
-        console.error('Failed to render infographic:', error);
-        // Show source code on error
-        preElement.style.display = '';
-        container.style.display = 'none';
+        if (!active || !container?.isConnected) return;
+        const restore = rememberReadingPosition();
+        instance.current?.destroy();
+        const chart = new Infographic({ container, width: '100%', height: 'auto', theme: isDark ? 'dark' : 'default' });
+        instance.current = chart;
+        chart.render(`${source}\n${getFontConfig(locale)}`);
+        // AntV finalizes its viewBox in the mutation observer after insertion.
+        // Measure that height before the browser paints or accepts another input.
+        await Promise.resolve();
+        if (!active || !container.isConnected) return;
+        restore?.();
+        setOutput(chart.rendered ? container : 'failed');
+      } catch {
+        if (active) setOutput('failed');
       }
     }
-
-    render();
-  }, [isDark, source, locale, preElement, destroyInstance]);
-
-  const handleFullscreen = useCallback(() => {
-    openModal('diagramFullscreen', { diagramType: 'infographic', svg: containerRef.current?.innerHTML || '', source });
-  }, [source]);
-
-  const handleToggleSource = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    if (!isSourceView) {
-      preElement.style.display = '';
-      container.style.display = 'none';
-    } else {
-      preElement.style.display = 'none';
-      container.style.display = '';
-    }
-    setIsSourceView(!isSourceView);
-  }, [isSourceView, preElement]);
+    void render();
+    return () => {
+      active = false;
+    };
+  }, [near, isDark, source, locale]);
 
   return (
-    <MacToolbar language="infographic" onFullscreen={handleFullscreen}>
-      <button
-        type="button"
-        onClick={handleFullscreen}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground active:scale-95"
-        aria-label={t('diagram.fullscreen')}
-        title={t('diagram.fullscreen')}
-      >
-        <RiFullscreenLine aria-hidden="true" className="size-4" />
-      </button>
-      <CopyButton text={source} />
-      <ViewSourceToggle isSourceView={isSourceView} onToggle={handleToggleSource} disabled={!source} />
-    </MacToolbar>
+    <DiagramActions
+      language="infographic"
+      source={source}
+      graphic={typeof output === 'string' ? null : output}
+      failed={failed}
+      showingSource={showingSource}
+      onToggle={() => showSource(!showingSource)}
+    />
   );
 }

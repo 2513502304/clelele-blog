@@ -8,17 +8,11 @@
 
 import { usePlaybackFormattedTime, usePlaybackProgress } from '@hooks/usePlaybackTime';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
-import type { MetingSong } from '@lib/meting';
+import type { MetingSong, PlaylistGroup } from '@lib/meting';
 import type { PlaybackTimeStore } from '@lib/playback-time-store';
 import { cn } from '@lib/utils';
 import { memo, useRef } from 'react';
-
-export interface PlaylistGroup {
-  title?: string;
-  startIndex: number;
-  count: number;
-}
+import { RiPlayFill } from 'react-icons/ri';
 
 interface PlayerPlaylistProps {
   tracks: MetingSong[];
@@ -28,6 +22,7 @@ interface PlayerPlaylistProps {
   activeTab: number;
   onTabChange: (tab: number) => void;
   onTrackSelect: (index: number) => void;
+  onTogglePlay: () => void;
   onSeek: (time: number) => void;
 }
 
@@ -44,6 +39,7 @@ export const PlayerPlaylist = memo(function PlayerPlaylist({
   activeTab,
   onTabChange,
   onTrackSelect,
+  onTogglePlay,
   onSeek,
 }: PlayerPlaylistProps) {
   const { t } = useTranslation();
@@ -56,7 +52,9 @@ export const PlayerPlaylist = memo(function PlayerPlaylist({
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>, globalIdx: number) => {
     if (globalIdx === currentIndex) {
-      // Click on current track → seek by position percentage
+      // The first song is selected before any audio has loaded. Keyboard
+      // activation has no pointer coordinate and should never seek to zero.
+      if (e.detail === 0 || !timeStore.getDuration()) return onTogglePlay();
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       onSeek(ratio * timeStore.getDuration());
@@ -72,7 +70,7 @@ export const PlayerPlaylist = memo(function PlayerPlaylist({
         <div className="audio-player-tabs" role="tablist">
           {groups.map((g, i) => (
             <button
-              key={g.title || i}
+              key={g.startIndex}
               type="button"
               role="tab"
               aria-selected={i === activeTab}
@@ -96,11 +94,12 @@ export const PlayerPlaylist = memo(function PlayerPlaylist({
               key={`${track.name}-${globalIdx}`}
               type="button"
               className={cn('audio-player-song-item', isCurrent && 'current')}
+              aria-current={isCurrent || undefined}
               onClick={(e) => handleClick(e, globalIdx)}
             >
               {/* Progress background for current track */}
               {isCurrent && <div ref={progressBgRef} className="audio-player-song-progress-bg" style={{ width: '0%' }} />}
-              <span className="audio-player-song-index">{isCurrent ? <Icon icon="ri:play-fill" /> : localIdx + 1}</span>
+              <span className="audio-player-song-index">{isCurrent ? <RiPlayFill aria-hidden="true" /> : localIdx + 1}</span>
               <span className="audio-player-song-title">{track.name}</span>
               <span className="audio-player-song-artist">
                 {isCurrent ? <TrackTimeDisplay timeStore={timeStore} /> : track.artist}

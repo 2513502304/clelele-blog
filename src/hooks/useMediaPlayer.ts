@@ -11,9 +11,12 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPlaybackTimeStore, type PlaybackTimeStore } from '../lib/playback-time-store';
 import {
   $activePlayerId,
+  claimActivePlayer,
   getStoredMode,
   getStoredVolume,
   type PlayMode,
+  releaseActivePlayer,
+  reservePlayback,
   setStoredMode,
   setStoredVolume,
 } from '../store/player';
@@ -65,18 +68,38 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  const playAttempt = useRef(0);
+  const requestPlay = useCallback(async (el: HTMLMediaElement) => {
+    const attempt = reservePlayback();
+    playAttempt.current = attempt;
+    try {
+      await el.play();
+    } catch (reason) {
+      // A denied play() may never dispatch a media error. A late rejection
+      // from a previous song must not replace the active song's controls.
+      if (attempt !== playAttempt.current || el !== getElementRef.current()) return;
+      playAttempt.current = 0;
+      const interrupted = reason instanceof DOMException && reason.name === 'AbortError';
+      setState((s) => ({
+        ...s,
+        playing: false,
+        loading: false,
+        error: interrupted ? s.error : 'Failed to play media',
+      }));
+    }
+  }, []);
+
   const loadAndPlay = useCallback(
     (index: number) => {
       const el = getElementRef.current();
       const currentTracks = tracksRef.current;
       if (!el || !currentTracks[index]) return;
       el.src = getUrlRef.current(currentTracks[index]);
-      el.play().catch(() => {});
-      $activePlayerId.set(playerId);
       timeStore.reset();
-      setState((s) => ({ ...s, currentIndex: index, loading: true, error: null }));
+      setState((s) => ({ ...s, currentIndex: index, playing: false, loading: true, error: null }));
+      void requestPlay(el);
     },
-    [playerId, timeStore],
+    [requestPlay, timeStore],
   );
   loadAndPlayRef.current = loadAndPlay;
 
@@ -118,11 +141,28 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
 
     const onTimeUpdate = () => timeStore.setCurrentTime(el.currentTime);
     const onDurationChange = () => timeStore.setDuration(el.duration || 0);
-    const onPlaying = () => setState((s) => ({ ...s, playing: true, loading: false, error: null }));
-    const onPause = () => setState((s) => ({ ...s, playing: false }));
+    const onPlaying = () => {
+      if (el.paused || el !== getElementRef.current()) return;
+      // A stalled track may emit playing again without a new play() call.
+      // Keep its original order rather than treating a buffer refill as user intent.
+      if (!claimActivePlayer(playerId, playAttempt.current || undefined)) {
+        el.pause();
+        return;
+      }
+      setState((s) => ({ ...s, playing: true, loading: false, error: null }));
+    };
+    const onPause = () => {
+      if (el.paused) playAttempt.current = 0;
+      releaseActivePlayer(playerId);
+      setState((s) => ({ ...s, playing: false, loading: false }));
+    };
     const onWaiting = () => setState((s) => ({ ...s, loading: true }));
-    const onError = () => setState((s) => ({ ...s, playing: false, loading: false, error: 'Failed to load media' }));
+    const onError = () => {
+      releaseActivePlayer(playerId);
+      setState((s) => ({ ...s, playing: false, loading: false, error: 'Failed to load media' }));
+    };
     const onEnded = () => {
+      releaseActivePlayer(playerId);
       const currentTracks = tracksRef.current;
       const prev = stateRef.current;
       if (currentTracks.length === 0) {
@@ -149,6 +189,7 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
     el.addEventListener('ended', onEnded);
 
     return () => {
+      releaseActivePlayer(playerId);
       el.removeEventListener('timeupdate', onTimeUpdate);
       el.removeEventListener('durationchange', onDurationChange);
       el.removeEventListener('playing', onPlaying);
@@ -157,7 +198,7 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
       el.removeEventListener('error', onError);
       el.removeEventListener('ended', onEnded);
     };
-  }, [boundElement, timeStore]);
+  }, [boundElement, playerId, timeStore]);
 
   // Pause when another player starts
   useEffect(() => {
@@ -171,14 +212,14 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
       const el = getElementRef.current();
       if (!el || tracksRef.current.length === 0) return;
       const targetIndex = index ?? state.currentIndex;
-      if (index != null || !el.src) {
+      if (index != null || !el.src || el.error) {
         loadAndPlay(targetIndex);
       } else {
-        el.play().catch(() => {});
-        $activePlayerId.set(playerId);
+        setState((s) => ({ ...s, loading: true, error: null }));
+        void requestPlay(el);
       }
     },
-    [state.currentIndex, loadAndPlay, playerId],
+    [state.currentIndex, loadAndPlay, requestPlay],
   );
 
   const pause = useCallback(() => {

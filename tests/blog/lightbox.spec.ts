@@ -1,5 +1,117 @@
 import { expect, test } from '@playwright/test';
 
+for (const width of [390, 1280]) {
+  test(`the local article image reserves its final space at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let requested = false;
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/img/cover/3.webp') {
+        requested = true;
+        await pending;
+      }
+      return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+    });
+    const image = page.locator('img.markdown-image[alt="示例图片"]');
+    const spoiler = page.locator('.spoiler.blur').first();
+    const size = () => image.evaluate((img) => img.closest('figure')?.getBoundingClientRect().height ?? 0);
+    let before = 0;
+    try {
+      await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.code-block-wrapper button').first()).toBeAttached();
+      await spoiler.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect.poll(() => requested).toBe(true);
+      await expect(image).not.toHaveClass(/loaded/);
+      before = await size();
+    } finally {
+      release();
+    }
+    await expect(image).toHaveClass(/loaded/);
+    expect(before).toBeGreaterThan(140);
+    expect(Math.abs((await size()) - before)).toBeLessThan(2);
+    await spoiler.click();
+    await expect(spoiler).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.pageErrors()).toEqual([]);
+  });
+}
+
+for (const [width, height] of [
+  [200, 100],
+  [650, 1500],
+]) {
+  test(`the ${width}×${height} local placeholder keeps its width, height and caption after decoding`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== '/img/cover/3.webp') {
+        return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+      }
+      await pending;
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
+      });
+    });
+    const image = page.locator('img.markdown-image[alt="示例图片"]');
+    const figure = page.locator('figure').filter({ has: image });
+    const geometry = () => figure.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight]);
+    let before: number[];
+    try {
+      await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
+      // Reuse the article's figure, caption and enhancement path with two
+      // intrinsic sizes that the wide demo illustration does not exercise.
+      await image.evaluate(
+        (img, [w, h]) => {
+          img.setAttribute('width', String(w));
+          img.setAttribute('height', String(h));
+          const wrapper = img.closest('figure');
+          wrapper?.style.setProperty('--image-width', `${w}px`);
+          wrapper?.style.setProperty('--image-ratio', `${w} / ${h}`);
+        },
+        [width, height],
+      );
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).not.toHaveClass(/loaded/);
+      before = await geometry();
+    } finally {
+      release();
+    }
+    await expect(image).toHaveClass(/loaded/);
+    await expect(figure.locator('figcaption')).toBeVisible();
+    expect(before[0]).toBe(Math.round(Math.min(width, (720 * 0.7 * width) / height)));
+    expect(await geometry()).toEqual(before);
+  });
+}
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('article images and captions do not require the lightbox script', async ({ page }) => {
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+    });
+    await page.goto('/post/markdown-features');
+    const image = page.locator('img.markdown-image[alt="示例图片"]');
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveCSS('opacity', '1');
+    await expect(page.locator('figcaption').filter({ hasText: '示例图片' })).toBeVisible();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const dimensions = await image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+    await expect(image).toHaveAttribute('width', String(dimensions[0]));
+    await expect(image).toHaveAttribute('height', String(dimensions[1]));
+  });
+});
+
 test('readers can open images and adjust zoom when the preference store is blocked', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

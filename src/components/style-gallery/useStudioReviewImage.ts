@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { studioRequest } from '@lib/style-gallery-studio-client';
 import type { GenerationPlatform } from '@lib/style-gallery-generation-settings';
+import { studioRequest } from '@lib/style-gallery-studio-client';
+import { useEffect, useState } from 'react';
 
 export type Thumbnails = Map<string, { blob: Promise<Blob>; controller: AbortController; users: number }>;
 export type ThumbnailProps = { pool: Thumbnails; url?: string; platform?: GenerationPlatform; credential: string };

@@ -7,10 +7,10 @@
  */
 
 import { usePlaybackFormattedTime, usePlaybackProgress } from '@hooks/usePlaybackTime';
-import { Icon } from '@iconify/react';
 import type { PlaybackTimeStore } from '@lib/playback-time-store';
 import { cn } from '@lib/utils';
 import { memo, useRef } from 'react';
+import { RiPlayFill } from 'react-icons/ri';
 import type { VideoTrack } from './utils';
 
 interface VideoPlaylistProps {
@@ -18,6 +18,7 @@ interface VideoPlaylistProps {
   currentIndex: number;
   timeStore: PlaybackTimeStore;
   onTrackSelect: (index: number) => void;
+  onTogglePlay: () => void;
   onSeek: (time: number) => void;
 }
 
@@ -31,6 +32,7 @@ export const VideoPlaylist = memo(function VideoPlaylist({
   currentIndex,
   timeStore,
   onTrackSelect,
+  onTogglePlay,
   onSeek,
 }: VideoPlaylistProps) {
   const progressBgRef = useRef<HTMLDivElement>(null);
@@ -38,6 +40,7 @@ export const VideoPlaylist = memo(function VideoPlaylist({
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>, index: number) => {
     if (index === currentIndex) {
+      if (e.detail === 0 || !timeStore.getDuration()) return onTogglePlay();
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       onSeek(ratio * timeStore.getDuration());
@@ -56,10 +59,11 @@ export const VideoPlaylist = memo(function VideoPlaylist({
               key={`${track.url}-${index}`}
               type="button"
               className={cn('audio-player-song-item', isCurrent && 'current')}
+              aria-current={isCurrent || undefined}
               onClick={(e) => handleClick(e, index)}
             >
               {isCurrent && <div ref={progressBgRef} className="audio-player-song-progress-bg" style={{ width: '0%' }} />}
-              <span className="audio-player-song-index">{isCurrent ? <Icon icon="ri:play-fill" /> : index + 1}</span>
+              <span className="audio-player-song-index">{isCurrent ? <RiPlayFill aria-hidden="true" /> : index + 1}</span>
               <span className="audio-player-song-title">{track.name}</span>
               <span className="audio-player-song-artist">
                 {isCurrent ? <TrackTimeDisplay timeStore={timeStore} /> : (track.author ?? '')}
