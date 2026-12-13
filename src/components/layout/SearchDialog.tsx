@@ -5,7 +5,7 @@ import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import { useStore } from '@nanostores/react';
 import { $activeModal, $isSearchOpen, closeModal, openSearch } from '@store/modal';
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseCircleFill, RiCloseLine, RiSearchLine } from 'react-icons/ri';
 import { PostSearchResults } from './PostSearchResults';
 import { SearchDestinations } from './SearchDestinations';
@@ -177,28 +177,34 @@ export default function SearchDialog() {
 export function SearchTrigger({ className, locale }: { className?: string; locale: string }) {
   const isMounted = useIsMounted();
   const { t } = useTranslation(locale);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const showSearch = useCallback(() => {
+    // A pointer tap may leave focus on the body in WebKit. Give the
+    // dialog a real return target, including a tap queued before hydration.
+    trigger.current?.focus({ preventScroll: true });
+    openSearch();
+  }, []);
 
   useEffect(() => {
     const header = document.querySelector('#site-header[data-pending-search]');
     if (!header) return;
     header.removeAttribute('data-pending-search');
-    if (!$activeModal.get().type) openSearch();
-  }, []);
+    if (!$activeModal.get().type) showSearch();
+  }, [showSearch]);
 
-  const title = useMemo(() => {
-    if (!isMounted) return undefined;
-    return t('search.searchShortcut', { shortcut: isMac() ? '⌘K' : 'Ctrl+K' });
-  }, [isMounted, t]);
+  const shortcut = isMounted ? (isMac() ? 'Meta+K' : 'Control+K') : undefined;
 
   return (
     <button
       type="button"
+      ref={trigger}
       data-search-trigger
-      onClick={openSearch}
+      onClick={showSearch}
       className={cn('cursor-pointer transition duration-300 hover:scale-125', className)}
       aria-label={t('common.search')}
       aria-haspopup="dialog"
-      title={title}
+      aria-keyshortcuts={shortcut}
+      title={shortcut && t('search.searchShortcut', { shortcut: shortcut === 'Meta+K' ? '⌘K' : 'Ctrl+K' })}
     >
       <RiSearchLine className="size-8" aria-hidden="true" />
     </button>
