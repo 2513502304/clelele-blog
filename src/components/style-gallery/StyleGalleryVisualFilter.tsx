@@ -1,5 +1,4 @@
 import Popover from '@components/ui/popover';
-import { Icon } from '@iconify/react';
 import { getRangeValueAtPointer } from '@lib/range-input';
 import { getStyleGalleryClipboardImage } from '@lib/style-gallery-visual-clipboard';
 import {
@@ -11,6 +10,15 @@ import {
 } from '@lib/style-gallery-visual-types';
 import { cn } from '@lib/utils';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  RiArrowDownSLine,
+  RiClipboardLine,
+  RiErrorWarningLine,
+  RiImageAddLine,
+  RiLoader4Line,
+  RiScan2Line,
+  RiSearchEyeLine,
+} from 'react-icons/ri';
 
 export type { StyleGalleryVisualFilterLabels } from '@lib/style-gallery-visual-types';
 
@@ -31,7 +39,7 @@ async function computeVisualFeature(nextFile: File): Promise<StyleGalleryVisualF
   return computeStyleGalleryVisualFeatureFromFile(nextFile);
 }
 
-const IMAGE_MODES: StyleGalleryVisualSearchMode[] = ['combined', 'near-duplicate', 'semantic'];
+const IMAGE_MODES = ['combined', 'near-duplicate', 'semantic'] as const;
 
 /**
  * 三个 Gallery 列表页共用的视觉筛选器。原图只在浏览器本地解码和推理，API 收到的是固定宽度特征；
@@ -78,6 +86,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     searchController.current?.abort();
     searchController.current = null;
     setLoading(false);
+    setError(null);
   }, []);
 
   const prepareFeature = useCallback((nextFile: File): Promise<StyleGalleryVisualFeature> => {
@@ -95,7 +104,6 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     (nextFile: File | null) => {
       cancelPendingSearch();
       setFile(nextFile);
-      setError(null);
       preparedFeature.current = null;
       if (nextFile) void prepareFeature(nextFile);
     },
@@ -113,6 +121,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
       if (result.status === 'empty') return;
       event.preventDefault();
       if (result.status === 'unsupported') {
+        cancelPendingSearch();
         setError(labels.unsupportedImage);
         return;
       }
@@ -120,7 +129,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     };
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [labels.unsupportedImage, open, selectFile, tab]);
+  }, [cancelPendingSearch, labels.unsupportedImage, open, selectFile, tab]);
 
   async function runSearch() {
     if (loading || (tab === 'image' && !file)) return;
@@ -144,9 +153,12 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
         signal: controller.signal,
       });
       if (!response.ok) throw new Error((await response.text()) || `HTTP ${response.status}`);
-      const data = (await response.json()) as { matches?: string[] };
+      const data = (await response.json()) as { matches?: unknown } | null;
       if (generation !== searchGeneration.current) return;
-      const identities = new Set(data.matches ?? []);
+      // A missing or malformed result is not a successful search with zero matches.
+      if (!Array.isArray(data?.matches) || !data.matches.every((id) => typeof id === 'string' && id.length > 0))
+        throw new Error('Invalid visual search result');
+      const identities = new Set<string>(data.matches);
       setMatchCount(identities.size);
       onResults(identities);
       setOpen(false);
@@ -165,13 +177,19 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
   function reset() {
     cancelPendingSearch();
     setMatchCount(null);
-    setError(null);
     onResults(null);
+  }
+
+  // Closing the popover lets a search finish in the background. Editing its
+  // inputs supersedes that work while preserving the last applied results.
+  function changeRange(next: number) {
+    if (next !== range && (searchController.current || error)) cancelPendingSearch();
+    setRange(next);
   }
 
   function applyRange(input: HTMLInputElement, next: number) {
     input.valueAsNumber = next;
-    setRange(next);
+    changeRange(next);
   }
 
   const modeLabels: Record<Exclude<StyleGalleryVisualSearchMode, 'palette'>, string> = {
@@ -185,6 +203,8 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     semantic: labels.semanticHelp,
   };
 
+  const SearchIcon = loading ? RiLoader4Line : RiSearchEyeLine;
+  const TriggerIcon = loading ? RiLoader4Line : error ? RiErrorWarningLine : RiScan2Line;
   return (
     <Popover
       open={open}
@@ -201,7 +221,11 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
               <button
                 type="button"
                 key={candidate}
-                onClick={() => setTab(candidate)}
+                aria-pressed={tab === candidate}
+                onClick={() => {
+                  if (candidate !== tab) cancelPendingSearch();
+                  setTab(candidate);
+                }}
                 className={cn(
                   'h-9 rounded-sm font-bold text-sm transition',
                   tab === candidate ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
@@ -227,14 +251,14 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
                   {previewUrl ? (
                     <img src={previewUrl} alt="" className="size-full object-cover" />
                   ) : (
-                    <Icon icon="ri:image-add-line" className="size-6 text-muted-foreground" />
+                    <RiImageAddLine aria-hidden="true" className="size-6 text-muted-foreground" />
                   )}
                 </span>
                 <span className="min-w-0">
                   <span className="block font-bold text-sm">{labels.chooseImage}</span>
                   <span className="block truncate text-muted-foreground text-xs">{file?.name ?? 'PNG / JPEG / WebP'}</span>
                   <span className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
-                    <Icon icon="ri:clipboard-line" className="size-3.5 shrink-0" />
+                    <RiClipboardLine aria-hidden="true" className="size-3.5 shrink-0" />
                     <span>{labels.pasteImageHint}</span>
                   </span>
                 </span>
@@ -250,9 +274,13 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
                   <button
                     type="button"
                     key={candidate}
-                    title={modeHelp[candidate as Exclude<StyleGalleryVisualSearchMode, 'palette'>]}
-                    aria-label={`${modeLabels[candidate as Exclude<StyleGalleryVisualSearchMode, 'palette'>]}: ${modeHelp[candidate as Exclude<StyleGalleryVisualSearchMode, 'palette'>]}`}
-                    onClick={() => setMode(candidate as Exclude<StyleGalleryVisualSearchMode, 'palette'>)}
+                    title={modeHelp[candidate]}
+                    aria-label={`${modeLabels[candidate]}: ${modeHelp[candidate]}`}
+                    aria-pressed={mode === candidate}
+                    onClick={() => {
+                      if (candidate !== mode) cancelPendingSearch();
+                      setMode(candidate);
+                    }}
                     className={cn(
                       'min-h-9 rounded-md border px-2 font-medium text-xs transition',
                       mode === candidate
@@ -260,7 +288,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
                         : 'border-border text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {modeLabels[candidate as Exclude<StyleGalleryVisualSearchMode, 'palette'>]}
+                    {modeLabels[candidate]}
                   </button>
                 ))}
               </div>
@@ -272,7 +300,10 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
                   type="color"
                   aria-label={labels.paletteTab}
                   value={color}
-                  onChange={(event) => setColor(event.currentTarget.value)}
+                  onChange={(event) => {
+                    cancelPendingSearch();
+                    setColor(event.currentTarget.value);
+                  }}
                   className="size-12 cursor-pointer rounded-sm border-0 bg-transparent p-0"
                 />
                 <span className="font-mono text-sm uppercase tabular-nums">{color}</span>
@@ -295,7 +326,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
               aria-describedby={rangeHelpId}
               // 原生 input 作为键盘与浏览器回退；Pointer Capture 负责连续拖动，移出滑轨后也不会中断。
               onInput={(event) => {
-                if (rangePointerId.current === null) setRange(event.currentTarget.valueAsNumber);
+                if (rangePointerId.current === null) changeRange(event.currentTarget.valueAsNumber);
               }}
               onPointerDown={(event) => {
                 if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
@@ -332,15 +363,19 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
             </span>
           </div>
 
-          {error && <p className="mt-3 text-red-500 text-xs">{error}</p>}
+          {error && (
+            <p role="alert" className="mt-3 text-red-600 text-xs dark:text-red-300">
+              {error}
+            </p>
+          )}
           <div className="mt-4 flex items-center justify-between gap-2 border-border border-t pt-3">
             <button
               type="button"
-              onClick={reset}
-              disabled={matchCount === null}
+              onClick={loading ? cancelPendingSearch : reset}
+              disabled={!loading && matchCount === null}
               className="h-9 px-2 text-muted-foreground text-xs disabled:opacity-40"
             >
-              {labels.reset}
+              {loading ? labels.cancel : labels.reset}
             </button>
             <button
               type="button"
@@ -348,10 +383,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
               disabled={loading || (tab === 'image' && !file)}
               className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 font-bold text-primary-foreground text-xs disabled:opacity-50"
             >
-              <Icon
-                icon={loading ? 'ri:loader-4-line' : 'ri:search-eye-line'}
-                className={cn('size-4', loading && 'animate-spin')}
-              />
+              <SearchIcon aria-hidden="true" className={cn('size-4', loading && 'motion-safe:animate-spin')} />
               {loading ? labels.searching : labels.search}
             </button>
           </div>
@@ -360,15 +392,17 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     >
       <button
         type="button"
+        aria-busy={loading}
+        title={error ?? (loading ? labels.searching : undefined)}
         className={cn(
-          'inline-flex h-10 items-center gap-2 rounded-md border border-border bg-background px-3 font-bold text-sm transition hover:border-primary/60',
+          'gallery-visual-filter inline-flex h-10 min-w-0 items-center gap-2 rounded-md border border-border bg-background px-3 font-bold text-sm transition hover:border-primary/60',
           matchCount !== null && 'border-primary text-primary',
           triggerClassName,
         )}
       >
-        <Icon icon="ri:scan-2-line" className="size-4" />
+        <TriggerIcon aria-hidden="true" className={cn('size-4 shrink-0', loading && 'motion-safe:animate-spin')} />
         <span>{matchCount === null ? labels.trigger : labels.matches.replace('{count}', String(matchCount))}</span>
-        <Icon icon="ri:arrow-down-s-line" className="size-4" />
+        <RiArrowDownSLine aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </Popover>
   );

@@ -1,9 +1,11 @@
+@import "./scenery-frames.css";
+
 .scenery-controls {
   --scenery-gap: 12px;
   display: grid;
   gap: var(--scenery-gap);
 }
-.scenery-preview {
+.scenery-miniature {
   position: relative;
   isolation: isolate;
   aspect-ratio: 3;
@@ -14,22 +16,28 @@
     inset 0 0 0 1px rgb(255 255 255 / 20%),
     0 6px 16px rgb(0 0 0 / 8%);
 }
-.scenery-preview > img {
+.scenery-miniature > img {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.scenery-preview .banner-copy {
+.scenery-miniature .banner-copy {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
-  padding: 16px;
+  padding: 0 16px;
 }
-.scenery-preview .banner-copy h1 {
-  font-size: calc(15px * var(--scene-text-size, 100) / 100);
+.scenery-miniature .banner-copy h1 {
+  font-size: calc(clamp(9px, 64px / var(--preview-ratio, 3), 15px) * var(--scene-text-size, 100) / 100);
   text-align: center;
+}
+.scenery-type-sample {
+  width: 100%;
+  min-width: 0;
+  max-height: 112px;
+  margin-bottom: 4px;
 }
 /* Preserve the exact cover crop but leave the first choices in reach on portrait screens. */
 .scenery-preview-strip[data-compact="true"] {
@@ -40,7 +48,7 @@
 }
 .scenery-preview-strip[data-compact="true"][data-enlarged="false"] .scenery-preview {
   flex: none;
-  width: min(46%, 156px * var(--preview-ratio));
+  width: min(42%, 156px * var(--preview-ratio));
   container-type: inline-size;
 }
 .scenery-preview-strip[data-compact="true"][data-enlarged="false"] .banner-copy {
@@ -52,35 +60,28 @@
 .scenery-preview-meta {
   min-width: 0;
   flex: 1;
+  display: grid;
+  gap: 8px;
+  container-type: inline-size;
 }
-.scenery-preview-meta span {
-  display: block;
-  color: var(--panel-caption);
-  font-size: 10px;
-  text-wrap: balance;
+.scenery-preview-strip[data-compact="false"] .scenery-preview-meta {
+  margin-top: var(--scenery-gap);
 }
-.scenery-preview-meta strong {
-  display: block;
-  margin-top: 5px;
-  font-size: 14px;
-  text-wrap: balance;
-}
-.scenery-preview-meta button {
+.scenery-zoom {
   display: flex;
-  gap: 5px;
   align-items: center;
   justify-content: center;
-  margin-top: 10px;
-  padding: 6px 7px;
+  gap: 4px;
+  min-width: 32px;
+  min-height: 32px;
+  padding-inline: 7px;
   letter-spacing: normal;
-  text-wrap: balance;
-  min-height: 34px;
   border-radius: 10px;
   background: var(--panel-highlight);
   color: var(--panel-ink);
   font-size: 11px;
 }
-.scenery-preview-meta button svg {
+.scenery-zoom svg {
   flex: none;
   font-size: 16px;
 }
@@ -88,15 +89,97 @@
   flex-direction: column-reverse;
   align-items: stretch;
 }
-.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+
+/* A two-by-two contact sheet fits beside a portrait preview. A wide or
+   enlarged preview uses one row below or above the image instead. */
+.scenery-artworks {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px 9px;
+  border: 0;
 }
-.scenery-preview-strip[data-enlarged="true"] .scenery-preview-meta button {
-  margin-top: 0;
-  flex: none;
+.scenery-artworks label {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  gap: 5px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: normal;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.scenery-artworks input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  z-index: 1;
+}
+.scenery-artworks label .scenery-look {
+  height: 43px;
+  border-radius: 9px;
+}
+.scenery-artworks img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+}
+.scenery-artworks input:checked + .scenery-look {
+  outline: 2px solid var(--panel-ink);
+  outline-offset: 2px;
+}
+.scenery-artworks label:hover,
+.scenery-artworks input:checked ~ :last-child {
+  color: var(--panel-ink);
+}
+.scenery-artworks label:hover .scenery-look {
+  border-color: currentColor;
+}
+.scenery-artworks label:has(:focus-visible) {
+  outline: 2px dashed currentColor;
+  outline-offset: 4px;
+}
+@container (max-width: 235px) {
+  .scenery-artworks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenery-artworks label .scenery-look {
+    height: 34px;
+  }
+  .scenery-zoom span {
+    display: none;
+  }
+}
+@container (max-width: 156px) {
+  .scenery-artworks label {
+    font-size: 10.5px;
+  }
+}
+/* Leave the first light preset in sight even when the labels wrap. */
+@media (max-height: 740px) {
+  .scenery-frames {
+    margin-bottom: 0;
+  }
+  .scenery-controls {
+    --scenery-gap: 9px;
+  }
+  .scenery-looks .scenery-look {
+    height: 50px;
+  }
+}
+@media (forced-colors: active) {
+  .scenery-artworks input:checked + .scenery-look {
+    outline-color: Highlight;
+  }
 }
 .scenery-preview-label {
   position: absolute;
@@ -226,11 +309,29 @@
   height: 100%;
   object-fit: cover;
 }
-/* A small landscape keeps filters comparable even on a page with no usable image. */
-.scenery-look > i {
-  background:
-    radial-gradient(circle at 67% 36%, #fce0a0 0 9%, transparent 10%), linear-gradient(155deg, transparent 59%, #386161 60%),
-    linear-gradient(25deg, #779990 0 37%, transparent 38%), linear-gradient(#7cadc3, #f5caa7 80%);
+.scenery-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.scenery-recovery .appearance-caption {
+  flex: 1 1 130px;
+  margin: 0;
+}
+.scenery-recovery button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  min-height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--panel-ink);
+  background: var(--panel-highlight);
+}
+.scenery-recovery button:disabled {
+  opacity: 0.6;
 }
 .scenery-looks [aria-pressed="true"] > .scenery-look,
 .scenery-effects [aria-pressed="true"] > .scenery-effect-art {

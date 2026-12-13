@@ -27,6 +27,7 @@
 @import "./components/gallery-stack.css";
 
 @import "./theme/appearance.css";
+@import "./components/floating-tools.css";
 @import "./theme/reading.css";
 @import "./theme/chapters.css";
 @import "./components/gallery-controls.css";

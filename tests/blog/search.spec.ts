@@ -55,8 +55,16 @@ test('quick links work before loading Pagefind and native focus stays inside the
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  // The emulated browser platform can differ from the host running Playwright.
-  await page.keyboard.press((await trigger.getAttribute('title'))?.includes('⌘') ? 'Meta+k' : 'Control+k');
+  // A focused tooltip can own the title. The advertised shortcut stays on the button.
+  await expect(trigger).toHaveAttribute('aria-keyshortcuts', /^(Meta|Control)\+K$/);
+  const shortcut = (await trigger.getAttribute('aria-keyshortcuts')) === 'Meta+K' ? 'Meta+k' : 'Control+k';
+  const origin = page.locator('#site-header a:visible').first();
+  await origin.focus();
+  await page.keyboard.press(shortcut);
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(origin).toBeFocused();
+  await page.keyboard.press(shortcut);
   await expect(field).toBeFocused();
   expect(requests).toEqual([]);
   await field.press('ArrowDown');

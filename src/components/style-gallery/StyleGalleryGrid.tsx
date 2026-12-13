@@ -1,6 +1,6 @@
-import { Icon } from '@iconify/react';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { RiLayoutMasonryLine } from 'react-icons/ri';
 import { getMasonryPositions } from '@/lib/style-gallery-layout';
 
 /** URL state makes the display choice shareable and restores it on back navigation. */
@@ -26,7 +26,7 @@ export function StyleGalleryLayoutToggle({
       onClick={onChange}
       className="gallery-view-toggle inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm"
     >
-      <Icon icon="ri:layout-masonry-line" className="size-4" />
+      <RiLayoutMasonryLine aria-hidden="true" className="size-4" />
       {label}
       <span className="gallery-toggle-status" aria-hidden="true">
         {masonry ? '✓' : ''}
@@ -53,12 +53,20 @@ export default function StyleGalleryGrid({ children, masonry = false }: { childr
     let previousColumns = -1;
     let previousGap = -1;
     let previousCardWidth = -1;
+    let resizeFrame: number | undefined;
+    let pendingStart = Infinity;
     const tops: number[] = [];
     const write = (element: HTMLElement, property: string, value: string) => {
       if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
     };
     const arrange = (firstChanged = 0, remeasure = false) => {
       if (!masonry) return;
+      // A synchronous append, reorder or reading change can arrive between a
+      // measurement and its frame. Include those dirty rows in the same pass.
+      const earliest = Math.min(firstChanged, pendingStart);
+      pendingStart = Infinity;
+      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+      resizeFrame = undefined;
       const style = getComputedStyle(grid);
       const columns = style.gridTemplateColumns.split(' ').length;
       const gap = Number.parseFloat(style.columnGap) || 16;
@@ -74,7 +82,7 @@ export default function StyleGalleryGrid({ children, masonry = false }: { childr
       const start =
         widthChanged || remeasure || columns !== previousColumns || gap !== previousGap
           ? 0
-          : Math.floor(firstChanged / columns) * columns;
+          : Math.floor(earliest / columns) * columns;
       previousCardWidth = cardWidth;
       previousColumns = columns;
       previousGap = gap;
@@ -117,7 +125,14 @@ export default function StyleGalleryGrid({ children, masonry = false }: { childr
           firstChanged = Math.min(firstChanged, cards.indexOf(card));
         }
       }
-      if (Number.isFinite(firstChanged)) arrange(firstChanged);
+      if (!Number.isFinite(firstChanged)) return;
+      // Changing the observed grid height inside ResizeObserver can trigger
+      // an undeliverable notification. Only defer resize writes, never initial layout.
+      pendingStart = Math.min(pendingStart, firstChanged);
+      resizeFrame ??= requestAnimationFrame(() => {
+        resizeFrame = undefined;
+        arrange(pendingStart);
+      });
     });
     // Keep artwork/text mounted and painted on reverse scrolling. Only distant
     // glass controls stop requesting backdrop surfaces; overscan restores their
@@ -163,6 +178,7 @@ export default function StyleGalleryGrid({ children, masonry = false }: { childr
     if (masonry) observer.observe(grid);
     return () => {
       syncRef.current = () => {};
+      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
       observer.disconnect();
       proximity?.disconnect();
       window.removeEventListener('reading-change', readingChanged);

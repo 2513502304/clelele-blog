@@ -41,14 +41,8 @@ export default function SiteAssetPicker({
   const disabled = busy || reading || processing;
   useEffect(() => {
     const query = new URLSearchParams(location.search);
-    const measured = Number(query.get('frame'));
-    setRatio(
-      slot === 'avatar'
-        ? 1
-        : query.get('asset') === slot && measured >= 0.2 && measured <= 8
-          ? measured
-          : profileFrameRatio(slot, window.innerWidth, window.innerHeight),
-    );
+    const measured = query.get('asset') === slot ? Number(query.get('frame')) : undefined;
+    setRatio(profileFrameRatio(slot, window.innerWidth, window.innerHeight, measured));
     return () => {
       loadId.current++;
     };

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { fixturePng } from './fixture-image.mjs';
 
 async function openCuration(page: Page, name: string) {
   const trigger = page.getByRole('button', { name, exact: true });
@@ -13,6 +14,18 @@ const slug = '2026-09-14-a25e4e99486d';
 const svg =
   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rect width="640" height="900" fill="#ddadb8"/></svg>';
 
+/** Keep the background independent of the CDN while the real draft images use blob URLs. */
+async function stubGalleryImages(page: Page) {
+  await page.route('**/*', (route) => {
+    const request = route.request();
+    if (request.url().includes('/api/live2d')) return route.abort();
+    if (request.resourceType() === 'image' && !request.url().startsWith('blob:')) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: svg });
+    }
+    return route.continue();
+  });
+}
+
 for (const mobile of [false, true]) {
   for (const path of ['', '/index']) {
     test(`manual collection form keeps drafts and fits ${mobile ? 'mobile' : 'desktop'} ${path || 'preview'}`, async ({
@@ -20,13 +33,13 @@ for (const mobile of [false, true]) {
     }) => {
       if (mobile) await page.setViewportSize({ width: 390, height: 844 });
       let mutations = 0;
-      await page.route('**/*', async (route) => {
-        if (route.request().resourceType() === 'image') return route.fulfill({ contentType: 'image/svg+xml', body: svg });
-        if (route.request().url().includes('/api/style-gallery/') && route.request().method() !== 'GET') {
+      await stubGalleryImages(page);
+      await page.route('**/api/style-gallery/**', async (route) => {
+        if (route.request().method() !== 'GET') {
           mutations++;
           return route.fulfill({ status: 401 });
         }
-        return route.continue();
+        return route.fallback();
       });
       await page.goto(`/image-style-prompt-gallery${path}`, { waitUntil: 'domcontentloaded' });
       const management = page.locator('[data-gallery-management]');
@@ -54,7 +67,7 @@ for (const mobile of [false, true]) {
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((page.viewportSize()?.width ?? 0) + 1);
       await expect(dialog.getByRole('button', { name: '保存', exact: true })).toBeInViewport();
       expect(mutations).toBe(0);
-      await page.screenshot({ path: `/tmp/gallery51-collect-${mobile ? 'mobile' : 'desktop'}${path.replace('/', '-')}.png` });
+      await page.screenshot({ path: test.info().outputPath('collect.png') });
       page.once('dialog', (confirmation) => confirmation.accept());
       await dialog.getByRole('button', { name: '取消', exact: true }).click();
       await expect(dialog).not.toBeVisible();
@@ -188,6 +201,7 @@ for (const mobile of [false, true]) {
     page,
   }) => {
     await page.setViewportSize(mobile ? { width: 390, height: 650 } : { width: 1280, height: 720 });
+    await stubGalleryImages(page);
     await page.route('**/api/style-gallery/tags*', (route) =>
       route.fulfill({ json: { version: 1, updatedAt: new Date().toISOString(), items: { sample: ['插画', '现实'] } } }),
     );
@@ -197,10 +211,7 @@ for (const mobile of [false, true]) {
     await dialog.getByLabel('参考图片', { exact: true }).setInputFiles({
       name: 'sample.png',
       mimeType: 'image/png',
-      buffer: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
-        'base64',
-      ),
+      buffer: fixturePng,
     });
     const tags = dialog.getByRole('combobox', { name: '标签（选填）' });
     await tags.fill('插画');
@@ -209,35 +220,35 @@ for (const mobile of [false, true]) {
     expect(await scroll.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     await dialog.getByLabel('管理 token').scrollIntoViewIfNeeded();
     await expect(dialog.getByLabel('管理 token')).toBeInViewport();
+    await page.screenshot({ path: test.info().outputPath('scroll.png') });
     const pageY = await page.evaluate(() => window.scrollY);
     await dialog.getByLabel('模型反推 Prompt').hover();
     await page.mouse.wheel(0, 2500);
     await page.waitForTimeout(250);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
-    await page.screenshot({ path: `/tmp/gallery53-scroll-${mobile ? 'mobile' : 'desktop'}.png` });
   });
 }
 
 for (const mobile of [false, true]) {
   test(`local collection stack previews and removes images on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }) => {
+    await stubGalleryImages(page);
     await page.goto('/image-style-prompt-gallery', { waitUntil: 'domcontentloaded' });
     await openCuration(page, '收藏图片');
     if (mobile) await page.setViewportSize({ width: 390, height: 844 });
     const dialog = page.getByRole('dialog', { name: '收藏图片', exact: true });
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
-      'base64',
-    );
     const picker = dialog.getByLabel('参考图片', { exact: true });
-    await picker.setInputFiles({ name: 'sample-1.png', mimeType: 'image/png', buffer: png });
-    await picker.setInputFiles([2, 3].map((n) => ({ name: `sample-${n}.png`, mimeType: 'image/png', buffer: png })));
+    await picker.setInputFiles({ name: 'sample-1.png', mimeType: 'image/png', buffer: fixturePng });
+    await picker.setInputFiles([2, 3].map((n) => ({ name: `sample-${n}.png`, mimeType: 'image/png', buffer: fixturePng })));
     await dialog.evaluate(
       (element, bytes) => {
         const clipboardData = new DataTransfer();
         clipboardData.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }));
-        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+        const event = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
+        // Firefox constructs a new, empty DataTransfer for synthetic paste events.
+        if (!event.clipboardData?.files.length) Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+        element.dispatchEvent(event);
       },
-      [...png],
+      [...fixturePng],
     );
     await expect(dialog.getByRole('list', { name: '已选图片' })).toHaveCount(0);
     const stack = dialog.getByRole('button', { name: '预览 4 张参考图片' });
@@ -281,7 +292,7 @@ for (const mobile of [false, true]) {
     await page.keyboard.press('Escape');
     await expect(viewer).not.toBeVisible();
     await expect(dialog.getByLabel('模型反推 Prompt')).toHaveValue('Keep this draft');
-    await page.screenshot({ path: '/tmp/gallery54-collection.png' });
+    await page.screenshot({ path: test.info().outputPath('collection.png') });
     await dialog.getByRole('button', { name: '预览 3 张参考图片' }).click();
     await expect(viewer).toBeVisible();
     for (let remaining = 3; remaining > 0; remaining--) {
@@ -291,7 +302,7 @@ for (const mobile of [false, true]) {
     }
     await expect(viewer).not.toBeVisible();
     await expect(dialog.getByLabel('模型反推 Prompt')).toHaveValue('Keep this draft');
-    await picker.setInputFiles({ name: 'sample-1.png', mimeType: 'image/png', buffer: png });
+    await picker.setInputFiles({ name: 'sample-1.png', mimeType: 'image/png', buffer: fixturePng });
     await expect(dialog.getByRole('button', { name: '预览 1 张参考图片' })).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe('hidden');
     page.once('dialog', (confirmation) => confirmation.accept());
@@ -300,3 +311,50 @@ for (const mobile of [false, true]) {
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
   });
 }
+
+test('Japanese collection previews local images and keeps unsaved text and tags on cancel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let writes = 0;
+  await stubGalleryImages(page);
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET') {
+      if (request.url().includes('/api/style-gallery/')) writes++;
+      return route.abort();
+    }
+    return route.fallback();
+  });
+  await page.goto('/ja/image-style-prompt-gallery/index/', { waitUntil: 'domcontentloaded' });
+  await openCuration(page, '画像を保存');
+  const dialog = page.getByRole('dialog', { name: '画像を保存', exact: true });
+  await expect(dialog.getByRole('button', { name: '閉じる', exact: true })).toBeVisible();
+  const prompt = dialog.getByLabel('画像から生成したプロンプト');
+  await prompt.fill('夕暮れの海辺');
+  const tags = dialog.getByRole('combobox', { name: 'タグ（任意）' });
+  await tags.fill('水彩');
+  await tags.press('Enter');
+  const selected = dialog.getByRole('button', { name: '削除 水彩' });
+  await expect(selected).toBeVisible();
+  await dialog.getByLabel('参考画像', { exact: true }).setInputFiles({
+    name: 'draft.png',
+    mimeType: 'image/png',
+    buffer: fixturePng,
+  });
+  await dialog.getByRole('button', { name: '参考画像1枚をプレビュー' }).click();
+  const viewer = page.getByRole('dialog', { name: '参考画像のプレビュー', exact: true });
+  await expect(viewer.getByRole('button', { name: 'この画像を外す', exact: true })).toBeVisible();
+  await expect(viewer.locator('img[alt="draft.png"]')).toHaveJSProperty('naturalWidth', 1);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  let message = '';
+  page.once('dialog', (confirmation) => {
+    message = confirmation.message();
+    return confirmation.dismiss();
+  });
+  await dialog.getByRole('button', { name: 'キャンセル', exact: true }).click();
+  expect(message).toBe('未保存の変更を破棄しますか？');
+  await expect(prompt).toHaveValue('夕暮れの海辺');
+  await expect(selected).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '保存', exact: true })).toBeInViewport();
+  expect(writes).toBe(0);
+});

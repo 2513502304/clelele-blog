@@ -385,24 +385,6 @@ html[data-reading-motion="reduced"] :is(.appearance-panel, .appearance-reveal, .
   transition: none;
 }
 
-/* A transparent wrapper must not intercept the link underneath. Keep the
-   buttons in the tab order and make a keyboard focus visible immediately. */
-body[data-quiet-tools] [data-floating-group]:not(:has(:focus-visible)) {
-  pointer-events: none;
-}
-body[data-quiet-tools] [data-toolbar-toggle]:not(:focus-visible),
-body[data-quiet-tools] [data-live2d-wake="dormant"][data-live2d-policy="smart"]:not(:focus-visible) {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reading-motion="reduced"])
-    body[data-quiet-tools]
-    :is([data-toolbar-toggle], [data-live2d-wake="dormant"][data-live2d-policy="smart"]):not(:focus-visible) {
-    transition: opacity 140ms ease-out;
-  }
-}
-
 /* Keep controls a distinct, gently lit layer instead of using the page background. */
 html[data-appearance]:not([data-appearance="original"])
 :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, select, button.bg-background) {

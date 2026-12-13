@@ -1,7 +1,11 @@
 /** Explanations describe the rendered result, including bounds and safeguards that override a control. */
 const zh = {
+  artwork:
+    '站点图片随页面变化。三幅内置插画也能套用光影预设，原图和环境光设置会保留。站点图片加载失败时临时显示「湖上行舟」，不改动偏好。',
   sets: '整套搭配会更换配色、阅读排版、章节标题、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
   palette: '改变全站底色、卡片与强调色。图片保持原色；明暗模式仍由日月按钮控制，独立阅读设置不会被覆盖。',
+  frame:
+    '「舒展」沿用原来的横幅高度。「适中」约占屏幕高度的四成。「紧凑」只给标题和导航留出所需空间。长标题会自动撑开横幅，原图和取景设置都保留。',
   looks: '一次调整横幅的遮罩、色调与图片滤镜。取景、标题、环境光和页面特效保持当前设置；选中后仍可逐项微调。',
   ambientLooks: '同时调整环境光的强度、柔化、扩散、颜色和底衬。仅改变页面投影，不修改横幅图片或主题预设。',
   fontSize: '调整全站字号及以文字为基准的尺寸。越大越易阅读、占用空间越多；100% 是站点默认基准，设置面板自身保持稳定大小。',
@@ -61,6 +65,8 @@ const zh = {
   textFont: '为横幅标题单独选择跟随主题、圆体或衬线字体。不改变正文；字形取决于设备已有字体。',
   textWeight: '调整横幅标题笔画粗细。常规较轻，特粗更醒目；实际支持的字重取决于字体。',
   textColor: '横幅标题使用白色、墨色或当前主题正文色。可配合遮罩、阴影和不透明度保持对比度。',
+  textBackdrop:
+    '「自动」保留舒展横幅原来的样式，在适中和紧凑横幅上加柔光。柔光边缘渐淡，书笺带细边框。底色随文字明暗切换。选择无底衬可直接透出图片。',
   textSpacing: '调整横幅标题字距，单位为 1/100 em。越大字间更疏，0 为不额外加间距；长标题可能因此换行。',
   textShadow: '增强横幅标题背后的阴影。越大阴影越明显，0% 关闭；不影响正文的文字柔光。',
   effect: '选择樱花、雪、雨、萤火、星光、落叶、光斑或极光。装饰层不拦截点击，后台和减少动态效果时暂停；关闭可停止绘制。',
@@ -71,6 +77,8 @@ const zh = {
 export type HelpKey = keyof typeof zh;
 export type HelpLanguage = 'zh' | 'en' | 'ja';
 const en: Record<HelpKey, string> = {
+  artwork:
+    'Site photo follows each page. All three illustrations work with the light and color presets. A missing photo shows the lake temporarily without changing your choice.',
   sets: 'A set changes the palette, typography, headings, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set. Save up to six personal sets in this browser.',
   palette:
     'Changes page, card and accent colors, keeping artwork intact. The sun/moon controls light and dark; independent reading choices remain unchanged.',
@@ -105,6 +113,8 @@ const en: Record<HelpKey, string> = {
     'Glass reveals the background; solid improves separation and readability, including ambient reading backing. System contrast preferences take priority.',
   motion:
     'Diagonal reveal sweeps from bottom right to top left. Instant reduces animation and pauses particles. System reduced-motion preferences take priority.',
+  frame:
+    'Full keeps the original banner height. Mid uses about two fifths of the screen. Slim fits the title and navigation. All three expand for long titles and keep your image and focus point.',
   imageOpacity:
     'Banner image visibility only. 100% is fully visible; lower reveals its backing. Title and ambient projection have separate controls.',
   mask: 'Banner overlay strength. Higher gives stronger shading or mist; lower reveals the original. Mask style determines its distribution.',
@@ -158,6 +168,8 @@ const en: Record<HelpKey, string> = {
   textFont: 'Banner-only theme, rounded or serif typeface. Body text is unaffected; glyphs depend on installed fonts.',
   textWeight: 'Banner title stroke weight, from regular to extra bold. Supported weights depend on the font.',
   textColor: 'White, ink or current theme text color for the banner. Combine with mask, shadow and opacity for contrast.',
+  textBackdrop:
+    'Auto keeps the original Full banner and adds a soft glow to Mid and Slim. Bookplate frames the title with a fine rule. The backing adapts to the text color. None leaves the image clear.',
   textSpacing: 'Extra banner title spacing in 1/100 em. Higher is wider; 0 adds none. Wider spacing may wrap long titles.',
   textShadow: 'Banner title shadow strength. Higher is stronger, 0% off. Content text halos are independent.',
   effect:
@@ -170,6 +182,8 @@ const en: Record<HelpKey, string> = {
     'Particle visibility. Higher is stronger, lower subtler. Ambient light, banner and content images are unaffected.',
 };
 const ja: Record<HelpKey, string> = {
+  artwork:
+    'サイト画像はページごとに変わります。3つのイラストにも光と色のプリセットを使えます。サイト画像の読み込みに失敗した場合は、設定を変えず一時的に「湖上の帆船」を表示します。',
   sets: '配色、文字組み、見出し、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。このブラウザーに六つまで保存できます。',
   palette: 'ページ・カード・アクセントの色を変更します。画像と個別の文字設定は維持され、明暗は日月ボタンで変更します。',
   looks:
@@ -201,6 +215,8 @@ const ja: Record<HelpKey, string> = {
     'ガラスは背景を透かし、単色は読みやすさを優先します。単色は環境光の下地も厚くします。システムのコントラスト設定が優先されます。',
   motion:
     '対角線は右下から左上へテーマを切り替えます。即時切替は動きを減らし粒子も停止します。システムの視差効果軽減が優先です。',
+  frame:
+    '標準は元の高さ、中間は画面の約4割、低めは見出しとナビが収まる高さです。長い見出しに合わせて自動で広がります。元の画像と表示位置の設定は変わりません。',
   imageOpacity: 'バナー画像だけの不透明度です。100% は完全表示、小さいほど下地が透けます。タイトルと環境光は独立です。',
   mask: 'バナーのマスク強度です。大きいほど遮光や霧が強く、小さいほど原画に近づきます。分布はマスク方式で決まります。',
   maskStyle: '均一・上下グラデーション・周辺減光・上下遮光・中央の光・薄霧を選びます。強度と組み合わせ、元画像は変更しません。',
@@ -244,6 +260,8 @@ const ja: Record<HelpKey, string> = {
   textFont: 'バナー専用のテーマ字体・丸字・セリフ体です。本文は変わらず、字形は端末のフォントによります。',
   textWeight: 'バナータイトルの線の太さです。標準から極太へ変化し、対応する太さはフォントによります。',
   textColor: 'バナー文字を白・墨色・テーマ本文色から選びます。マスク・影・不透明度と合わせて読みやすさを調整します。',
+  textBackdrop:
+    '自動では標準のバナーはそのまま、中間と低めにはぼかしを加えます。蔵書票は細い罫線で囲みます。背景色は文字の明るさに合わせて変わります。なしを選ぶと画像がそのまま見えます。',
   textSpacing:
     'バナー文字の追加間隔です。単位は1/100 emで、大きいほど広く、0は追加なしです。長いタイトルは折り返すことがあります。',
   textShadow: 'バナー文字の影です。大きいほど目立ち、0% はオフです。本文の柔らかな光は別の設定です。',

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fixturePng } from './fixture-image.mjs';
 
 // Explicit test-server preload: exercise the real SSR routes without credentials or HF latency.
 // A reserved .invalid endpoint and in-memory profile writes make production mutations impossible.
@@ -120,12 +121,7 @@ objects['profile.v1.json'] = {
     height: 1,
   })),
 };
-const blobs = new Map(
-  [profileKey, historyKey].map((key) => [
-    key,
-    Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'),
-  ]),
-);
+const blobs = new Map([profileKey, historyKey].map((key) => [key, fixturePng]));
 let revision = 1;
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {

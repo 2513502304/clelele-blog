@@ -19,6 +19,7 @@ import {
   useGalleryTags,
 } from '@store/gallery-tags';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RiArrowDownSLine, RiCloseLine, RiPriceTag3Line } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import '@/styles/components/gallery-tags.css';
@@ -240,7 +241,7 @@ export function GalleryTagPills({
             $galleryTagEditor.set(slug);
           }}
         >
-          <Icon icon="ri:price-tag-3-line" className="size-3.5" />
+          <RiPriceTag3Line aria-hidden="true" className="size-3.5" />
         </button>
       )}
     </nav>
@@ -298,14 +299,18 @@ export function GalleryTagFilter({
   const text = labels(locale);
   const vocabulary = useMemo(() => getGalleryTagVocabulary(index), [index]);
   return (
-    <div className="flex items-center gap-1" data-gallery-tag-filter>
-      <label className="relative">
-        <Icon icon="ri:price-tag-3-line" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
+    <div className="flex min-w-0 max-w-full items-center gap-1" data-gallery-tag-filter>
+      <label className="relative min-w-0 flex-1">
+        <RiPriceTag3Line
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+        />
         <select
           aria-label={text.tags}
+          title={value ? `#${value}` : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 max-w-48 appearance-none rounded-md border border-border bg-background pr-7 pl-9 text-sm focus:border-primary"
+          className="h-10 w-full appearance-none text-ellipsis rounded-md border border-border bg-background pr-7 pl-9 text-sm focus:border-primary"
           disabled={status === 'loading' || status === 'idle'}
         >
           <option value="">{status === 'loading' || status === 'idle' ? text.loading : text.all}</option>
@@ -316,6 +321,10 @@ export function GalleryTagFilter({
             </option>
           ))}
         </select>
+        <RiArrowDownSLine
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 right-2 size-4 text-muted-foreground"
+        />
       </label>
       {status === 'error' && (
         <button type="button" title={text.failed} onClick={() => void loadGalleryTags()} className="text-primary text-sm">
@@ -622,7 +631,7 @@ export function GalleryTagEditor({ locale = 'zh' }: { locale?: string }) {
                         onClick={() => setTags(tags.filter((entry) => entry !== tag))}
                       >
                         #{tag}
-                        <Icon icon="ri:close-line" className="size-3.5" />
+                        <RiCloseLine aria-hidden="true" className="size-3.5" />
                       </button>
                     ))}
                   </div>

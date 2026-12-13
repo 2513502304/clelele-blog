@@ -32,6 +32,7 @@ export interface StyleGalleryVisualFilterLabels {
   rangeHelp: string;
   search: string;
   searching: string;
+  cancel: string;
   reset: string;
   matches: string;
   failed: string;

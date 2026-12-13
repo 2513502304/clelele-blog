@@ -4,7 +4,6 @@ import StyleGalleryVisualFilter, {
   type StyleGalleryVisualFilterLabels,
 } from '@components/style-gallery/StyleGalleryVisualFilter';
 import { GALLERY_INITIAL_CARD_COUNT } from '@constants/pagination';
-import { Icon } from '@iconify/react';
 import { createStyleGalleryDateRangeMatcher, getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { getReusableStyleGalleryImageUrl } from '@lib/style-gallery-image-client';
@@ -29,7 +28,7 @@ import {
   STYLE_GALLERY_SORT_KEYS,
   type StyleGallerySortKey,
 } from '@lib/style-gallery-sort';
-import { galleryTagMatches, normalizeGalleryTag } from '@lib/style-gallery-tags';
+import { createGalleryTagMatcher, normalizeGalleryTag } from '@lib/style-gallery-tags';
 import { useGalleryTags } from '@store/gallery-tags';
 import { $activeModal, $imageLightboxData, openModal } from '@store/modal';
 import { $backgroundPagePaused } from '@store/page-activity';
@@ -37,6 +36,7 @@ import { useReducedMotion } from 'motion/react';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RiCheckLine, RiErrorWarningLine, RiFileCopyLine, RiSearchLine } from 'react-icons/ri';
 import { type GalleryCardPage, useGalleryCardPages } from '@/hooks/useGalleryCardPages';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useGallerySearchPages } from '@/hooks/useGallerySearchPages';
@@ -44,6 +44,8 @@ import { useProgressiveList } from '@/hooks/useProgressiveList';
 import type { StyleGalleryImageDimensions } from '@/types/style-gallery';
 import { Dialog, DialogContent } from '../ui/dialog';
 import GalleryLocateButton from './GalleryLocateButton';
+import GallerySortControls, { type GallerySortLabels } from './GallerySortControls';
+import { GalleryTileIcon, GalleryTileSymbols } from './GalleryTileIcon';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import StyleGalleryGrid, { StyleGalleryLayoutToggle, useStyleGalleryLayout } from './StyleGalleryGrid';
 import { StyleGalleryPromptChooser } from './StyleGalleryPromptChooser';
@@ -75,16 +77,8 @@ interface StyleGalleryBrowserProps {
   lightboxCopyLabels: StyleGalleryLightboxCopyLabels;
 }
 
-export interface StyleGalleryBrowserLabels {
+export interface StyleGalleryBrowserLabels extends GallerySortLabels {
   searchPlaceholder: string;
-  sortItems: string;
-  sortDefault: string;
-  sortImportedAt: string;
-  sortImageId: string;
-  sortExampleCount: string;
-  sortLikeCount: string;
-  sortAscending: string;
-  sortDescending: string;
   imageCount: string;
   exampleCount: string;
   likeCount: string;
@@ -150,7 +144,7 @@ function StyleGalleryBrowserContent({
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
-  const tagQuery = query.trim().startsWith('#');
+  const matchTags = useMemo(() => createGalleryTagMatcher(query), [query]);
   const [{ sort: sortKey, dir: sortDirection }, setSortState] = useQueryStates({
     sort: parseAsStringLiteral(STYLE_GALLERY_SORT_KEYS).withDefault('default'),
     dir: parseAsStringLiteral(STYLE_GALLERY_SORT_DIRECTIONS).withDefault('asc'),
@@ -165,7 +159,7 @@ function StyleGalleryBrowserContent({
   const [visualMatches, setVisualMatches] = useState<Set<string> | null>(null);
   const [visualRevision, setVisualRevision] = useState(0);
   const [composing, setComposing] = useState(false);
-  const textSearch = Boolean(query.trim()) && !tagQuery;
+  const textSearch = Boolean(query.trim()) && !matchTags;
   const searchKey =
     textSearch && !composing
       ? new URLSearchParams({ q: normalize(query), sort: sortKey, dir: sortDirection, from: dateFrom, to: dateTo }).toString()
@@ -182,13 +176,6 @@ function StyleGalleryBrowserContent({
   const masonry = layout === 'masonry';
   const loadedSourceImages = useRef(new Set<string>()).current;
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Shanghai' }), [locale]);
-  const sortLabels: Record<StyleGallerySortKey, string> = {
-    default: labels.sortDefault,
-    date: labels.sortImportedAt,
-    id: labels.sortImageId,
-    examples: labels.sortExampleCount,
-    likes: labels.sortLikeCount,
-  };
   const availableDateKeys = useMemo(
     () =>
       calendarUsed
@@ -211,11 +198,12 @@ function StyleGalleryBrowserContent({
   const filteredItems = useMemo(() => {
     if (!globalFilter) return items;
     const q = normalize(query);
+    const normalizedTag = normalizeGalleryTag(tag);
     const filtered = items.filter((item) => {
       const itemTags = tagIndex.items[item.slug] ?? [];
-      if (tag && !itemTags.includes(normalizeGalleryTag(tag))) return false;
-      const matchesQuery = tagQuery
-        ? galleryTagMatches(itemTags, q)
+      if (tag && !itemTags.includes(normalizedTag)) return false;
+      const matchesQuery = matchTags
+        ? matchTags(itemTags)
         : !q || normalize(`${item.title} ${item.imageHash} ${item.slug}`).includes(q) || Boolean(textSearch && search.result);
       const matchesDate = matchesDateRange(item.date);
       const matchesVisual = visualMatches === null || visualMatches.has(item.slug);
@@ -237,7 +225,7 @@ function StyleGalleryBrowserContent({
     globalFilter,
     tagIndex,
     tag,
-    tagQuery,
+    matchTags,
     items,
     matchesDateRange,
     textSearch,
@@ -388,7 +376,7 @@ function StyleGalleryBrowserContent({
     slugs,
     locale,
     (textSearch && search.error && !search.result ? !directory.complete : !complete) ||
-      ((tagQuery || Boolean(tag)) && tagStatus !== 'ready'),
+      ((matchTags || Boolean(tag)) && tagStatus !== 'ready'),
     items,
   );
 
@@ -451,12 +439,13 @@ function StyleGalleryBrowserContent({
       aria-label="Image style prompt gallery browser"
       aria-busy={waiting}
     >
+      <GalleryTileSymbols />
       {tagSelection.overlays}
       <GalleryTagEditor locale={locale} />
       <div className="glass-surface glass-toolbar p-4">
         <div>
           <label className="relative block">
-            <Icon icon="ri:search-line" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-rose-400" />
+            <RiSearchLine aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-rose-400" />
             <input
               value={query}
               onChange={(event) => handleQueryChange(event.currentTarget.value)}
@@ -470,7 +459,7 @@ function StyleGalleryBrowserContent({
         </div>
 
         {/* 三个 Gallery 工具栏保持同一信息顺序：筛选与实时结果数在左，排序在右；不能因删减控件把整组筛选推到右侧。 */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-rose-100 border-t pt-4 dark:border-gray-800">
+        <div className="gallery-preview-filters mt-4 flex flex-wrap items-center gap-2 border-rose-100 border-t pt-4 dark:border-gray-800">
           <StyleGalleryVisualFilter
             key={originalPosition.visualResetKey}
             scope="source"
@@ -514,47 +503,19 @@ function StyleGalleryBrowserContent({
                 : totalCount}{' '}
             / {totalCount}
           </span>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <label htmlFor="style-gallery-sort" className="sr-only">
-              {labels.sortItems}
-            </label>
-            <div className="relative">
-              <Icon
-                icon="ri:sort-alphabet-asc"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <select
-                id="style-gallery-sort"
-                value={sortKey}
-                onChange={(event) => handleSortChange(event.currentTarget.value as StyleGallerySortKey)}
-                className="h-10 appearance-none rounded-md border border-border bg-background pr-8 pl-8 text-sm outline-none transition-colors hover:border-primary/40 focus:border-primary"
-              >
-                {STYLE_GALLERY_SORT_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {sortLabels[key]}
-                  </option>
-                ))}
-              </select>
-              <Icon
-                icon="ri:arrow-down-s-line"
-                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
-            <button
-              type="button"
-              title={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              aria-label={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              onClick={toggleSortDirection}
-              className="flex size-10 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-            >
-              <Icon icon={sortDirection === 'asc' ? 'ri:sort-asc' : 'ri:sort-desc'} className="size-4" />
-            </button>
-          </div>
+          <GallerySortControls
+            id="style-gallery-sort"
+            labels={labels}
+            sortKey={sortKey}
+            direction={sortDirection}
+            onChange={handleSortChange}
+            onReverse={toggleSortDirection}
+          />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3" data-gallery-management>
-        <div className="min-w-0 flex-1">{tagSelection.toolbar}</div>
+      <div className="gallery-source-actions flex flex-wrap items-start justify-between gap-2" data-gallery-management>
+        <div className="max-w-full grow">{tagSelection.toolbar}</div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <StyleGalleryCuration locale={locale} />
           {tagSelection.mergeButton}
@@ -591,12 +552,12 @@ function StyleGalleryBrowserContent({
                 />
                 <span className="absolute right-2 bottom-2 flex items-center gap-1.5">
                   <span className="gallery-image-badge inline-flex min-w-8 items-center justify-center gap-1 rounded-md bg-gray-950/80 px-2 py-1 font-bold text-[11px] text-white tabular-nums shadow-sm backdrop-blur-sm">
-                    <Icon icon="ri:image-2-fill" className="size-3" />
+                    <GalleryTileIcon name="example" className="size-3" />
                     <span className="sr-only">{labels.exampleCount.replace('{count}', String(item.exampleCount))}</span>
                     <span aria-hidden="true">{item.exampleCount}</span>
                   </span>
                   <span className="gallery-image-badge inline-flex min-w-8 items-center justify-center gap-1 rounded-md bg-rose-500/90 px-2 py-1 font-bold text-[11px] text-white tabular-nums shadow-sm backdrop-blur-sm">
-                    <Icon icon="ri:heart-3-fill" className="size-3" />
+                    <GalleryTileIcon name="like" className="size-3" />
                     <span className="sr-only">{labels.likeCount.replace('{count}', String(item.likeCount))}</span>
                     <span aria-hidden="true">{item.likeCount}</span>
                   </span>
@@ -621,7 +582,7 @@ function StyleGalleryBrowserContent({
                 aria-label={`${labels.openImage}: ${item.title}`}
                 title={labels.openImage}
               >
-                <Icon icon="ri:zoom-in-line" className="size-4" />
+                <GalleryTileIcon name="zoom" className="size-4" />
               </button>
               {originalPosition.hasFilters && !tagSelection.enabled && (
                 <GalleryLocateButton
@@ -639,16 +600,13 @@ function StyleGalleryBrowserContent({
                 aria-label={`${copyErrorSlug === item.slug ? labels.copyRetry : copiedSlug === item.slug ? labels.copied : labels.copy}: ${item.title}`}
                 title={copyErrorSlug === item.slug ? labels.copyRetry : copiedSlug === item.slug ? labels.copied : labels.copy}
               >
-                <Icon
-                  icon={
-                    copyErrorSlug === item.slug
-                      ? 'ri:error-warning-line'
-                      : copiedSlug === item.slug
-                        ? 'ri:check-line'
-                        : 'ri:file-copy-line'
-                  }
-                  className="size-4"
-                />
+                {copyErrorSlug === item.slug ? (
+                  <RiErrorWarningLine aria-hidden="true" className="size-4" />
+                ) : copiedSlug === item.slug ? (
+                  <RiCheckLine aria-hidden="true" className="size-4" />
+                ) : (
+                  <RiFileCopyLine aria-hidden="true" className="size-4" />
+                )}
               </button>
             </div>
             <div className="space-y-2 p-3">

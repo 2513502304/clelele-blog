@@ -1,9 +1,74 @@
+@import "./banner-lettering.css";
+@import "./banner-landscape.css";
+
 /* These layers apply only to covers, never to Gallery originals or the site navigation. */
 .site-banner {
   isolation: isolate;
   background: var(--gradient-bg-start);
+  min-height: min(var(--cover-height), var(--cover-limit));
 }
-.banner-image {
+/* Grow the cover only when its copy needs the space. Both spacers share
+   the remaining height, preserving the original optical center on tall
+   screens. The top clears the fixed navigation even at enlarged sizes. */
+@media screen {
+  .site-banner::before,
+  .site-banner::after {
+    content: "";
+    flex: 1 0 0;
+    min-height: max(65px, 4.2rem);
+    pointer-events: none;
+  }
+  .site-banner::after {
+    flex-basis: var(--cover-offset, 8dvh);
+    min-height: max(66px, 4rem);
+  }
+  /* Only the owner gets an editor. Keep it inside the bottom spacer and
+     above the ambient fade, leaving both fixed corners free on phones. */
+  :root .site-banner:has(.banner-edit) {
+    --cover-fade: 14px;
+  }
+  .site-banner .banner-edit {
+    bottom: max(15px, 1rem);
+    min-height: 36px;
+    padding-block: 0.35rem;
+    font-size: 0.8rem;
+  }
+  :root[data-scene-frame="medium"] .site-banner {
+    min-height: min(42dvh, 560px);
+  }
+  :root[data-scene-frame="medium"] .site-banner::after {
+    flex-basis: 3dvh;
+  }
+  :root[data-scene-frame="compact"] .site-banner {
+    min-height: 0;
+  }
+  :root[data-scene-frame="compact"] .site-banner::after {
+    flex-basis: 0;
+  }
+  /* The viewport can be much taller than a compact banner. Keep decorative
+     edges below links and dates, including on a portrait tablet. */
+  :root:is([data-scene-frame="medium"], [data-scene-frame="compact"]) .site-banner .wave-wrap {
+    max-height: max(66px, 4rem);
+    min-height: 0;
+  }
+}
+/* Leave space for the floating controls beside the lower lines of copy
+   when a short viewport brings them up to the title. */
+@media screen and (max-height: 600px) {
+  .site-banner .banner-meta {
+    /* Reserve the button column once, even when a backing has already
+       shrunk the text box to the width of its content. */
+    max-width: min(100%, calc(100vw - 5.75rem));
+    gap: 0.45rem 0.6rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .site-banner .series-description {
+    padding-inline: 2.5rem;
+  }
+}
+.banner-image,
+:is([data-scene-artwork]:not([data-scene-artwork="site"]) .site-banner, .site-banner[data-cover-failed]) .banner-surface {
   opacity: calc(var(--scene-image-opacity, 100) / 100);
   filter: brightness(calc(var(--scene-brightness, 100) / 100)) contrast(calc(var(--scene-contrast, 100) / 100))
     saturate(calc(var(--scene-saturation, 100) / 100)) blur(calc(var(--scene-blur, 0) * 1px));
@@ -66,8 +131,12 @@
 }
 /* Pale mist and light ink need local contrast, without darkening the artwork
    or replacing the reader's chosen text color. Feather the backing at every edge. */
-:root[data-scene-mask-style="mist"][data-scene-text-color="white"] .banner-copy h1,
-:root.dark[data-scene-mask-style="mist"][data-scene-text-color="theme"] .banner-copy h1 {
+:root[data-scene-frame="full"][data-scene-text-backdrop="auto"][data-scene-mask-style="mist"]:is(
+    [data-scene-text-color="white"],
+    .dark[data-scene-text-color="theme"]
+  )
+  .banner-copy
+  h1 {
   position: relative;
   isolation: isolate;
   &::before {

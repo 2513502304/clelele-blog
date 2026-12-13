@@ -119,6 +119,11 @@ test('a late visual search cannot replace the restored list or move focus away f
   await page.getByRole('button', { name: '调色盘', exact: true }).click();
   await page.getByRole('button', { name: '开始筛选', exact: true }).click();
   await expect.poll(() => Boolean(release)).toBe(true);
+  // In some layouts the palette sits directly above the locate action.
+  // Dismiss it without canceling the pending request before clicking through.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.gallery-visual-filter')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByRole('button', { name: '取消分析' })).toBeHidden();
   await locate.click();
   const target = page.locator(`#style-gallery-preview-source-${slug}`);
   await expectLocated(page, target);
@@ -149,4 +154,55 @@ test('rapid text input requests only the final search and pages without download
     true,
   );
   expect(urls.some((url) => url.pathname.endsWith('prompt-search-index') || url.searchParams.has('all'))).toBe(false);
+});
+
+test('palette edits, cancellation and bad responses keep the last applied result', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const replies: Array<() => void> = [];
+  const ranges: number[] = [];
+  await page.route('**/api/style-gallery/visual-search', async (route) => {
+    const { range } = route.request().postDataJSON();
+    ranges.push(range);
+    if (ranges.length === 1) return route.fulfill({ json: { matches: [slug] } });
+    if (ranges.length === 2 || ranges.length === 3) await new Promise<void>((resolve) => replies.push(resolve));
+    if (ranges.length === 4) return route.fulfill({ json: { matches: [null] } });
+    await route.fulfill({ json: { matches: [] } }).catch(() => {});
+  });
+
+  await page.goto('/image-style-prompt-gallery/index/');
+  const trigger = page.locator('.gallery-visual-filter');
+  await expect.poll(() => trigger.evaluate((el) => !el.closest('astro-island')?.hasAttribute('ssr'))).toBe(true);
+  const cards = page.locator('[data-gallery-selection-id]');
+  const apply = page.getByRole('button', { name: '开始筛选' });
+  const cancel = page.getByRole('button', { name: '取消分析' });
+  await trigger.click();
+  await page.getByRole('button', { name: '调色盘' }).click();
+  await apply.click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+  await expect(trigger).toHaveAccessibleName('1 个结果');
+
+  try {
+    await trigger.click();
+    await apply.click();
+    await expect.poll(() => replies.length).toBe(1);
+    await cancel.click();
+    await expect(trigger).toHaveAttribute('aria-busy', 'false');
+    await expect(cards).toHaveCount(1);
+    await apply.click();
+    await expect.poll(() => replies.length).toBe(2);
+    await page.getByRole('slider', { name: '匹配范围' }).press('ArrowRight');
+    await expect(cancel).toHaveCount(0);
+    await expect(apply).toBeEnabled();
+  } finally {
+    for (const reply of replies) reply();
+  }
+  await apply.click();
+  await expect(page.getByRole('alert')).toContainText('视觉筛选失败');
+  await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+  await expect(trigger).toHaveAccessibleName('1 个结果');
+  await apply.click();
+  await expect(trigger).toHaveAccessibleName('0 个结果');
+  await expect(cards).toHaveCount(0);
+  expect(ranges).toEqual([20, 20, 20, 21, 21]);
 });

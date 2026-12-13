@@ -149,7 +149,7 @@ export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteP
       <div className="sidebar-identity">
         <div data-profile-asset className="sidebar-avatar group/profile relative rounded-full">
           <Avatar initial={initial} profile={profile} />
-          <ProfileQuickEdit slot="avatar" />
+          <ProfileQuickEdit slot="avatar" label={t('homeInfo.changeAvatar')} />
         </div>
         <div className="sidebar-identity-copy" aria-busy={loading}>
           <p className="sidebar-name">

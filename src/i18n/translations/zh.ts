@@ -148,13 +148,14 @@ export const uiStrings = {
   'gallery.noExamples': '这里会展示用该 prompt 生成的示例图；目前还没有手工添加示例。',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': '搜索文本或 #标签1 #标签2；#null 查无标签…',
+  'gallery.limitedSearch': '全文搜索暂时不可用，目前只匹配标题和图片编号。',
   'gallery.indexSearchPlaceholder': '搜索文本或 #标签1 #标签2；#null 查无标签…',
   'gallery.sortItems': '风格提示词排序',
-  'gallery.sortDefault': '按默认顺序排序',
-  'gallery.sortImportedAt': '按导入时间排序',
-  'gallery.sortImageId': '按图片 ID 排序',
-  'gallery.sortExampleCount': '按生成示例数量排序',
-  'gallery.sortLikeCount': '按点赞数量排序',
+  'gallery.sortDefault': '默认顺序',
+  'gallery.sortImportedAt': '导入时间',
+  'gallery.sortImageId': '图片 ID',
+  'gallery.sortExampleCount': '生成示例数',
+  'gallery.sortLikeCount': '点赞数',
   'gallery.refreshLikeSort': '应用最新点赞排序',
   'gallery.sortAscending': '顺序',
   'gallery.sortDescending': '逆序',
@@ -191,6 +192,7 @@ export const uiStrings = {
   'gallery.visualRangeHelp': '范围越大，召回的图片越多但差异也可能更大；20% 是推荐值。',
   'gallery.visualSearch': '开始筛选',
   'gallery.visualSearching': '正在分析',
+  'gallery.visualCancel': '取消分析',
   'gallery.visualReset': '清除筛选',
   'gallery.visualMatches': '{count} 个结果',
   'gallery.visualFailed': '视觉筛选失败，请重试。',
@@ -530,6 +532,7 @@ export const uiStrings = {
   'homeInfo.collections': '我的收藏',
   'homeInfo.connections': '连接',
   'homeInfo.socialLinks': '个人链接',
+  'homeInfo.changeAvatar': '更换头像',
   'homeInfo.refreshing': '正在更新个人资料',
   'homeInfo.articles': '文章',
   'homeInfo.categories': '分类',
@@ -582,6 +585,7 @@ export const uiStrings = {
 
   // ── Copy Link ───────────────────────────────────────────────
   'cover.copyLink': '复制链接',
+  'cover.changeBanner': '更换横幅',
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': '喜欢的话，留下你的评论吧～',

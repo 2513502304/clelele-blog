@@ -1,0 +1,98 @@
+@media screen {
+  /* Shorter frames move the navigation and the last row of links closer to
+     the crop. Keep the fade below the links, with a separate shade up top. */
+  :root:is([data-scene-frame="medium"], [data-scene-frame="compact"]) .site-banner {
+    --cover-fade: 66px;
+    & .banner-tint::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 78px;
+      background: linear-gradient(rgb(16 24 42 / 62%), transparent);
+    }
+  }
+
+  /* Follow the selected ink, including an explicit choice that differs from
+     the page theme. The backing is confined to the width of the lettering. */
+  :root {
+    --cover-paper: 254 251 245;
+  }
+  :root:is([data-scene-text-color="white"], .dark[data-scene-text-color="theme"]) {
+    --cover-paper: 12 18 33;
+  }
+  :root:where(
+      [data-scene-text-backdrop="soft"],
+      [data-scene-text-backdrop="paper"],
+      [data-scene-text-backdrop="auto"]:not([data-scene-frame="full"])
+    ) {
+    & .banner-copy {
+      isolation: isolate;
+      width: fit-content;
+      max-width: 100%;
+      margin-inline: auto;
+      opacity: 1;
+      & > * {
+        opacity: calc(var(--scene-text-opacity, 70) / 100);
+      }
+      & > :is(h1, div.flex) {
+        max-width: 100%;
+      }
+      & :is(h1, p, .shadow-text) {
+        text-shadow:
+          0 1px 2px rgb(var(--cover-paper) / calc(var(--scene-text-shadow, 30) / 30)),
+          0 1px 7px rgb(var(--cover-paper) / calc(var(--scene-text-shadow, 30) / 40));
+      }
+      & .series-description .prose,
+      & .series-description .prose :is(strong, b, em, a) {
+        color: inherit;
+      }
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -0.8rem -0.45rem;
+        background: rgb(var(--cover-paper) / 62%);
+        border-radius: 32%;
+        filter: blur(13px);
+        pointer-events: none;
+      }
+    }
+    & .scenery-miniature .banner-copy {
+      margin: auto;
+      height: fit-content;
+      &::before {
+        inset: -0.5em;
+        filter: blur(6px);
+      }
+    }
+  }
+  :root[data-scene-text-backdrop="paper"] {
+    & .banner-copy::before {
+      inset: -0.5rem 0.5rem;
+      filter: none;
+      background: rgb(var(--cover-paper) / 88%);
+      border-radius: 2px;
+      box-shadow: 0 7px 34px rgb(16 25 64 / 13%);
+      outline: 1px solid color-mix(in srgb, var(--banner-ink) 32%, transparent);
+      outline-offset: -5px;
+    }
+    & .site-banner .banner-copy::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      bottom: calc(-0.5rem + 3px);
+      width: 5px;
+      height: 5px;
+      rotate: 45deg;
+      background: var(--banner-ink);
+      box-shadow:
+        4px -4px 0 -1px var(--banner-ink),
+        -4px 4px 0 -1px var(--banner-ink);
+      opacity: 0.72;
+    }
+    & .scenery-miniature .banner-copy::before {
+      inset: -0.3em 1px;
+      outline-offset: -2px;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { fixturePng } from './fixture-image.mjs';
 
 /** Local-only owner session exercises the existing auth boundary; writes are intercepted in browser tests. */
 function session(id = 129171955) {
@@ -47,10 +48,7 @@ test('owner editor keeps image history scrollable, locks the page and confirms p
   await page.route('**/api/live2d**', (route) => route.abort());
   await page.route('**/api/site-assets/**', (route) =>
     route.fulfill({
-      body: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-        'base64',
-      ),
+      body: fixturePng,
       contentType: 'image/png',
     }),
   );
@@ -85,10 +83,7 @@ test('generation prompt expands, scrolls independently, and copies complete text
   await page.route('**/api/live2d**', (route) => route.abort());
   await page.route('**/api/site-assets/**', (route) =>
     route.fulfill({
-      body: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-        'base64',
-      ),
+      body: fixturePng,
       contentType: 'image/png',
     }),
   );

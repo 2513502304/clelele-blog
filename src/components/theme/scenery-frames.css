@@ -1,0 +1,52 @@
+/* Keep the switch above the live preview so changing its aspect ratio
+   leaves the next pointer target in the same place. */
+.scenery-frames {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.scenery-frames fieldset {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: hsl(var(--foreground) / 5%);
+}
+.scenery-frames fieldset button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  gap: 5px;
+  border-radius: 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.scenery-frames fieldset button:hover {
+  background: var(--panel-hover);
+}
+.scenery-frames [aria-pressed="true"] {
+  background: hsl(var(--card));
+  color: var(--panel-ink);
+  box-shadow: 0 2px 6px hsl(var(--foreground) / 10%);
+  font-weight: 650;
+}
+@media (max-width: 360px) {
+  .scenery-frames fieldset button {
+    gap: 3px;
+    font-size: 11px;
+  }
+  .scenery-frames fieldset svg {
+    width: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .scenery-frames [aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

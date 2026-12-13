@@ -150,13 +150,14 @@ export const uiStrings: UIStrings = {
   'gallery.noExamples': 'Generated examples created from this prompt will appear here after they are added manually.',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': 'Search text or #tag1 #tag2; #null for untagged…',
+  'gallery.limitedSearch': 'Full-text search is unavailable. Results only match titles and image IDs.',
   'gallery.indexSearchPlaceholder': 'Search text or #tag1 #tag2; #null for untagged…',
   'gallery.sortItems': 'Sort style prompts',
   'gallery.sortDefault': 'Default order',
   'gallery.sortImportedAt': 'Imported date',
   'gallery.sortImageId': 'Image ID',
-  'gallery.sortExampleCount': 'Generated example count',
-  'gallery.sortLikeCount': 'Like count',
+  'gallery.sortExampleCount': 'Examples',
+  'gallery.sortLikeCount': 'Likes',
   'gallery.refreshLikeSort': 'Apply latest like order',
   'gallery.sortAscending': 'Ascending',
   'gallery.sortDescending': 'Descending',
@@ -193,6 +194,7 @@ export const uiStrings: UIStrings = {
   'gallery.visualRangeHelp': 'A broader range recalls more images with potentially larger differences. 20% is recommended.',
   'gallery.visualSearch': 'Apply filter',
   'gallery.visualSearching': 'Analyzing',
+  'gallery.visualCancel': 'Cancel analysis',
   'gallery.visualReset': 'Clear filter',
   'gallery.visualMatches': '{count} results',
   'gallery.visualFailed': 'Visual search failed. Please retry.',
@@ -535,6 +537,7 @@ export const uiStrings: UIStrings = {
   'homeInfo.collections': 'My collection',
   'homeInfo.connections': 'Connect',
   'homeInfo.socialLinks': 'Personal links',
+  'homeInfo.changeAvatar': 'Change avatar',
   'homeInfo.refreshing': 'Refreshing profile',
   'homeInfo.articles': 'Articles',
   'homeInfo.categories': 'Categories',
@@ -587,6 +590,7 @@ export const uiStrings: UIStrings = {
 
   // ── Copy Link ───────────────────────────────────────────────
   'cover.copyLink': 'Copy link',
+  'cover.changeBanner': 'Change cover',
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': 'If you enjoyed this, leave a comment~',

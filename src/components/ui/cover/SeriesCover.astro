@@ -31,14 +31,14 @@ const rawHtml = series.description ? await marked.parse(series.description) : ''
 const descriptionHtml = getSanitizeHtml(rawHtml);
 ---
 
-<div data-profile-asset style={{ height: `${SERIES_VIEWPORT_HEIGHT * 100}dvh`, maxHeight: `${COVER_MAX_HEIGHT}px` }} class="site-banner group/profile relative flex z-0 items-center justify-center overflow-hidden pb-6">
+<div data-profile-asset style={{ '--cover-height': `${SERIES_VIEWPORT_HEIGHT * 100}dvh`, '--cover-limit': `${COVER_MAX_HEIGHT}px`, '--cover-offset': '1.5rem' }} class="site-banner group/profile relative flex flex-col z-0 items-center overflow-hidden">
   <div class="banner-mask"></div>
   <div class="banner-tint" aria-hidden="true"></div>
   <!-- Series cover image -->
-  <div class="absolute inset-0 -z-10 h-full w-full">
+  <div class="banner-surface absolute inset-0 -z-10 h-full w-full">
     <img
       src={assetSlot ? siteAssetUrl(assetSlot) : series.cover || siteAssetUrl('home')}
-      alt={seriesTitle}
+      alt=""
       class="banner-image h-full w-full object-cover"
       loading="eager"
       fetchpriority="high"
@@ -105,13 +105,13 @@ const descriptionHtml = getSanitizeHtml(rawHtml);
     <!-- Description -->
     {
       series.description && (
-        <div class="shadow-text mt-8 max-w-3xl text-center">
+        <div class="series-description shadow-text mt-8 max-w-3xl text-center">
           <div class="prose prose-invert mx-auto text-sm leading-relaxed md:text-xs" set:html={descriptionHtml} />
         </div>
       )
     }
   </div>
 
-  {assetSlot && <ProfileQuickEdit slot={assetSlot} client:only="react" />}
+  {assetSlot && <ProfileQuickEdit slot={assetSlot} label={t(locale, 'cover.changeBanner')} client:only="react" />}
   <WaveSvg />
 </div>

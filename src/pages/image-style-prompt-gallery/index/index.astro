@@ -7,10 +7,11 @@ import { CONTENT_PADDING } from '@constants/layout';
 import { siteConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
-import { getStyleGalleryData, toStyleGalleryCardDataList } from '@lib/style-gallery';
+import { getMatrixDates, getStyleGalleryData, toStyleGalleryCardDataList } from '@lib/style-gallery';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, t } from '@/i18n';
 import { createStyleGalleryDateRangeLabels } from '@/lib/style-gallery-date-range-labels';
+import { packMatrix } from '@/lib/style-gallery-matrix-payload';
 import { STYLE_GALLERY_LIST_CACHE_TAG, setStyleGalleryPageCacheHeaders } from '@/lib/style-gallery-public-cache';
 import { createStyleGalleryVisualFilterLabels } from '@/lib/style-gallery-visual-labels';
 
@@ -18,11 +19,14 @@ export const prerender = false;
 
 const locale = getLocaleFromUrl(Astro.url.pathname);
 const gallery = await getStyleGalleryData();
-const items = toStyleGalleryCardDataList(gallery);
+const matrix = packMatrix(toStyleGalleryCardDataList(gallery));
 const galleryBasePath = localizedPath('/image-style-prompt-gallery', locale);
 const title = `${t(locale, 'gallery.imageIndex')} | ${t(locale, 'gallery.title')} | ${siteConfig.title}`;
 const labels = {
   searchPlaceholder: t(locale, 'gallery.indexSearchPlaceholder'),
+  limitedSearch: t(locale, 'gallery.limitedSearch'),
+  retry: t(locale, 'search.retry'),
+  loading: t(locale, 'common.loading'),
   sortItems: t(locale, 'gallery.sortItems'),
   sortDefault: t(locale, 'gallery.sortDefault'),
   sortImportedAt: t(locale, 'gallery.sortImportedAt'),
@@ -64,12 +68,13 @@ setStyleGalleryPageCacheHeaders(Astro.response.headers, [STYLE_GALLERY_LIST_CACH
           <h1 class="font-black text-4xl text-foreground md:text-3xl">{t(locale, 'gallery.imageIndex')}</h1>
           <p class="max-w-2xl text-muted-foreground leading-7">{t(locale, 'gallery.imageIndexDescription')}</p>
         </div>
-        <span class="font-black text-3xl text-primary tabular-nums">{items.length}</span>
+        <span class="font-black text-3xl text-primary tabular-nums">{gallery.items.length}</span>
       </header>
 
       <StyleGalleryImageIndex
         client:load
-        items={items}
+        matrix={matrix}
+        availableDateKeys={getMatrixDates(gallery.items)}
         galleryBasePath={galleryBasePath}
         locale={locale}
         labels={labels}

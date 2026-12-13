@@ -150,12 +150,13 @@ export const uiStrings: UIStrings = {
   'gallery.noExamples': 'この prompt で生成したサンプル画像は、手動で追加したあとここに表示されます。',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': 'テキスト・#タグ1 #タグ2 で検索；#null はタグなし…',
+  'gallery.limitedSearch': '全文検索を利用できません。タイトルと画像 ID のみを検索しています。',
   'gallery.indexSearchPlaceholder': 'テキスト・#タグ1 #タグ2 で検索；#null はタグなし…',
   'gallery.sortItems': 'スタイルプロンプトを並べ替え',
   'gallery.sortDefault': 'デフォルト順',
-  'gallery.sortImportedAt': 'インポート日時順',
+  'gallery.sortImportedAt': '取り込み順',
   'gallery.sortImageId': '画像 ID 順',
-  'gallery.sortExampleCount': '生成例の数順',
+  'gallery.sortExampleCount': '生成例数順',
   'gallery.sortLikeCount': 'いいね数順',
   'gallery.refreshLikeSort': '最新のいいね順を適用',
   'gallery.sortAscending': '昇順',
@@ -193,6 +194,7 @@ export const uiStrings: UIStrings = {
   'gallery.visualRangeHelp': '範囲を広げるほど結果は増えますが差も大きくなります。推奨値は20%です。',
   'gallery.visualSearch': '絞り込む',
   'gallery.visualSearching': '解析中',
+  'gallery.visualCancel': '解析を中止',
   'gallery.visualReset': 'フィルター解除',
   'gallery.visualMatches': '{count} 件',
   'gallery.visualFailed': '画像検索に失敗しました。もう一度お試しください。',
@@ -535,6 +537,7 @@ export const uiStrings: UIStrings = {
   'homeInfo.collections': 'コレクション',
   'homeInfo.connections': 'つながり',
   'homeInfo.socialLinks': '個人リンク',
+  'homeInfo.changeAvatar': 'アバターを変更',
   'homeInfo.refreshing': 'プロフィールを更新中',
   'homeInfo.articles': '記事',
   'homeInfo.categories': 'カテゴリー',
@@ -587,6 +590,7 @@ export const uiStrings: UIStrings = {
 
   // ── リンクをコピー ───────────────────────────────────────────────
   'cover.copyLink': 'リンクをコピー',
+  'cover.changeBanner': 'カバーを変更',
 
   // ── コメント ────────────────────────────────────────────────
   'comment.prompt': '気に入ったならばコメントを残してくださいね～',

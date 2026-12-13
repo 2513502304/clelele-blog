@@ -22,6 +22,7 @@
  */
 
 import { animation } from '@constants/design-tokens';
+import { useTranslation } from '@hooks/useTranslation';
 import { cn } from '@lib/utils';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { registerPageOverlay } from '@store/page-activity';
@@ -78,6 +79,12 @@ const DialogPortal = DialogPrimitive.Portal;
 
 // Close button
 const DialogClose = DialogPrimitive.Close;
+
+// Subscribe to locale changes only while a dismissible dialog is mounted.
+function DialogCloseLabel() {
+  const { t } = useTranslation();
+  return <span className="sr-only">{t('common.close')}</span>;
+}
 
 // Overlay with animation
 const DialogOverlay = forwardRef<
@@ -156,6 +163,7 @@ const DialogContent = forwardRef<React.ComponentRef<typeof DialogPrimitive.Conte
                 {showClose && (
                   <DialogPrimitive.Close className="absolute top-4 right-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
                     <svg
+                      aria-hidden="true"
                       xmlns="http://www.w3.org/2000/svg"
                       width="24"
                       height="24"
@@ -166,11 +174,10 @@ const DialogContent = forwardRef<React.ComponentRef<typeof DialogPrimitive.Conte
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      <title>Close</title>
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
-                    <span className="sr-only">Close</span>
+                    <DialogCloseLabel />
                   </DialogPrimitive.Close>
                 )}
               </motion.div>

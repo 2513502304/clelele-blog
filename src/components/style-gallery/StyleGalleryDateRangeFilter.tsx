@@ -1,6 +1,5 @@
 import { ErrorBoundary, InlineErrorFallback } from '@components/common';
 import Popover from '@components/ui/popover';
-import { Icon } from '@iconify/react';
 import {
   getStyleGalleryBoundaryDateKey,
   getStyleGalleryRollingDateRange,
@@ -15,6 +14,7 @@ import {
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { cn } from '@lib/utils';
 import { useMemo, useState } from 'react';
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiCalendarLine } from 'react-icons/ri';
 
 interface StyleGalleryDateRangeFilterProps {
   value: StyleGalleryDateRange;
@@ -171,11 +171,11 @@ function StyleGalleryDateRangeFilterContent({
     [weekdayFormatter],
   );
   const hasRange = Boolean(applied.from || applied.to);
-  const summary = hasRange
-    ? `${applied.from ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(applied.from) ?? '')) : '…'} – ${
-        applied.to ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(applied.to) ?? '')) : '…'
-      }`
-    : labels.allDates;
+  const boundaryLabel = (value: string) =>
+    value ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(value) ?? '')) : '…';
+  const fromLabel = boundaryLabel(applied.from);
+  const toLabel = boundaryLabel(applied.to);
+  const summary = hasRange ? `${fromLabel} – ${toLabel}` : labels.allDates;
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
@@ -378,7 +378,7 @@ function StyleGalleryDateRangeFilterContent({
                       aria-label={labels.previousMonth}
                       title={labels.previousMonth}
                     >
-                      <Icon icon="ri:arrow-left-s-line" className="size-5" />
+                      <RiArrowLeftSLine aria-hidden="true" className="size-5" />
                     </button>
                     <strong className="text-sm">{monthFormatter.format(visibleMonth)}</strong>
                     <button
@@ -388,7 +388,7 @@ function StyleGalleryDateRangeFilterContent({
                       aria-label={labels.nextMonth}
                       title={labels.nextMonth}
                     >
-                      <Icon icon="ri:arrow-right-s-line" className="size-5" />
+                      <RiArrowRightSLine aria-hidden="true" className="size-5" />
                     </button>
                   </div>
                   <div className="grid grid-cols-7 text-center text-[11px] text-muted-foreground">
@@ -462,16 +462,22 @@ function StyleGalleryDateRangeFilterContent({
           if (!open) event.currentTarget.scrollIntoView({ block: 'start' });
         }}
         className={cn(
-          'inline-flex h-10 max-w-full scroll-mt-20 items-center gap-2 rounded-md border px-3 text-sm transition',
+          'gallery-date-filter inline-flex h-10 max-w-full scroll-mt-20 items-center gap-2 rounded-md border px-3 text-sm transition',
           hasRange
             ? 'border-primary/50 bg-primary/10 font-medium text-primary'
             : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground',
           triggerClassName,
         )}
       >
-        <Icon icon="ri:calendar-line" className="size-4 shrink-0" />
-        <span className="truncate">{summary}</span>
-        <Icon icon="ri:arrow-down-s-line" className="size-4 shrink-0" />
+        <RiCalendarLine aria-hidden="true" className="size-4 shrink-0" />
+        {hasRange ? (
+          <span className="gallery-range-value">
+            <span>{fromLabel} –</span> <span>{toLabel}</span>
+          </span>
+        ) : (
+          <span className="truncate">{summary}</span>
+        )}
+        <RiArrowDownSLine aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </Popover>
   );

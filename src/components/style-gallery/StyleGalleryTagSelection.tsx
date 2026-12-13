@@ -1,9 +1,9 @@
 import { useGalleryMarquee } from '@hooks/useGalleryMarquee';
-import { Icon } from '@iconify/react';
 import { getStyleGallerySourceThumbnail } from '@lib/style-gallery-image-key';
 import { guardGalleryNavigation } from '@lib/style-gallery-navigation-guard';
 import { $galleryTagEditor } from '@store/gallery-tags';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { RiCheckboxMultipleLine, RiCloseLine, RiMergeCellsHorizontal, RiPriceTag3Line } from 'react-icons/ri';
 import GallerySelectionDock from './GallerySelectionDock';
 import StyleGalleryMerge from './StyleGalleryMerge';
 
@@ -16,6 +16,7 @@ export function useGalleryTagSelection(
 ) {
   const [mode, setMode] = useState<'tags' | 'merge' | null>(null);
   const enabled = mode !== null;
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [mergeHashes, setMergeHashes] = useState<[string, string] | null>(null);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const available = useMemo(() => new Set(slugs), [slugs]);
@@ -86,6 +87,7 @@ export function useGalleryTagSelection(
     const hashes = selected.map((slug) => mergeItems.find((item) => item.slug === slug)?.imageHash);
     if (hashes.length === 2 && hashes.every(Boolean)) setMergeHashes(hashes as [string, string]);
   };
+  const ActionIcon = mode === 'merge' ? RiMergeCellsHorizontal : RiPriceTag3Line;
   const actions = (
     <>
       {mode === 'tags' && (
@@ -110,7 +112,7 @@ export function useGalleryTagSelection(
         disabled={pending || (mode === 'merge' ? selected.length !== 2 : !selected.length)}
         onClick={mode === 'merge' ? confirmMerge : () => $galleryTagEditor.set(selected)}
       >
-        <Icon icon={mode === 'merge' ? 'ri:merge-cells-horizontal' : 'ri:price-tag-3-line'} className="size-4" />
+        <ActionIcon aria-hidden="true" className="size-4" />
         {mode === 'merge' ? (zh ? '确认两张并比较' : ja ? '選んだ2枚を比較' : 'Compare selected pair') : text.edit}
       </button>
     </>
@@ -128,7 +130,11 @@ export function useGalleryTagSelection(
       <>
         {marquee.overlay}
         {enabled && !mergeHashes && (
-          <GallerySelectionDock count={selected.length} locale={locale}>
+          <GallerySelectionDock
+            count={selected.length}
+            locale={locale}
+            inlineActions={mode === 'tags' ? toolbarRef : undefined}
+          >
             {mode === 'merge' &&
               selected.map((slug) => {
                 const item = mergeItems.find((entry) => entry.slug === slug);
@@ -147,19 +153,26 @@ export function useGalleryTagSelection(
                         className="size-12 rounded-md object-cover"
                       />
                       <span className="flex-1 text-left">{item.imageHash.slice(0, 12)}</span>
-                      <Icon icon="ri:close-line" />
+                      <RiCloseLine aria-hidden="true" />
                     </button>
                   )
                 );
               })}
             {actions}
             {exitButton}
-            <p className="text-muted-foreground text-xs">
+            <p className="gallery-selection-pointer-hint text-muted-foreground text-xs">
               {zh
                 ? '拖动框选；Ctrl / Shift / ⌘ 追加选择。可滚轮浏览。'
                 : ja
                   ? 'ドラッグで範囲選択。Ctrl / Shift / ⌘ で追加選択。ドラッグ中もスクロールできます。'
                   : 'Drag to select. Ctrl / Shift / ⌘ adds to selection; scroll while dragging.'}
+            </p>
+            <p className="gallery-selection-touch-hint text-muted-foreground text-xs">
+              {zh
+                ? '轻点勾选框来选择图片，拖动上方手柄可移动面板。'
+                : ja
+                  ? 'チェックボックスで画像を選択できます。上のハンドルをドラッグするとパネルを移動できます。'
+                  : 'Tap a checkbox to select an image. Drag the handle above to move this panel.'}
             </p>
           </GallerySelectionDock>
         )}
@@ -183,12 +196,12 @@ export function useGalleryTagSelection(
           setSelection(new Set());
         }}
       >
-        <Icon icon="ri:merge-cells-horizontal" />
+        <RiMergeCellsHorizontal aria-hidden="true" />
         {zh ? '合并卡片' : ja ? 'カードを統合' : 'Merge cards'}
       </button>
     ) : null,
     toolbar: (
-      <div className="flex flex-wrap items-center gap-2" data-gallery-selection>
+      <div ref={toolbarRef} className="flex flex-wrap items-center gap-2" data-gallery-selection>
         {enabled ? (
           exitButton
         ) : (
@@ -200,7 +213,7 @@ export function useGalleryTagSelection(
               setSelection(new Set());
             }}
           >
-            <Icon icon="ri:checkbox-multiple-line" className="size-4" />
+            <RiCheckboxMultipleLine aria-hidden="true" className="size-4" />
             {text.mode}
           </button>
         )}
