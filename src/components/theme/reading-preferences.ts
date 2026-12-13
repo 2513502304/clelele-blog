@@ -8,6 +8,7 @@ export const READING_RULES = {
   measure: { default: 'full', values: ['full', 'book', 'narrow'] },
   tracking: { default: 'normal', values: ['normal', 'relaxed', 'wide'] },
   paragraphs: { default: 'normal', values: ['tight', 'normal', 'open'] },
+  code: { default: 'scroll', values: ['scroll', 'mobile', 'wrap'] },
   sheet: { default: 'clear', values: ['clear', 'soft', 'paper'] },
   texture: { default: 'theme', values: ['theme', 'plain', 'ruled', 'grid', 'dots'] },
   chapter: { default: 'theme', values: ['theme', 'plain', 'bookmark', 'marker', 'folio', 'press'] },

@@ -348,6 +348,25 @@
   }
 }
 
+/* Wrap only the visual lines. Shiki's spans, copied source and print
+   layout stay unchanged. Apply before the article toolbars mount. */
+@media screen {
+  html[data-reading-code="wrap"] {
+    --reading-code-space: pre-wrap;
+  }
+
+  @media (width <= 768px) {
+    html[data-reading-code="mobile"] {
+      --reading-code-space: pre-wrap;
+    }
+  }
+
+  .prose :is(pre.astro-code, .code-block-wrapper pre) > code {
+    white-space: var(--reading-code-space, inherit);
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ========== Code/Mermaid/Infographic wrapper layout ========== */
 
 .code-block-wrapper {

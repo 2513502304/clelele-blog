@@ -14,6 +14,7 @@ const zh = {
   sheet: '为文章加一张纸。半透纸面隐约透出环境光，实色纸面适合长时间阅读。其他页面保持原样。',
   texture: '为页面底色添加细纹，也可以选素面。主题预览卡始终展示原有纹理。高对比度模式下隐藏纹理。',
   chapter: '装饰文章正文的二、三级标题。切换阅读排版时保留，保存搭配时一并收藏。选「跟随主题」可恢复原来的层级标记。',
+  code: '长代码可以左右滑动，也可以在行尾折回。「小屏换行」在屏幕宽度不超过 768px 时生效。复制时保留原来的换行和缩进。',
   font: '选择全站文字风格。跟随主题使用预设字体；其他选项保留你的选择。实际字形取决于设备安装的字体。',
   cards:
     '交错沿用站点的图文布局。画册在空间足够时并排显示两篇，小图保留封面缩略图，纯文只显示文字与标签。周刊等简洁列表维持原样。',
@@ -91,6 +92,7 @@ const en: Record<HelpKey, string> = {
     'Add a subtle pattern or keep the page plain. Color swatches show the original texture. High contrast mode hides patterns.',
   chapter:
     'Style the main sections and subsections of a post. Reading layouts keep this choice. Saved sets include it. Theme restores the original heading labels.',
+  code: 'Scroll long code sideways or wrap it on screen. Wrap on phones applies at 768px or less. Copy keeps the original lines and indentation.',
   font: 'Site typeface. Theme follows the palette; other choices remain independent. Exact glyphs depend on installed fonts.',
   cards:
     'Classic follows the site layout. Album puts two posts side by side when space allows. List uses thumbnails. Text hides covers. Simple lists such as weekly editions keep their own layout.',
@@ -186,6 +188,7 @@ const ja: Record<HelpKey, string> = {
   texture: '背景に薄い模様をつけたり、無地にしたりできます。色見本は元の模様です。高コントラスト時には模様を隠します。',
   chapter:
     '記事本文の大見出しと小見出しを飾ります。組み方を変えても維持され、セットにも保存されます。「テーマ」で元の階層表示に戻せます。',
+  code: '長いコードを横にスクロールするか、行末で折り返すかを選べます。スマホ用の設定は画面幅 768px 以下で有効です。コピー時は元の改行とインデントを保ちます。',
   font: '全体の字体です。テーマに従う以外の選択はテーマ変更後も維持します。実際の字形は端末のフォントによります。',
   cards:
     '標準はサイトの設定に従います。写真帳は幅に余裕があれば2列、小画像はサムネイル付き、文字は表紙なしです。週刊などの簡易一覧はそのままです。',
