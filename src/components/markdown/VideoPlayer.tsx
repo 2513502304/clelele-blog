@@ -54,6 +54,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
       </div>
       <VideoControls
         playing={player.state.playing}
+        failed={Boolean(player.state.error)}
         loading={player.state.loading}
         mode={player.state.mode}
         volume={player.state.volume}

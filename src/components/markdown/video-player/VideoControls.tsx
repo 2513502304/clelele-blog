@@ -12,6 +12,7 @@ import { MediaControls } from '../shared/MediaControls';
 
 interface VideoControlsProps {
   playing: boolean;
+  failed: boolean;
   loading: boolean;
   mode: PlayMode;
   volume: number;
@@ -30,15 +31,20 @@ interface VideoControlsProps {
 
 export function VideoControls({ showTrackButtons, videoRef, ...controlProps }: VideoControlsProps) {
   const { t } = useTranslation();
-  const handleFullscreen = () => {
+  const handleFullscreen = async () => {
     const video = videoRef.current;
     if (!video) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else if (video.requestFullscreen) {
-      video.requestFullscreen().catch(() => {});
-    } else {
-      (video as HTMLVideoElement & { webkitEnterFullscreen?: () => void }).webkitEnterFullscreen?.();
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.fullscreenEnabled && video.requestFullscreen) {
+        await video.requestFullscreen();
+      } else {
+        (video as HTMLVideoElement & { webkitEnterFullscreen?: () => void }).webkitEnterFullscreen?.();
+      }
+    } catch {
+      // WebKit can throw synchronously before metadata arrives. Keep the
+      // inline player usable and let the next user gesture try again.
     }
   };
 

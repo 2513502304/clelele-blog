@@ -103,6 +103,7 @@ export function PlaylistPlayer({ audioGroups, apiUrl, panel }: PlaylistProps) {
         />
         <MediaControls
           playing={player.state.playing}
+          failed={Boolean(player.state.error)}
           loading={player.state.loading}
           mode={player.state.mode}
           volume={player.state.volume}

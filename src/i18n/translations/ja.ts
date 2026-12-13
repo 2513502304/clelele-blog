@@ -402,6 +402,7 @@ export const uiStrings: UIStrings = {
 
   // ── メディアコントロール ──────────────────────────────────────────
   'media.play': '再生',
+  'media.retryPlayback': 'もう一度再生',
   'media.pause': '一時停止',
   'media.mute': 'ミュート',
   'media.unmute': 'ミュートを解除',

@@ -19,6 +19,7 @@ import {
   RiPauseLargeLine,
   RiPlayLargeFill,
   RiRepeatOneLine,
+  RiRestartLine,
   RiShuffleLine,
   RiSkipBackLine,
   RiSkipForwardLine,
@@ -30,6 +31,7 @@ import type { PlayMode } from '@/store/player';
 
 export interface MediaControlsProps {
   playing: boolean;
+  failed: boolean;
   loading: boolean;
   mode: PlayMode;
   volume: number;
@@ -63,6 +65,7 @@ const MODE_CYCLE: PlayMode[] = ['order', 'random', 'loop'];
 
 export const MediaControls = memo(function MediaControls({
   playing,
+  failed,
   loading,
   mode,
   volume,
@@ -147,7 +150,7 @@ export const MediaControls = memo(function MediaControls({
   const VolumeIcon = displayedVolume === 0 ? RiVolumeMuteLine : displayedVolume < 0.5 ? RiVolumeDownLine : RiVolumeUpLine;
   const ModeIcon = MODE_ICONS[mode];
   const muteLabel = t(muted ? 'media.unmute' : 'media.mute');
-  const playLabel = t(playing ? 'media.pause' : 'media.play');
+  const playLabel = t(playing ? 'media.pause' : failed ? 'media.retryPlayback' : 'media.play');
 
   return (
     <div className="audio-player-controls">
@@ -186,6 +189,8 @@ export const MediaControls = memo(function MediaControls({
             <RiLoader4Line aria-hidden="true" className="motion-safe:animate-spin" />
           ) : playing ? (
             <RiPauseLargeLine aria-hidden="true" />
+          ) : failed ? (
+            <RiRestartLine aria-hidden="true" />
           ) : (
             <RiPlayLargeFill className="ml-0.5" aria-hidden="true" />
           )}

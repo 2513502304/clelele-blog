@@ -143,18 +143,28 @@ for (const [width, height] of [
   });
 }
 
-async function simulateAudio(page: Page) {
+async function simulateAudio(page: Page, withDenials = false) {
   // Headless engines can dispatch playing without advancing their clock.
   // Drive just the audio events. The queue, controls and navigation stay real.
-  await page.addInitScript(() => {
+  await page.addInitScript((deny) => {
     class TestAudio extends EventTarget {
       src = '';
       currentTime = 0;
       duration = 30;
+      attempts = 0;
+      rejectLast?: (reason: unknown) => void;
       play() {
+        this.attempts++;
+        if (deny && this.attempts === 1) return Promise.reject(new DOMException('Blocked', 'NotAllowedError'));
+        if (deny && this.attempts === 2) {
+          return new Promise<void>((_, reject) => {
+            this.rejectLast = reject;
+          });
+        }
         queueMicrotask(() => {
           this.currentTime = 6;
           for (const type of ['durationchange', 'playing', 'timeupdate']) this.dispatchEvent(new Event(type));
+          this.rejectLast?.(new DOMException('Previous song rejected', 'NotAllowedError'));
         });
         return Promise.resolve();
       }
@@ -163,8 +173,29 @@ async function simulateAudio(page: Page) {
       }
     }
     Object.defineProperty(window, 'Audio', { value: TestAudio });
-  });
+  }, withDenials);
 }
+
+test('a denied play offers a retry and a late failure cannot interrupt the next song', async ({ page }) => {
+  await simulateAudio(page, true);
+  await page.route(playlist, (route) => route.fulfill({ json: tracks() }));
+  await page.goto('/en/post/note/shoka-features');
+  const first = page.locator('article [data-audio-player]').first();
+  await first.scrollIntoViewIfNeeded();
+  const play = first.locator('.audio-player-btn-play');
+  const source = first.locator('.media-sources a');
+  await play.click();
+  await expect(play).toHaveAccessibleName('Retry playback');
+  await expect(play).toHaveAttribute('aria-busy', 'false');
+  await expect(source).toBeVisible();
+  await play.click();
+  await expect(play).toHaveAttribute('aria-busy', 'true');
+  await first.locator('.audio-player-song-item').nth(1).click();
+  await expect(first.locator('.audio-player-song-name')).toHaveText('Evening 2');
+  await expect(play).toHaveAccessibleName('Pause');
+  await expect(play).toHaveAttribute('aria-busy', 'false');
+  await expect(source).toBeHidden();
+});
 
 test('the active song starts from the list, keeps playing across navigation and pauses without seeking', async ({ page }) => {
   await simulateAudio(page);
@@ -283,6 +314,22 @@ test('inline audio and video start near the reader and retain the paragraph belo
   await expect(page.locator('.audio-player-lrc p')).toHaveCount(3);
   await expect.poll(() => anchor.evaluate((el) => Math.abs(el.getBoundingClientRect().top - 118))).toBeLessThan(3);
   await page.locator('[data-video-player]').scrollIntoViewIfNeeded();
-  await expect(page.locator('.video-player').getByRole('button', { name: 'Full screen' }).locator('svg')).toBeVisible();
+  const fullscreen = page.locator('.video-player').getByRole('button', { name: 'Full screen' });
+  await expect(fullscreen.locator('svg')).toBeVisible();
   await expect(pending).toHaveCount(0);
+  const video = page.locator('.video-player video');
+  await video.evaluate((el) => {
+    Object.defineProperties(el, {
+      requestFullscreen: { value: undefined },
+      webkitEnterFullscreen: {
+        value: () => {
+          el.dataset.attempted = 'true';
+          throw new DOMException('Waiting for metadata', 'InvalidStateError');
+        },
+      },
+    });
+  });
+  await fullscreen.click();
+  await expect(video).toHaveAttribute('data-attempted', 'true');
+  await expect(fullscreen).toBeEnabled();
 });
