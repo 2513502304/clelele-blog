@@ -212,6 +212,7 @@ export const uiStrings: UIStrings = {
   'gallery.examplesAllPlatforms': 'All platforms',
   'gallery.examplesOtherPlatform': 'Other platform',
   'gallery.examplesNoMatches': 'No generated examples match the current filters.',
+  'gallery.examplesRetry': 'Retry loading',
   'gallery.like': 'Like',
   'gallery.unlike': 'Unlike',
   'gallery.likeLoginRequired': 'Sign in with GitHub to like',
