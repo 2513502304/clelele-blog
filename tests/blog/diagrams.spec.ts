@@ -123,14 +123,46 @@ test('a direct link keeps its chapter in place when the toolbar island arrives l
     await expect(page.locator('pre.mermaid > svg')).toHaveCount(3);
     await expect(page.locator('.mermaid-wrapper')).toHaveCount(0);
     before = await top();
-    expect(before).toBeGreaterThan(0);
-    expect(before).toBeLessThan(120);
+    const margin = await heading.evaluate((el) => Number.parseFloat(getComputedStyle(el).scrollMarginTop));
+    expect(Math.abs(before - margin)).toBeLessThan(3);
   } finally {
     release();
   }
   await expect(page.locator('.mermaid-wrapper').getByRole('button', { name: '查看源码' })).toHaveCount(3);
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // A native follow-up scroll can land after the portal's layout effect.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
   expect(Math.abs((await top()) - before)).toBeLessThan(4);
+});
+
+test('a late page load leaves readers who scrolled away from a fragment alone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 844 });
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/site-assets/posts*', async (route) => {
+    await pending;
+    await route.abort();
+  });
+  const heading = page.locator('#文本样式');
+  try {
+    await page.goto('/post/markdown-features#文本样式', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('pre.mermaid > svg')).toHaveCount(3);
+    await heading.evaluate((el) => {
+      window.scrollBy({ top: el.getBoundingClientRect().top + 130, behavior: 'instant' });
+    });
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+  } finally {
+    release();
+  }
+  await page.waitForLoadState('load');
+  await expect(page.locator('.mermaid-wrapper button').first()).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  const top = await heading.evaluate((el) => el.getBoundingClientRect().top);
+  expect(Math.abs(top + 130)).toBeLessThan(4);
 });
 
 test('printing before scrolling to the infographic keeps the original contents', async ({ page }) => {
