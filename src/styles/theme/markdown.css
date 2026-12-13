@@ -371,9 +371,11 @@
   background-color: hsl(var(--muted));
 }
 
-/* A fluid image cannot size its own fit-content parent before decoding. */
+/* Match the decoded figure's intrinsic width, including the 70vh height
+   cap. Images without local metadata keep their shrink-to-fit fallback. */
 .prose .markdown-image-wrapper:has(> .markdown-image[width][height]:not(.loaded, .error)) {
-  inline-size: var(--image-width, fit-content);
+  --reserved-width: min(var(--image-width), 70vh * var(--image-ratio));
+  inline-size: var(--reserved-width, fit-content);
   max-inline-size: 100%;
 }
 

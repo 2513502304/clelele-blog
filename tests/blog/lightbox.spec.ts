@@ -40,6 +40,58 @@ for (const width of [390, 1280]) {
   });
 }
 
+for (const [width, height] of [
+  [200, 100],
+  [650, 1500],
+]) {
+  test(`the ${width}×${height} local placeholder keeps its width, height and caption after decoding`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== '/img/cover/3.webp') {
+        return url.hostname === '127.0.0.1' && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+      }
+      await pending;
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
+      });
+    });
+    const image = page.locator('img.markdown-image[alt="示例图片"]');
+    const figure = page.locator('figure').filter({ has: image });
+    const geometry = () => figure.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight]);
+    let before: number[];
+    try {
+      await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
+      // Reuse the article's figure, caption and enhancement path with two
+      // intrinsic sizes that the wide demo illustration does not exercise.
+      await image.evaluate(
+        (img, [w, h]) => {
+          img.setAttribute('width', String(w));
+          img.setAttribute('height', String(h));
+          const wrapper = img.closest('figure');
+          wrapper?.style.setProperty('--image-width', `${w}px`);
+          wrapper?.style.setProperty('--image-ratio', `${w} / ${h}`);
+        },
+        [width, height],
+      );
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).not.toHaveClass(/loaded/);
+      before = await geometry();
+    } finally {
+      release();
+    }
+    await expect(image).toHaveClass(/loaded/);
+    await expect(figure.locator('figcaption')).toBeVisible();
+    expect(before[0]).toBe(Math.round(Math.min(width, (720 * 0.7 * width) / height)));
+    expect(await geometry()).toEqual(before);
+  });
+}
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
