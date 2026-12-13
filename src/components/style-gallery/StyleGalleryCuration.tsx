@@ -12,9 +12,37 @@ import GalleryCollectionPreview from './GalleryCollectionPreview';
 import GalleryCollectionTags from './GalleryCollectionTags';
 
 function labels(locale: string) {
+  if (locale.startsWith('ja')) {
+    return {
+      collect: '画像を保存',
+      edit: 'プロンプトを編集',
+      description: '参考画像と再利用したいプロンプトを保存します。保存日は自動で記録されます。',
+      editDescription: '選択中のプロンプトだけを編集します。ほかの候補は変更されません。',
+      image: '参考画像',
+      prompt: '画像から生成したプロンプト',
+      original: '元のプロンプト（任意）',
+      model: 'モデル名（任意）',
+      token: '管理用トークン',
+      save: '保存',
+      cancel: 'キャンセル',
+      prepare: '画像と検索用の特徴量を準備中…',
+      upload: 'アップロード中',
+      saving: '保存中…',
+      failed: '保存できませんでした。もう一度お試しください。',
+      conflict: 'このプロンプトは変更済みか、ほかの候補と重複しています。下書きを控えてからページを再読み込みしてください。',
+      discard: '未保存の変更を破棄しますか？',
+      format: `JPG / PNG / WebP、1枚あたり最大 ${MAX_STYLE_GALLERY_EXAMPLE_FILE_SIZE / 1024 / 1024} MiB、20枚まで`,
+      indexFailed: '画像は保存されましたが、タグまたは画像検索の更新が完了していません。もう一度保存してください。',
+      fileHelp: 'ファイルは何度でも追加できます。画像の貼り付けも可能です。プレビュー画面のツールバーから1枚ずつ外せます。',
+      invalidTags: 'タグは12個まで、各1～24文字です。#、山括弧（< >）、制御文字、予約語 null は使用できません。',
+    };
+  }
+
   return locale.startsWith('zh')
     ? {
         collect: '收藏图片',
+        fileHelp: '可以分多次选取文件，也可以直接粘贴图片。点击卡片预览，在大图工具栏移除单张。',
+        invalidTags: '标签最多 12 个，每个 1–24 字。不能含 #、尖括号或控制字符，null 为保留词。',
         edit: '编辑 Prompt',
         description: '选择参考图片，填入想收藏的提示词。收藏日期自动记录。',
         editDescription: '修改当前候选的提示词，其他候选保持不变。',
@@ -36,6 +64,8 @@ function labels(locale: string) {
       }
     : {
         collect: 'Collect image',
+        fileHelp: 'Add files repeatedly or paste images. Preview the stack to remove individual images from its toolbar.',
+        invalidTags: 'Choose up to 12 valid tags.',
         edit: 'Edit prompt',
         description: 'Choose a reference image and save its reusable prompt. The collection date is recorded automatically.',
         editDescription: 'Edit the selected prompt without changing other variants.',
@@ -157,11 +187,7 @@ export default function StyleGalleryCuration({
       } else {
         const draftTags = [...new Set([...tags, normalizeGalleryTag(tagQuery)].filter(Boolean))];
         if (draftTags.length > MAX_GALLERY_TAGS_PER_ITEM || draftTags.some((tag) => !isValidGalleryTag(tag)))
-          throw new Error(
-            locale.startsWith('zh')
-              ? '标签最多 12 个，每个 1–24 字；不能含 #、尖括号或控制字符，null 为保留词。'
-              : 'Choose up to 12 valid tags.',
-          );
+          throw new Error(text.invalidTags);
         if (
           !files.length ||
           files.length > 20 ||
@@ -295,11 +321,7 @@ export default function StyleGalleryCuration({
                       />
                       <span className="block text-muted-foreground text-xs">{text.format}</span>
                     </label>
-                    <p className="text-muted-foreground text-xs">
-                      {locale.startsWith('zh')
-                        ? '可重复选择文件或直接粘贴图片；点击卡片预览，在大图工具栏移除单张。'
-                        : 'Add files repeatedly or paste images. Preview the stack to remove individual images from its toolbar.'}
-                    </p>
+                    <p className="text-muted-foreground text-xs">{text.fileHelp}</p>
                     <GalleryCollectionPreview
                       files={files}
                       locale={locale}
