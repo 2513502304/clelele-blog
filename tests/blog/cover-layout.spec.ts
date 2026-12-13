@@ -243,6 +243,24 @@ test('title backings follow the chosen ink, without making a short crop taller o
   await expect(banner.locator('.banner-copy')).toHaveCSS('visibility', 'hidden');
 });
 
+test('emphasis in a series description keeps the selected ink on a paper backing', async ({ page }) => {
+  await page.goto('/weekly/');
+  const description = page.locator('.series-description .prose');
+  // Cover inline Markdown even when the current weekly description is plain.
+  await description.evaluate((el) => {
+    el.innerHTML = '<p>本周的 <strong>推荐阅读</strong> 和 <a href="#test">链接</a></p>';
+  });
+  const panel = await bannerSettings(page);
+  await panel.locator('summary').filter({ hasText: '标题排印' }).click();
+  await panel.getByRole('combobox', { name: '文字底衬' }).selectOption('paper');
+  for (const choice of ['ink', 'white']) {
+    await panel.getByRole('combobox', { name: '文字颜色' }).selectOption(choice);
+    const ink = await page.locator('.site-banner .banner-copy').evaluate((el) => getComputedStyle(el).color);
+    await expect(description.locator('strong')).toHaveCSS('color', ink);
+    await expect(description.locator('a')).toHaveCSS('color', ink);
+  }
+});
+
 test('the lake illustration follows the lettering and restores the same photo, focus and ambient light', async ({ page }) => {
   let requests = 0;
   page.on('request', (request) => {
@@ -311,6 +329,11 @@ test('an early failure keeps the cover in place through one reconnect and a manu
   const panel = await bannerSettings(page);
   const retry = panel.getByRole('button', { name: '重新加载站点图片' });
   await expect(retry).toBeEnabled();
+  const pick = panel.getByRole('combobox', { name: '横幅画面' });
+  await pick.selectOption('lake');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(image).toHaveAttribute('src', '/api/site-assets/posts');
+  await pick.selectOption('site');
   expect(requests).toHaveLength(initial);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => requests.slice(initial)).toEqual(['?retry=1']);

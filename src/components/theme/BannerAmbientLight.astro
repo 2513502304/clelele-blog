@@ -50,7 +50,9 @@
       if ([prefs.artwork, prefs.ambientLight, prefs.focusX, prefs.focusY].join('|') !== projection) draw();
     };
     const reconnect = () => {
-      if (getSceneryPreferences().artwork === 'site') retryCoverPhoto(image);
+      if (getSceneryPreferences().artwork === 'site' && retryCoverPhoto(image)) {
+        window.removeEventListener('online', reconnect);
+      }
     };
     const resized = new ResizeObserver(draw);
     const source = new MutationObserver(draw);
@@ -58,7 +60,7 @@
     source.observe(image, { attributes: true, attributeFilter: ['src', 'srcset'] });
     image.addEventListener('load', draw);
     image.addEventListener('error', draw);
-    window.addEventListener('online', reconnect, { once: true });
+    window.addEventListener('online', reconnect);
     window.addEventListener('scenery-change', preferencesChanged);
     draw();
     cleanup = () => {
