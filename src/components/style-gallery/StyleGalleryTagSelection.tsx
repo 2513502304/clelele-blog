@@ -2,7 +2,7 @@ import { useGalleryMarquee } from '@hooks/useGalleryMarquee';
 import { getStyleGallerySourceThumbnail } from '@lib/style-gallery-image-key';
 import { guardGalleryNavigation } from '@lib/style-gallery-navigation-guard';
 import { $galleryTagEditor } from '@store/gallery-tags';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RiCheckboxMultipleLine, RiCloseLine, RiMergeCellsHorizontal, RiPriceTag3Line } from 'react-icons/ri';
 import GallerySelectionDock from './GallerySelectionDock';
 import StyleGalleryMerge from './StyleGalleryMerge';
@@ -16,6 +16,7 @@ export function useGalleryTagSelection(
 ) {
   const [mode, setMode] = useState<'tags' | 'merge' | null>(null);
   const enabled = mode !== null;
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [mergeHashes, setMergeHashes] = useState<[string, string] | null>(null);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const available = useMemo(() => new Set(slugs), [slugs]);
@@ -129,7 +130,11 @@ export function useGalleryTagSelection(
       <>
         {marquee.overlay}
         {enabled && !mergeHashes && (
-          <GallerySelectionDock count={selected.length} locale={locale}>
+          <GallerySelectionDock
+            count={selected.length}
+            locale={locale}
+            inlineActions={mode === 'tags' ? toolbarRef : undefined}
+          >
             {mode === 'merge' &&
               selected.map((slug) => {
                 const item = mergeItems.find((entry) => entry.slug === slug);
@@ -155,12 +160,19 @@ export function useGalleryTagSelection(
               })}
             {actions}
             {exitButton}
-            <p className="text-muted-foreground text-xs">
+            <p className="gallery-selection-pointer-hint text-muted-foreground text-xs">
               {zh
                 ? '拖动框选；Ctrl / Shift / ⌘ 追加选择。可滚轮浏览。'
                 : ja
                   ? 'ドラッグで範囲選択。Ctrl / Shift / ⌘ で追加選択。ドラッグ中もスクロールできます。'
                   : 'Drag to select. Ctrl / Shift / ⌘ adds to selection; scroll while dragging.'}
+            </p>
+            <p className="gallery-selection-touch-hint text-muted-foreground text-xs">
+              {zh
+                ? '轻点勾选框来选择图片，拖动上方手柄可移动面板。'
+                : ja
+                  ? 'チェックボックスで画像を選択できます。上のハンドルをドラッグするとパネルを移動できます。'
+                  : 'Tap a checkbox to select an image. Drag the handle above to move this panel.'}
             </p>
           </GallerySelectionDock>
         )}
@@ -189,7 +201,7 @@ export function useGalleryTagSelection(
       </button>
     ) : null,
     toolbar: (
-      <div className="flex flex-wrap items-center gap-2" data-gallery-selection>
+      <div ref={toolbarRef} className="flex flex-wrap items-center gap-2" data-gallery-selection>
         {enabled ? (
           exitButton
         ) : (

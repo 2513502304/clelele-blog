@@ -225,6 +225,72 @@ html[data-appearance]:not([data-appearance="original"]) {
   }
 }
 
+.gallery-selection-touch-hint {
+  display: none;
+}
+@media (pointer: coarse) {
+  .gallery-selection-touch-hint {
+    display: block;
+  }
+  .gallery-selection-pointer-hint {
+    display: none;
+  }
+}
+/* Leave the filter area clear on first entry. Once repositioned the dock
+   uses its own viewport-clamped coordinates, including after rotation. */
+.gallery-selection-dock {
+  margin: 0;
+}
+.gallery-selection-dock[data-duplicate]:not(:focus-within) {
+  display: none;
+}
+.gallery-selection-dock > div + div button {
+  min-height: 2.25rem;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (width > 768px) {
+  section:has(> .glass-toolbar) > .gallery-selection-dock[data-docked] {
+    top: auto;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    translate: none;
+    max-height: 37dvh;
+  }
+}
+@media (993px <= width < 75rem) {
+  /* The desktop sidebar appears at 993px, leaving a narrow content column. */
+  section:has(> .glass-toolbar) > .gallery-selection-dock[data-docked] {
+    left: 1.25rem;
+    right: auto;
+    max-height: 55dvh;
+  }
+}
+@media (width <= 768px) {
+  .gallery-selection-dock[data-collapsed] {
+    width: max-content;
+    max-width: calc(100vw - 6.75rem);
+    padding: 0 0.625rem 0 0.125rem;
+    border-radius: 1.5rem;
+  }
+  .gallery-selection-dock[data-collapsed][data-docked] {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    translate: -50% 0;
+  }
+  .gallery-selection-dock[data-collapsed] button {
+    min-height: 44px;
+  }
+  .gallery-selection-dock [data-gallery-dock-handle] {
+    width: 40px;
+  }
+  .gallery-selection-dock[data-collapsed] svg {
+    flex-shrink: 1;
+  }
+}
+
 .gallery-note-scroll {
   overflow-y: auto;
   overscroll-behavior-y: contain;

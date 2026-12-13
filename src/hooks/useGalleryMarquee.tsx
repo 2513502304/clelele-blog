@@ -207,6 +207,11 @@ export function useGalleryMarquee({
       boundsDirty = true;
       schedule();
     };
+    const imageLoaded = (event: Event) => {
+      // Inline SVGs can finish loading with the document long after their
+      // fixed-size icons painted. They do not change the selection bounds.
+      if (event.target instanceof HTMLImageElement) invalidate();
+    };
     // Document-space bounds survive scrolling. Refresh only after layout/content changes,
     // including lazy image sizing and progressive mounting, not on every pointer event.
     const resize = new ResizeObserver(invalidate);
@@ -219,7 +224,7 @@ export function useGalleryMarquee({
     const observer = new MutationObserver(observeCards);
     observeCards();
     window.addEventListener('resize', invalidate);
-    root.addEventListener('load', invalidate, true);
+    root.addEventListener('load', imageLoaded, true);
     observer.observe(root, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
@@ -231,7 +236,7 @@ export function useGalleryMarquee({
       resize.disconnect();
       overlay.remove();
       window.removeEventListener('resize', invalidate);
-      root.removeEventListener('load', invalidate, true);
+      root.removeEventListener('load', imageLoaded, true);
       surface.removeEventListener('pointerdown', down, true);
       root.removeEventListener('click', click, true);
       surface.removeEventListener('dragstart', preventNative);
