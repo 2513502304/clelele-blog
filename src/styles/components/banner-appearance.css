@@ -19,6 +19,24 @@
     flex-basis: var(--cover-offset, 8dvh);
     min-height: max(66px, 4rem);
   }
+  :root[data-scene-frame="medium"] .site-banner {
+    min-height: min(42dvh, 560px);
+  }
+  :root[data-scene-frame="medium"] .site-banner::after {
+    flex-basis: 3dvh;
+  }
+  :root[data-scene-frame="compact"] .site-banner {
+    min-height: 0;
+  }
+  :root[data-scene-frame="compact"] .site-banner::after {
+    flex-basis: 0;
+  }
+  /* The viewport can be much taller than a compact banner. Keep decorative
+     edges below links and dates, including on a portrait tablet. */
+  :root:is([data-scene-frame="medium"], [data-scene-frame="compact"]) .site-banner .wave-wrap {
+    max-height: max(66px, 4rem);
+    min-height: 0;
+  }
 }
 /* Leave space for the floating controls beside the lower lines of copy
    when a short viewport brings them up to the title. */

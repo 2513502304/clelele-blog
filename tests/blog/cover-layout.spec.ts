@@ -95,3 +95,73 @@ test('a roomy screen keeps both original crops and the optical center of the art
     expect(Math.abs(center - (height - offset))).toBeLessThan(1);
   }
 });
+
+async function bannerSettings(page: Page) {
+  await page.locator('[data-appearance-toggle]').click();
+  const panel = page.locator('.appearance-panel');
+  await panel.locator('.appearance-tabs button').nth(2).click();
+  await expect(panel.locator('[data-banner-frame]')).toHaveCount(3);
+  return panel;
+}
+
+test('three heights keep the crop preview honest without moving the controls or reloading the cover', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let requests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/site-assets/posts') requests++;
+  });
+  await page.goto('/post/astro-koharu-guide');
+  await page.evaluate(() => document.fonts.ready);
+  const panel = await bannerSettings(page);
+  const full = panel.locator('[data-banner-frame="full"]');
+  await expect(full).toHaveAttribute('aria-pressed', 'true');
+  const anchor = await full.boundingBox();
+  for (const frame of ['full', 'medium', 'compact']) {
+    const button = panel.locator(`[data-banner-frame="${frame}"]`);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const image = await page.locator('.site-banner .banner-image').boundingBox();
+    if (!image || !anchor) throw new Error('Missing cover or frame button');
+    if (frame === 'compact') expect(image.height).toBeLessThan(320);
+    else expect(Math.abs(image.height - 844 * (frame === 'full' ? 0.6 : 0.42))).toBeLessThan(1);
+    await expect
+      .poll(async () => {
+        const preview = await panel.locator('.scenery-preview').boundingBox();
+        return preview && Math.abs(preview.width / preview.height - image.width / image.height);
+      })
+      .toBeLessThan(0.015);
+    expect(Math.abs(((await full.boundingBox())?.y ?? 0) - anchor.y)).toBeLessThan(1);
+  }
+  await panel.locator('.scenery-looks button').last().click();
+  await expect(page.locator('html')).toHaveAttribute('data-scene-frame', 'compact');
+  expect(requests).toBe(1);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-scene-frame', 'compact');
+  await checkClearance(page);
+});
+
+test('a frame change from the reader or a second tab keeps the current paragraph in view', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/post/astro-koharu-guide');
+  const panel = await bannerSettings(page);
+  const block = page.locator('article.prose > .custom-content > h2').nth(4);
+  await block.evaluate(async (el) => {
+    await document.fonts.ready;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 120, behavior: 'instant' });
+  });
+  const drift = () => block.evaluate((el) => Math.abs(el.getBoundingClientRect().top - 120));
+  await expect.poll(drift).toBeLessThan(2);
+  await panel.locator('[data-banner-frame="compact"]').click();
+  await expect.poll(drift).toBeLessThan(3);
+  const other = await context.newPage();
+  // Use a local empty document on the same origin. No second copy of the app is needed.
+  await other.route('**/settings-tab', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await other.goto('/settings-tab');
+  await other.evaluate(() => localStorage.setItem('appearance-scenery', JSON.stringify({ frame: 'medium' })));
+  await expect(panel.locator('[data-banner-frame="medium"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(drift).toBeLessThan(3);
+  await other.evaluate(() => localStorage.removeItem('appearance-scenery'));
+  await expect(panel.locator('[data-banner-frame="full"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(drift).toBeLessThan(3);
+  await other.close();
+});

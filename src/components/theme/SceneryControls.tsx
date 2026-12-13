@@ -164,6 +164,33 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
     <div className="scenery-controls">
       {tab === 'banner' ? (
         <>
+          <div className="scenery-frames">
+            <span className="setting-label">
+              {copy.frame}
+              <SettingHelp label={copy.frame} setting="frame" lang={lang} />
+            </span>
+            <fieldset aria-label={copy.frame}>
+              {SCENERY_RULES.frame.values.map((frame) => {
+                const height = { full: 12, medium: 8, compact: 4 }[frame];
+                return (
+                  <button
+                    key={frame}
+                    type="button"
+                    data-banner-frame={frame}
+                    aria-pressed={frame === value.frame}
+                    onClick={() => change({ frame })}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" />
+                      <rect x="3.5" y="3.5" width="17" height={height} rx="1.5" />
+                      <path d={`M4 ${height + 6}h16m-16 3h10`} stroke="currentColor" strokeLinecap="round" opacity=".75" />
+                    </svg>
+                    {copy.frameNames[frame]}
+                  </button>
+                );
+              })}
+            </fieldset>
+          </div>
           <div className="scenery-preview-strip" data-compact={compact} data-enlarged={enlarged}>
             <div
               id="scenery-preview"
@@ -178,7 +205,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
                 <h1>{preview.title}</h1>
               </div>
               <div className="banner-edge-preview" />
-              {!compact && <span className="scenery-preview-label">{copy.preview}</span>}
+              {!compact && preview.ratio < 4 && <span className="scenery-preview-label">{copy.preview}</span>}
             </div>
             {compact && (
               <div className="scenery-preview-meta">

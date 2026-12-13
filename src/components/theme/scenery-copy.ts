@@ -1,6 +1,8 @@
 /** Localized labels stay beside the controls, keeping the preference schema language-independent. */
 export const sceneryCopy = {
   zh: {
+    frame: '横幅高度',
+    frameNames: { full: '舒展', medium: '适中', compact: '紧凑' },
     preview: '当前页面 · 即时预览',
     enlarge: '放大预览',
     shrink: '缩小预览',
@@ -87,6 +89,8 @@ export const sceneryCopy = {
     },
   },
   en: {
+    frame: 'Height',
+    frameNames: { full: 'Full', medium: 'Mid', compact: 'Slim' },
     preview: 'This page · live preview',
     enlarge: 'Enlarge preview',
     shrink: 'Shrink preview',
@@ -186,6 +190,8 @@ export const sceneryCopy = {
     },
   },
   ja: {
+    frame: '高さ',
+    frameNames: { full: '標準', medium: '中間', compact: '低め' },
     preview: 'このページ · ライブプレビュー',
     enlarge: 'プレビューを拡大',
     shrink: 'プレビューを縮小',

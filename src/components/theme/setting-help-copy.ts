@@ -2,6 +2,8 @@
 const zh = {
   sets: '整套搭配会更换配色、阅读排版、章节标题、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
   palette: '改变全站底色、卡片与强调色。图片保持原色；明暗模式仍由日月按钮控制，独立阅读设置不会被覆盖。',
+  frame:
+    '「舒展」沿用原来的横幅高度。「适中」约占屏幕高度的四成。「紧凑」只给标题和导航留出所需空间。长标题会自动撑开横幅，原图和取景设置都保留。',
   looks: '一次调整横幅的遮罩、色调与图片滤镜。取景、标题、环境光和页面特效保持当前设置；选中后仍可逐项微调。',
   ambientLooks: '同时调整环境光的强度、柔化、扩散、颜色和底衬。仅改变页面投影，不修改横幅图片或主题预设。',
   fontSize: '调整全站字号及以文字为基准的尺寸。越大越易阅读、占用空间越多；100% 是站点默认基准，设置面板自身保持稳定大小。',
@@ -105,6 +107,8 @@ const en: Record<HelpKey, string> = {
     'Glass reveals the background; solid improves separation and readability, including ambient reading backing. System contrast preferences take priority.',
   motion:
     'Diagonal reveal sweeps from bottom right to top left. Instant reduces animation and pauses particles. System reduced-motion preferences take priority.',
+  frame:
+    'Full keeps the original banner height. Mid uses about two fifths of the screen. Slim fits the title and navigation. All three expand for long titles and keep your image and focus point.',
   imageOpacity:
     'Banner image visibility only. 100% is fully visible; lower reveals its backing. Title and ambient projection have separate controls.',
   mask: 'Banner overlay strength. Higher gives stronger shading or mist; lower reveals the original. Mask style determines its distribution.',
@@ -201,6 +205,8 @@ const ja: Record<HelpKey, string> = {
     'ガラスは背景を透かし、単色は読みやすさを優先します。単色は環境光の下地も厚くします。システムのコントラスト設定が優先されます。',
   motion:
     '対角線は右下から左上へテーマを切り替えます。即時切替は動きを減らし粒子も停止します。システムの視差効果軽減が優先です。',
+  frame:
+    '標準は元の高さ、中間は画面の約4割、低めは見出しとナビが収まる高さです。長い見出しに合わせて自動で広がります。元の画像と表示位置の設定は変わりません。',
   imageOpacity: 'バナー画像だけの不透明度です。100% は完全表示、小さいほど下地が透けます。タイトルと環境光は独立です。',
   mask: 'バナーのマスク強度です。大きいほど遮光や霧が強く、小さいほど原画に近づきます。分布はマスク方式で決まります。',
   maskStyle: '均一・上下グラデーション・周辺減光・上下遮光・中央の光・薄霧を選びます。強度と組み合わせ、元画像は変更しません。',
