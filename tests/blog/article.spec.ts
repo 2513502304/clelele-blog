@@ -11,6 +11,34 @@ test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
 });
 
+test('highlighted code keeps readable text contrast in both color schemes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/post/astro-koharu-guide', { waitUntil: 'domcontentloaded' });
+    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    const ratios = await page.locator('article.prose pre.astro-code code span[style]').evaluateAll((nodes) => {
+      const luminance = (color: string) => {
+        const [r, g, b] =
+          color.match(/\d+/g)?.map((component) => {
+            const x = Number(component) / 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          }) ?? [];
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      // Compare one real token per Shiki style against the block it belongs to.
+      const samples = new Map(nodes.map((node) => [node.getAttribute('style'), node]));
+      return Array.from(samples.values(), (node) => {
+        const foreground = luminance(getComputedStyle(node).color);
+        const background = luminance(getComputedStyle(node.closest('pre') as HTMLElement).backgroundColor);
+        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+      });
+    });
+    expect(ratios.length).toBeGreaterThan(5);
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test.describe('base article markup', () => {
   test.use({ javaScriptEnabled: false });
   test('an article summary can be read before scripts load', async ({ page }) => {

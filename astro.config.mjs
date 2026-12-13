@@ -16,6 +16,8 @@ import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
 import remarkDirective from 'remark-directive';
 import remarkMath from 'remark-math';
+import githubDark from 'shiki/themes/github-dark.mjs';
+import githubLight from 'shiki/themes/github-light.mjs';
 import Sonda from 'sonda/astro';
 import { loadEnv } from 'vite';
 import svgr from 'vite-plugin-svgr';
@@ -192,8 +194,11 @@ export default defineConfig({
     },
     shikiConfig: {
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        // The stock orange on white and muted comments on charcoal fall
+        // below 4.5:1. Resolve those two tokens once at build time so the
+        // article, fullscreen view and print output share the same source.
+        light: { ...githubLight, colorReplacements: { '#e36209': '#B44D02' } },
+        dark: { ...githubDark, colorReplacements: { '#6a737d': '#9DA7B3' } },
       },
       transformers: shikiTransformers,
     },
