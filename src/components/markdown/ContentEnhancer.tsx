@@ -51,7 +51,7 @@ export default function ContentEnhancer({
   const [entries, setEntries] = useState<(ToolbarEntry & { id: number })[]>([]);
   const position = useRef<ReturnType<typeof rememberReadingPosition>>(undefined);
 
-  // A fragment link can land before this idle island loads. Restore once, after
+  // A fragment link can land before the article tools load. Restore once, after
   // all toolbar portals and infographic placeholders have taken their space.
   useLayoutEffect(() => {
     if (entries.length) position.current?.();

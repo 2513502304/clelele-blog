@@ -77,9 +77,14 @@ test('navigation retains each decoded profile, refreshes expired data and rechec
   let owner = true;
   let denied = false;
   await page.route('**/api/site-assets/avatar*', (route) => route.fulfill(avatar));
-  await page.route('**/api/site-profile', (route) => route.fulfill({ json: { ...refreshed, name: `Reader ${++reads}` } }));
+  // Astro's development router also renders the destination in a temporary
+  // iframe for CSS discovery. Only the actual reader shares the page cache.
+  await page.route('**/api/site-profile', (route) => {
+    if (route.request().frame() !== page.mainFrame()) return route.fulfill({ json: refreshed });
+    return route.fulfill({ json: { ...refreshed, name: `Reader ${++reads}` } });
+  });
   await page.route('**/api/site-profile/access', (route) => {
-    denied ||= !owner;
+    if (route.request().frame() === page.mainFrame()) denied ||= !owner;
     return route.fulfill({ status: owner ? 200 : 403 });
   });
   await page.goto('/en/post/getting-started');

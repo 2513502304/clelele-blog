@@ -55,6 +55,25 @@ test('the phone logo keeps readers in the current language on articles and lists
   await expect(page.locator('#site-header').getByRole('button', { name: 'Search', exact: true })).toBeVisible();
 });
 
+test('leaving a fresh article immediately keeps search, Back and the next article tools available', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/post/getting-started');
+  const header = page.locator('#site-header');
+  await header
+    .locator('a:visible')
+    .filter({ has: page.locator('img') })
+    .click();
+  await expect(page).toHaveURL(/\/en\/?$/);
+  await header.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/post\/getting-started\/?$/);
+  await expect(page.locator('.code-block-wrapper button').first()).toBeVisible();
+  await expect(page.getByRole('searchbox')).toBeHidden();
+  expect(await page.pageErrors()).toEqual([]);
+});
+
 test('the outline follows the last tab click, including a quick reversal and window resize', async ({ page }) => {
   await page.goto('/post/astro-koharu-guide');
   const rail = page.locator('main .page-home-sider');
