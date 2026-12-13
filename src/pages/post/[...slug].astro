@@ -212,7 +212,7 @@ if (post.data.description) {
         )
       }
       <article class="prose md:prose-sm dark:prose-invert" data-pagefind-body>
-        <CustomContent Content={Content} />
+        <CustomContent postRoot={localizedPath('/post/', locale)}><Content /></CustomContent>
       </article>
       <Comment />
     </div>
