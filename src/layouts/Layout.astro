@@ -31,11 +31,11 @@ import Live2DLauncher from '@components/live2d/Live2DLauncher';
 import MediaViewers from '@components/markdown/MediaViewers.astro';
 import StyleGalleryNavigationBridge from '@components/style-gallery/StyleGalleryNavigationBridge.astro';
 import { Toaster } from '@components/ui/sonner';
+import TitleTooltip from '@components/ui/TitleTooltip.astro';
 import { bgmConfig, christmasConfig, live2dConfig, live2dEnabled, seoConfig, siteConfig } from '@constants/site-config';
 import { getOgImageUrl } from '@lib/seo/og-image';
 import LoadingIndicator from 'astro-loading-indicator/component';
 import { SEO } from 'astro-seo';
-import { Tooltips } from 'astro-tooltips';
 import {
   defaultLocale,
   getAlternateUrl,
@@ -110,7 +110,7 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
     <StyleGalleryNavigationBridge />
     <ClientRouter />
     <LoadingIndicator color="#e9536a" />
-    <Tooltips />
+    <TitleTooltip />
 
     <!-- SEO 元数据由 astro-seo 管理 -->
     <SEO

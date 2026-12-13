@@ -1,0 +1,131 @@
+<script>
+  import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/react';
+
+  // Delegate across Astro swaps and progressive grids. Never scan or rewrite
+  // untouched titles, or insert a tooltip into a hydrating React subtree.
+  const tip = document.createElement('div');
+  tip.id = 'site-title-tooltip';
+  tip.setAttribute('role', 'tooltip');
+  let anchor: HTMLElement | null = null;
+  let timer: number | undefined;
+  let release: (() => void) | undefined;
+
+  function dismiss() {
+    window.clearTimeout(timer);
+    release?.();
+    release = undefined;
+    anchor = null;
+    tip.remove();
+  }
+
+  function display(el: HTMLElement) {
+    const text = el.getAttribute('title');
+    if (!text || !el.isConnected || el.closest('astro-island[ssr]')) return dismiss();
+    const side = el.dataset.tooltipPlacement;
+    const placement = side === 'left' || side === 'right' || side === 'bottom' ? side : 'top';
+    const description = el.getAttribute('aria-describedby');
+    const describedBy = [description, tip.id].filter(Boolean).join(' ');
+    const describe = el.getAttribute('aria-label') !== text;
+    tip.textContent = text;
+    tip.style.visibility = 'hidden';
+    tip.style.pointerEvents = el.dataset.tooltipInteractive === 'false' ? 'none' : 'auto';
+    document.body.append(tip);
+    if (describe) el.setAttribute('aria-describedby', describedBy);
+    el.setAttribute('title', '');
+
+    const stop = autoUpdate(el, tip, async () => {
+      if (!el.isConnected) return dismiss();
+      const { x, y } = await computePosition(el, tip, {
+        strategy: 'fixed',
+        placement,
+        middleware: [offset(8), flip({ padding: 8, fallbackAxisSideDirection: 'end' }), shift({ padding: 8 })],
+      });
+      if (anchor !== el) return;
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+      tip.style.visibility = 'visible';
+    });
+    release = () => {
+      stop();
+      // A sort, language or playback change may have supplied a new label.
+      if (el.getAttribute('title') === '') el.setAttribute('title', text);
+      if (!describe || el.getAttribute('aria-describedby') !== describedBy) return;
+      if (description === null) el.removeAttribute('aria-describedby');
+      else el.setAttribute('aria-describedby', description);
+    };
+  }
+
+  function enter(event: PointerEvent | FocusEvent) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if ('pointerType' in event && event.pointerType === 'touch') return;
+    const keyboard = event.type === 'focusin';
+    if (keyboard && !target.matches(':focus-visible')) return;
+    if (tip.contains(target)) {
+      window.clearTimeout(timer);
+      return;
+    }
+    const el = target.closest('[title]');
+    if (!(el instanceof HTMLElement)) return;
+    if (anchor === el) {
+      if (tip.isConnected) window.clearTimeout(timer);
+      return;
+    }
+    dismiss();
+    if (!el.title) return;
+    anchor = el;
+    timer = window.setTimeout(() => display(el), keyboard ? 0 : 120);
+  }
+
+  function leave(event: PointerEvent | FocusEvent) {
+    if (!anchor || !(event.target instanceof Node)) return;
+    if (!anchor.contains(event.target) && !tip.contains(event.target)) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node && (anchor.contains(next) || tip.contains(next))) return;
+    if (!tip.isConnected || event.type === 'focusout') return dismiss();
+    // Allow the pointer to cross the gap to a selectable long caption.
+    window.clearTimeout(timer);
+    timer = window.setTimeout(dismiss, 140);
+  }
+
+  document.addEventListener('pointerover', enter);
+  document.addEventListener('pointerout', leave);
+  document.addEventListener('focusin', enter);
+  document.addEventListener('focusout', leave);
+  document.addEventListener('pointerdown', (event) => {
+    if (event.target !== tip) dismiss();
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') dismiss();
+  }, true);
+  document.addEventListener('astro:before-swap', dismiss);
+  window.addEventListener('pagehide', dismiss);
+  window.addEventListener('blur', dismiss);
+</script>
+
+<style is:global>
+  #site-title-tooltip {
+    position: fixed;
+    z-index: 10000;
+    width: max-content;
+    max-width: min(24rem, 100vw - 1.25rem);
+    max-height: calc(100dvh - 1.25rem);
+    overflow: auto;
+    padding: 0.35rem 0.68rem;
+    border-radius: 0.6rem;
+    border: 1px solid color-mix(in srgb, hsl(var(--primary)) 20%, hsl(var(--border)));
+    box-shadow: 0 3px 14px rgb(12 18 32 / 18%);
+    color: hsl(var(--popover-foreground));
+    background: hsl(var(--popover));
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  @media print {
+    #site-title-tooltip {
+      display: none;
+    }
+  }
+</style>
