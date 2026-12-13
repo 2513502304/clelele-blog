@@ -16,14 +16,10 @@ import {
   getStoredVolume,
   type PlayMode,
   releaseActivePlayer,
+  reservePlayback,
   setStoredMode,
   setStoredVolume,
 } from '../store/player';
-
-// A slow start must not take over from a newer successful one. A rejected
-// request, on the other hand, leaves every other player undisturbed.
-let nextRequest = 0;
-let lastStarted = 0;
 
 export interface MediaPlayerState {
   playing: boolean;
@@ -74,7 +70,7 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
 
   const playAttempt = useRef(0);
   const requestPlay = useCallback(async (el: HTMLMediaElement) => {
-    const attempt = ++nextRequest;
+    const attempt = reservePlayback();
     playAttempt.current = attempt;
     try {
       await el.play();
@@ -147,17 +143,16 @@ export function useMediaPlayer<T>({ tracks, getUrl, getElement }: UseMediaPlayer
     const onDurationChange = () => timeStore.setDuration(el.duration || 0);
     const onPlaying = () => {
       if (el.paused || el !== getElementRef.current()) return;
-      const attempt = playAttempt.current;
-      playAttempt.current = 0;
-      if (attempt && attempt < lastStarted) {
+      // A stalled track may emit playing again without a new play() call.
+      // Keep its original order rather than treating a buffer refill as user intent.
+      if (!claimActivePlayer(playerId, playAttempt.current || undefined)) {
         el.pause();
         return;
       }
-      if (attempt) lastStarted = attempt;
-      claimActivePlayer(playerId);
       setState((s) => ({ ...s, playing: true, loading: false, error: null }));
     };
     const onPause = () => {
+      if (el.paused) playAttempt.current = 0;
       releaseActivePlayer(playerId);
       setState((s) => ({ ...s, playing: false, loading: false }));
     };
