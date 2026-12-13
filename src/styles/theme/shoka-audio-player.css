@@ -61,6 +61,19 @@
   .audio-player :is(.audio-player-spinner, .audio-player-disc.spinning) {
     animation: none;
   }
+  .audio-player :is(.audio-player-lrc-inner, .audio-player-lrc p, .audio-player-needle) {
+    transition: none;
+  }
+}
+
+html[data-reading-motion="reduced"]
+  :is(.audio-player, .video-player)
+  :is(.audio-player-spinner, .audio-player-disc.spinning, .audio-player-btn-play.loading svg) {
+  animation: none;
+}
+
+html[data-reading-motion="reduced"] .audio-player :is(.audio-player-lrc-inner, .audio-player-lrc p, .audio-player-needle) {
+  transition: none;
 }
 
 @keyframes audio-spin {

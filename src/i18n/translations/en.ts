@@ -402,6 +402,7 @@ export const uiStrings: UIStrings = {
 
   // ── Media Controls ──────────────────────────────────────────
   'media.play': 'Play',
+  'media.retryPlayback': 'Retry playback',
   'media.pause': 'Pause',
   'media.mute': 'Mute',
   'media.unmute': 'Unmute',

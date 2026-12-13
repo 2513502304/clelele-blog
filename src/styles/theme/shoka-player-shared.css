@@ -83,6 +83,12 @@
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 20%, black 80%, transparent 100%);
 }
 
+.audio-player-lrc[aria-busy="true"] {
+  display: flex;
+  align-items: center;
+  color: var(--player-muted-fg);
+}
+
 .audio-player-lrc-inner {
   transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -496,6 +502,10 @@
   .audio-player-lrc p {
     text-align: center;
     transform-origin: center center;
+  }
+
+  .audio-player-lrc[aria-busy="true"] {
+    justify-content: center;
   }
 
   .audio-player-controls {

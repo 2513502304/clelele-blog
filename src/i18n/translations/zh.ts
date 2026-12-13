@@ -397,6 +397,7 @@ export const uiStrings = {
 
   // ── Media Controls ──────────────────────────────────────────
   'media.play': '播放',
+  'media.retryPlayback': '重试播放',
   'media.pause': '暂停',
   'media.mute': '静音',
   'media.unmute': '取消静音',

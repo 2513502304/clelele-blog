@@ -93,6 +93,7 @@ export function PlaylistPlayer({ audioGroups, apiUrl, panel }: PlaylistProps) {
     return (
       <div className="audio-player not-prose" data-media-failed={player.state.error ? '' : undefined}>
         <PlayerPreview
+          inline={inline}
           track={queue.tracks[player.state.currentIndex] ?? null}
           playing={player.state.playing}
           timeStore={player.timeStore}
@@ -102,6 +103,7 @@ export function PlaylistPlayer({ audioGroups, apiUrl, panel }: PlaylistProps) {
         />
         <MediaControls
           playing={player.state.playing}
+          failed={Boolean(player.state.error)}
           loading={player.state.loading}
           mode={player.state.mode}
           volume={player.state.volume}
