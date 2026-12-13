@@ -128,14 +128,17 @@ test('file and clipboard enter crop editor; preview exports a bounded image and 
   expect((await (await context.request.get('/api/site-profile/admin')).json()).assets.avatar).toBe(original.assets.avatar);
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: '保存并发布' }).click();
-  await expect(page.locator('output')).toContainText('已保存');
+  await expect(page.getByRole('main').locator('output')).toContainText('已保存');
   expect((await (await context.request.get('/api/site-profile/admin')).json()).assets.avatar).toBe(result.asset.key);
   await page.getByRole('button', { name: '更换首页', exact: true }).click();
   await dialog.evaluate((element, base64) => {
     const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const transfer = new DataTransfer();
     transfer.items.add(new File([data], 'pasted.png', { type: 'image/png' }));
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true }));
+    const event = new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true });
+    // Firefox creates an empty DataTransfer for a synthetic paste.
+    if (!event.clipboardData?.files.length) Object.defineProperty(event, 'clipboardData', { value: transfer });
+    element.dispatchEvent(event);
   }, png.toString('base64'));
   await expect(stage).toBeVisible();
   const banner = await stage.boundingBox();

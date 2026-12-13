@@ -58,7 +58,7 @@ test('appearance palettes persist, preserve layout and support a draggable foldi
   await panel.getByRole('button', { name: '纸上画廊', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'paper');
   await expect(page.locator('html')).not.toHaveClass(/appearance-transition/);
-  await page.screenshot({ path: '/tmp/theme-paper.png' });
+  await page.screenshot({ path: test.info().outputPath('theme-paper.png') });
   await panel.getByRole('button', { name: '阅读与界面', exact: true }).click();
   await panel.getByRole('spinbutton', { name: '字号', exact: true }).fill('110');
   await expect(page.locator('html')).toHaveAttribute('data-reading-font-size', '110');
@@ -91,7 +91,7 @@ test('appearance palettes persist, preserve layout and support a draggable foldi
   await scroll.hover();
   await page.mouse.wheel(0, 180);
   await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await page.screenshot({ path: '/tmp/theme-mobile.png' });
+  await page.screenshot({ path: test.info().outputPath('theme-mobile.png') });
   await panel.getByRole('button', { name: '恢复默认', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'original');
   await expect(page.locator('html')).toHaveAttribute('data-reading-font-size', '100');
@@ -116,7 +116,7 @@ test('reduced motion, dark mode, storage changes and Astro navigation keep appea
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'lavender');
   await expect(page.locator('html')).toHaveClass(/dark/);
   await expect(page.locator('html')).not.toHaveClass(/appearance-transition/);
-  await page.screenshot({ path: '/tmp/theme-dark.png' });
+  await page.screenshot({ path: test.info().outputPath('theme-dark.png') });
   await page.evaluate(() => {
     localStorage.setItem('appearance', 'sage');
     window.dispatchEvent(new StorageEvent('storage', { key: 'appearance', newValue: 'sage' }));
@@ -316,7 +316,7 @@ test('diagonal reveal has old upper-left and new lower-right pixels after scroll
     const matching = changed.filter((i) => delta(during[region][i], expected[i]) <= 5);
     expect(matching.length / changed.length).toBeGreaterThan(0.85);
   }
-  await page.screenshot({ path: '/tmp/appearance-diagonal-verified.png', scale: 'css' });
+  await page.screenshot({ path: test.info().outputPath('appearance-diagonal-verified.png'), scale: 'css' });
   // The live settings remain visible and clickable during the paused snapshot.
   await page.getByRole('button', { name: '阅读与界面', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: '字号', exact: true })).toBeVisible();

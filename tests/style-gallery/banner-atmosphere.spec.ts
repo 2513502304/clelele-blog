@@ -55,7 +55,7 @@ test('banner controls use actual pointer drags and persist independent layers ac
   await panel.getByRole('combobox', { name: '字重', exact: true }).selectOption('400');
   await expect(page.locator('.site-banner .banner-copy')).toHaveCSS('opacity', '0.7');
   await expect(page.locator('.site-banner h1')).toHaveCSS('font-weight', '400');
-  await page.screenshot({ path: '/tmp/banner-settings.png' });
+  await page.screenshot({ path: test.info().outputPath('banner-settings.png') });
   await panel.getByRole('button', { name: '关闭主题设置' }).click();
   await page.locator('nav a[href="/weekly"]').first().click();
   await expect(page.locator('.site-banner h1')).not.toHaveText('clelele的博客');
@@ -79,7 +79,7 @@ test('all effects are bounded and stop for reduced motion, off, and navigation',
     expect(Number(await canvas.getAttribute('data-particles'))).toBeLessThanOrEqual(90);
     await expect.poll(() => drawnPixels(page)).toBeGreaterThan(20);
   }
-  await page.screenshot({ path: '/tmp/banner-effects.png' });
+  await page.screenshot({ path: test.info().outputPath('banner-effects.png') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(canvas).toHaveAttribute('data-running', 'false');
   await expect.poll(() => drawnPixels(page)).toBe(0);
@@ -191,7 +191,7 @@ test('small screens keep controls in reach and the canvas resolution bounded', a
   await expect(page.locator('#ambient-effects')).toHaveAttribute('data-particles', '40');
   await expect(page.locator('#ambient-effects')).toHaveAttribute('width', '390');
   await expect.poll(() => drawnPixels(page)).toBeGreaterThan(20);
-  await page.screenshot({ path: '/tmp/banner-mobile.png' });
+  await page.screenshot({ path: test.info().outputPath('banner-mobile.png') });
 });
 
 test('storage normalization and localized nested-page banners survive page reloads', async ({ page }) => {

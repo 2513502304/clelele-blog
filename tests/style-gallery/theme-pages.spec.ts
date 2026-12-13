@@ -257,6 +257,9 @@ test('owner nested pages and image picker share themed surfaces and primary fore
       await expect(dialog).toHaveCSS('backdrop-filter', 'none');
       await expect(page.locator('footer.glass-surface')).toHaveCSS('backdrop-filter', 'none');
     }
-    await page.screenshot({ animations: 'disabled', path: `/tmp/theme-admin-${route.split('?')[0].replaceAll('/', '_')}.png` });
+    await page.screenshot({
+      animations: 'disabled',
+      path: test.info().outputPath(`theme-admin-${route.split('?')[0].replaceAll('/', '_')}.png`),
+    });
   }
 });
