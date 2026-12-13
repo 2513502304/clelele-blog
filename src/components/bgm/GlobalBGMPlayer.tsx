@@ -9,7 +9,7 @@ import { useStore } from '@nanostores/react';
 import { $bgmPanelOpen, closeBgmPanel } from '@store/bgm';
 import { $isAnyModalOpen, $isDrawerOpen } from '@store/modal';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 
 interface GlobalBGMPlayerProps {
@@ -25,6 +25,16 @@ export default function GlobalBGMPlayer({ audioGroups, metingApi }: GlobalBGMPla
   const visible = panelOpen && !isDrawerOpen && !isAnyModalOpen;
   const reduceMotion = usePrefersReducedMotion();
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  // A deferred initial focus can move Space's keyup from a song to Close.
+  // Establish focus before paint, then respect the reader's next action.
+  useLayoutEffect(() => {
+    if (!visible) return;
+    trigger.current = document.querySelector('[data-bgm-toggle]');
+    closeButton.current?.focus({ preventScroll: true });
+  }, [visible]);
 
   const { refs, context } = useFloating({
     open: visible,
@@ -44,7 +54,7 @@ export default function GlobalBGMPlayer({ audioGroups, metingApi }: GlobalBGMPla
     <>
       <AnimatePresence>
         {visible && (
-          <FloatingFocusManager context={context} modal={false}>
+          <FloatingFocusManager context={context} modal={false} initialFocus={-1} returnFocus={trigger}>
             <motion.div
               ref={refs.setFloating}
               {...getFloatingProps()}
@@ -57,6 +67,7 @@ export default function GlobalBGMPlayer({ audioGroups, metingApi }: GlobalBGMPla
               transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
             >
               <button
+                ref={closeButton}
                 type="button"
                 className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full bg-background/85 text-muted-foreground backdrop-blur-sm transition-colors hover:bg-background hover:text-foreground"
                 onClick={closeBgmPanel}
