@@ -28,7 +28,7 @@ import {
   STYLE_GALLERY_SORT_KEYS,
   type StyleGallerySortKey,
 } from '@lib/style-gallery-sort';
-import { galleryTagMatches, normalizeGalleryTag } from '@lib/style-gallery-tags';
+import { createGalleryTagMatcher, normalizeGalleryTag } from '@lib/style-gallery-tags';
 import { useGalleryTags } from '@store/gallery-tags';
 import { $activeModal, $imageLightboxData, openModal } from '@store/modal';
 import { $backgroundPagePaused } from '@store/page-activity';
@@ -144,7 +144,7 @@ function StyleGalleryBrowserContent({
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
-  const tagQuery = query.trim().startsWith('#');
+  const matchTags = useMemo(() => createGalleryTagMatcher(query), [query]);
   const [{ sort: sortKey, dir: sortDirection }, setSortState] = useQueryStates({
     sort: parseAsStringLiteral(STYLE_GALLERY_SORT_KEYS).withDefault('default'),
     dir: parseAsStringLiteral(STYLE_GALLERY_SORT_DIRECTIONS).withDefault('asc'),
@@ -159,7 +159,7 @@ function StyleGalleryBrowserContent({
   const [visualMatches, setVisualMatches] = useState<Set<string> | null>(null);
   const [visualRevision, setVisualRevision] = useState(0);
   const [composing, setComposing] = useState(false);
-  const textSearch = Boolean(query.trim()) && !tagQuery;
+  const textSearch = Boolean(query.trim()) && !matchTags;
   const searchKey =
     textSearch && !composing
       ? new URLSearchParams({ q: normalize(query), sort: sortKey, dir: sortDirection, from: dateFrom, to: dateTo }).toString()
@@ -198,11 +198,12 @@ function StyleGalleryBrowserContent({
   const filteredItems = useMemo(() => {
     if (!globalFilter) return items;
     const q = normalize(query);
+    const normalizedTag = normalizeGalleryTag(tag);
     const filtered = items.filter((item) => {
       const itemTags = tagIndex.items[item.slug] ?? [];
-      if (tag && !itemTags.includes(normalizeGalleryTag(tag))) return false;
-      const matchesQuery = tagQuery
-        ? galleryTagMatches(itemTags, q)
+      if (tag && !itemTags.includes(normalizedTag)) return false;
+      const matchesQuery = matchTags
+        ? matchTags(itemTags)
         : !q || normalize(`${item.title} ${item.imageHash} ${item.slug}`).includes(q) || Boolean(textSearch && search.result);
       const matchesDate = matchesDateRange(item.date);
       const matchesVisual = visualMatches === null || visualMatches.has(item.slug);
@@ -224,7 +225,7 @@ function StyleGalleryBrowserContent({
     globalFilter,
     tagIndex,
     tag,
-    tagQuery,
+    matchTags,
     items,
     matchesDateRange,
     textSearch,
@@ -375,7 +376,7 @@ function StyleGalleryBrowserContent({
     slugs,
     locale,
     (textSearch && search.error && !search.result ? !directory.complete : !complete) ||
-      ((tagQuery || Boolean(tag)) && tagStatus !== 'ready'),
+      ((matchTags || Boolean(tag)) && tagStatus !== 'ready'),
     items,
   );
 

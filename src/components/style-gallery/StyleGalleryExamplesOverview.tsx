@@ -27,7 +27,7 @@ import {
   STYLE_GALLERY_SORT_KEYS,
   type StyleGallerySortKey,
 } from '@lib/style-gallery-sort';
-import { galleryTagMatches, normalizeGalleryTag } from '@lib/style-gallery-tags';
+import { createGalleryTagMatcher, normalizeGalleryTag } from '@lib/style-gallery-tags';
 import { useGalleryTags } from '@store/gallery-tags';
 import { openModal } from '@store/modal';
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
@@ -116,7 +116,7 @@ function StyleGalleryExamplesOverviewContent({
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
-  const tagQuery = query.trim().startsWith('#');
+  const matchTags = useMemo(() => createGalleryTagMatcher(query), [query]);
   const [{ sort: sortKey, dir: sortDirection }, setSortState] = useQueryStates({
     sort: parseAsStringLiteral(STYLE_GALLERY_SORT_KEYS).withDefault('default'),
     dir: parseAsStringLiteral(STYLE_GALLERY_SORT_DIRECTIONS).withDefault('asc'),
@@ -145,7 +145,7 @@ function StyleGalleryExamplesOverviewContent({
     if (page.next !== null) void load(page.next);
   }, [load, page.next]);
   const [visualRevision, setVisualRevision] = useState(0);
-  const term = tagQuery ? '' : query.trim().toLowerCase();
+  const term = matchTags ? '' : query.trim().toLowerCase();
   const [matches, setMatches] = useState<{ term: string; sources: Set<string>; ids: Set<string> } | null>(null);
   const [retrySearch, setRetrySearch] = useState(0);
   const [searchIndexStatus, setSearchIndexStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
@@ -222,19 +222,19 @@ function StyleGalleryExamplesOverviewContent({
     [term, matches],
   );
   const filtered = useMemo(() => {
-    const matches = examples.filter((example) => {
+    const normalizedTag = normalizeGalleryTag(tag);
+    const sorted = examples.filter((example) => {
       const sourceTags = tagIndex.items[example.sourceSlug] ?? [];
-      if (tag && !sourceTags.includes(normalizeGalleryTag(tag))) return false;
+      if (tag && !sourceTags.includes(normalizedTag)) return false;
       const matchesPlatform = platform === 'all' || example.model === platform;
       const matchesDate = matchesDateRange(example.uploadedAt);
       return (
         matchesPlatform &&
-        (tagQuery ? galleryTagMatches(sourceTags, query) : matchesTextQuery(example)) &&
+        (matchTags ? matchTags(sourceTags) : matchesTextQuery(example)) &&
         matchesDate &&
         (visualMatches === null || visualMatches.has(example.id))
       );
     });
-    const sorted = [...matches];
     if (sortKey !== 'default') {
       sorted.sort((a, b) => {
         if (sortKey === 'id') return a.id.localeCompare(b.id);
@@ -248,8 +248,7 @@ function StyleGalleryExamplesOverviewContent({
   }, [
     tagIndex,
     tag,
-    tagQuery,
-    query,
+    matchTags,
     examples,
     likeSortCounts,
     matchesDateRange,
@@ -386,8 +385,8 @@ function StyleGalleryExamplesOverviewContent({
     locale,
     waitingForAll ||
       (Boolean(query.trim()) &&
-        ((!tagQuery && (searchIndexStatus === 'idle' || searchIndexStatus === 'loading')) ||
-          (tagQuery && tagStatus !== 'ready'))) ||
+        ((!matchTags && (searchIndexStatus === 'idle' || searchIndexStatus === 'loading')) ||
+          (Boolean(matchTags) && tagStatus !== 'ready'))) ||
       (Boolean(tag) && tagStatus !== 'ready'),
   );
 

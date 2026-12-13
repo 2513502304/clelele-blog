@@ -22,7 +22,7 @@ import {
   STYLE_GALLERY_SORT_KEYS,
   type StyleGallerySortKey,
 } from '@lib/style-gallery-sort';
-import { galleryTagMatches, normalizeGalleryTag } from '@lib/style-gallery-tags';
+import { createGalleryTagMatcher, normalizeGalleryTag } from '@lib/style-gallery-tags';
 import { useGalleryTags } from '@store/gallery-tags';
 import { openModal } from '@store/modal';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
@@ -91,7 +91,7 @@ function StyleGalleryImageIndexContent({
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
-  const tagQuery = query.trim().startsWith('#');
+  const matchTags = useMemo(() => createGalleryTagMatcher(query), [query]);
   const [{ sort: sortKey, dir: sortDirection }, setSortState] = useQueryStates({
     sort: parseAsStringLiteral(STYLE_GALLERY_SORT_KEYS).withDefault('default'),
     dir: parseAsStringLiteral(STYLE_GALLERY_SORT_DIRECTIONS).withDefault('asc'),
@@ -122,8 +122,8 @@ function StyleGalleryImageIndexContent({
   }, [promptSearchIndex, promptSearchStatus]);
 
   useEffect(() => {
-    if (!tagQuery && query.trim() && promptSearchStatus === 'idle') void ensurePromptSearchIndex();
-  }, [ensurePromptSearchIndex, promptSearchStatus, query, tagQuery]);
+    if (!matchTags && query.trim() && promptSearchStatus === 'idle') void ensurePromptSearchIndex();
+  }, [ensurePromptSearchIndex, promptSearchStatus, query, matchTags]);
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = normalize(query);
@@ -136,8 +136,8 @@ function StyleGalleryImageIndexContent({
     const sorted = items.filter((item) => {
       const itemTags = tagIndex.items[item.slug] ?? [];
       if (tag && !itemTags.includes(normalizedTag)) return false;
-      const matchesQuery = tagQuery
-        ? galleryTagMatches(itemTags, normalizedQuery)
+      const matchesQuery = matchTags
+        ? matchTags(itemTags)
         : !normalizedQuery ||
           normalize(`${item.title} ${item.imageHash} ${item.slug}`).includes(normalizedQuery) ||
           (promptSearchIndex ? promptSearchIndex[item.slug]?.includes(normalizedQuery) : promptSearchStatus !== 'failed');
@@ -159,7 +159,7 @@ function StyleGalleryImageIndexContent({
     dateTo,
     tagIndex,
     tag,
-    tagQuery,
+    matchTags,
     items,
     matchesDateRange,
     promptSearchIndex,
@@ -232,8 +232,8 @@ function StyleGalleryImageIndexContent({
     visibleSlugs,
     locale,
     (Boolean(query.trim()) &&
-      ((!tagQuery && (promptSearchStatus === 'idle' || promptSearchStatus === 'loading')) ||
-        (tagQuery && tagStatus !== 'ready'))) ||
+      ((!matchTags && (promptSearchStatus === 'idle' || promptSearchStatus === 'loading')) ||
+        (Boolean(matchTags) && tagStatus !== 'ready'))) ||
       (Boolean(tag) && tagStatus !== 'ready'),
     items,
   );
@@ -254,7 +254,7 @@ function StyleGalleryImageIndexContent({
               aria-busy={promptSearchStatus === 'loading'}
               onChange={(event) => setQuery(event.currentTarget.value).catch(reportUrlStateError)}
               onFocus={() => {
-                if (query.trim() && !tagQuery) void ensurePromptSearchIndex();
+                if (query.trim() && !matchTags) void ensurePromptSearchIndex();
               }}
               placeholder={labels.searchPlaceholder}
               className="h-10 w-full rounded-md border border-border bg-background pr-9 pl-9 text-sm outline-none transition-colors focus:border-primary"

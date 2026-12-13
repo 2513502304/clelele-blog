@@ -6,19 +6,29 @@ import { setStyleGallerySession } from './style-gallery-github-auth';
 import { STYLE_GALLERY_PLATFORMS } from './style-gallery-platforms';
 import { getStyleGalleryCatalog, invalidateStyleGalleryStoreCache } from './style-gallery-store';
 import { GalleryTagWriteError, galleryTagMutationSchema, getGalleryTagIndex, setGalleryTags } from './style-gallery-tag-store';
-import { galleryTagMatches, getGalleryTagVocabulary, normalizeGalleryTag } from './style-gallery-tags';
+import { createGalleryTagMatcher, getGalleryTagVocabulary, normalizeGalleryTag } from './style-gallery-tags';
 
 it('matches every exact hashtag across whitespace and reserves #null for untagged sources', () => {
-  assert.equal(galleryTagMatches(['溶图', '现实'], '  #溶图 \t\n　#现实  '), true);
-  assert.equal(galleryTagMatches(['溶图'], '#溶图 #现实'), false);
-  assert.equal(galleryTagMatches(['现实插画'], '#现实'), false);
-  assert.equal(galleryTagMatches(['oil painting', '现实'], '#Oil  Painting #现实'), true);
-  assert.equal(galleryTagMatches([], '#null'), true);
-  assert.equal(galleryTagMatches(['插画'], '#null'), false);
-  assert.equal(galleryTagMatches([], '#null #插画'), false);
-  assert.equal(galleryTagMatches([], '#null #null'), true);
-  assert.equal(galleryTagMatches([], '#'), false);
-  assert.equal(galleryTagMatches(['插画'], '#插画 #'), false);
+  assert.equal(createGalleryTagMatcher('  #溶图 \t\n　#现实  ')?.(['溶图', '现实']), true);
+  assert.equal(createGalleryTagMatcher('#溶图 #现实')?.(['溶图']), false);
+  assert.equal(createGalleryTagMatcher('#现实')?.(['现实插画']), false);
+  assert.equal(createGalleryTagMatcher('#Oil  Painting #现实')?.(['oil painting', '现实']), true);
+  assert.equal(createGalleryTagMatcher('#null')?.([]), true);
+  assert.equal(createGalleryTagMatcher('#null')?.(['插画']), false);
+  assert.equal(createGalleryTagMatcher('#null #插画')?.([]), false);
+  assert.equal(createGalleryTagMatcher('#null #null')?.([]), true);
+  assert.equal(createGalleryTagMatcher('#')?.([]), false);
+  assert.equal(createGalleryTagMatcher('#插画 #')?.(['插画']), false);
+});
+
+it('reuses a matcher across source cards and recognizes a pasted full-width hashtag', () => {
+  const matches = createGalleryTagMatcher('　＃Ｏｉｌ　painting ＃现实');
+  assert.ok(matches);
+  assert.equal(matches(['oil painting', '现实']), true);
+  assert.equal(matches(['oil painting']), false);
+  assert.equal(matches(['现实', 'oil painting']), true);
+  assert.equal(createGalleryTagMatcher('C# 插画'), null);
+  assert.equal(createGalleryTagMatcher('   '), null);
 });
 
 const originalFetch = globalThis.fetch;

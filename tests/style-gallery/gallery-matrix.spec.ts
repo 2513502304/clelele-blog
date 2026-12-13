@@ -160,3 +160,24 @@ for (const [view, route] of [
     expect(new URL(page.url()).searchParams.get('from')).toBe('2026-09-25');
   });
 }
+
+test('pasted full-width hashtags stay on the tag index across all views', async ({ page }) => {
+  const searches: string[] = [];
+  await page.route(/\/api\/style-gallery\/(?:example-search|search|prompt-search-index)\b/, (route) => {
+    searches.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 503 });
+  });
+  await page.route('**/api/style-gallery/tags', (route) =>
+    route.fulfill({ json: { version: 1, items: { [slug]: ['oil painting', '人物'], '2026-10-01-000000000001': ['人物'] } } }),
+  );
+  for (const route of [path, '/image-style-prompt-gallery/', '/ja/image-style-prompt-gallery/examples/']) {
+    await page.goto(`${route}?q=${encodeURIComponent('＃人物　＃Ｏｉｌ Painting')}`);
+    const cards = page.locator('[data-gallery-selection-id]');
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    // Clearing the query restores the catalog in the same view.
+    await page.locator('.glass-toolbar input[placeholder]').fill('');
+    await expect(cards.nth(1)).toBeVisible();
+  }
+  expect(searches).toEqual([]);
+});
