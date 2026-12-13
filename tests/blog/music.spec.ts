@@ -143,7 +143,7 @@ for (const [width, height] of [
   });
 }
 
-test('the active song starts from the list, keeps playing across navigation and pauses without seeking', async ({ page }) => {
+async function simulateAudio(page: Page) {
   // Headless engines can dispatch playing without advancing their clock.
   // Drive just the audio events. The queue, controls and navigation stay real.
   await page.addInitScript(() => {
@@ -164,6 +164,10 @@ test('the active song starts from the list, keeps playing across navigation and 
     }
     Object.defineProperty(window, 'Audio', { value: TestAudio });
   });
+}
+
+test('the active song starts from the list, keeps playing across navigation and pauses without seeking', async ({ page }) => {
+  await simulateAudio(page);
   let requests = 0;
   await page.route(playlist, (route) => {
     requests++;
@@ -193,7 +197,46 @@ test('the active song starts from the list, keeps playing across navigation and 
   expect(requests).toBe(1);
 });
 
+test('changing songs clears the previous lyrics and ignores failed responses', async ({ page }) => {
+  await simulateAudio(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const songs = tracks();
+  songs[1].lrc = 'https://test.invalid/lyrics';
+  let finish = () => {};
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route(playlist, (route) => route.fulfill({ json: songs }));
+  await page.route(songs[1].lrc, async (route) => {
+    await gate;
+    return route.fulfill({ status: 403, body: '[00:00.00]Not lyrics' });
+  });
+  await page.goto('/en/post/getting-started');
+  await toggle(page);
+  await page.evaluate(() => {
+    document.documentElement.dataset.readingMotion = 'reduced';
+  });
+  const panel = page.locator('.bgm-panel');
+  const lyrics = panel.locator('.audio-player-lrc');
+  await expect(lyrics).toContainText('Blue');
+  const height = await lyrics.evaluate((el) => el.clientHeight);
+  await expect(lyrics.locator('.audio-player-lrc-inner')).toHaveCSS('transition-duration', '0s');
+  try {
+    await panel.locator('.audio-player-song-item').nth(1).click();
+    await expect(lyrics).toHaveAttribute('aria-busy', 'true');
+    await expect(lyrics).not.toContainText('Blue');
+    expect(await lyrics.evaluate((el) => el.clientHeight)).toBe(height);
+    await expect(panel.locator('.audio-player-disc.spinning')).toHaveCSS('animation-name', 'none');
+  } finally {
+    finish();
+  }
+  await expect(lyrics).toHaveCount(0);
+  await panel.locator('.audio-player-song-item').nth(2).click();
+  await expect(lyrics.locator('.current')).toHaveText('Home');
+});
+
 test('inline audio and video start near the reader and retain the paragraph below a delayed playlist', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const chunks: string[] = [];
   page.on('request', (request) => {
     if (audioChunk.test(request.url()) || videoChunk.test(request.url())) chunks.push(request.url());
@@ -204,7 +247,7 @@ test('inline audio and video start near the reader and retain the paragraph belo
   });
   await page.route(playlist, async (route) => {
     await gate;
-    return route.fulfill({ json: tracks().map((track) => ({ ...track, lrc: '' })) });
+    return route.fulfill({ json: tracks() });
   });
   await page.goto('/en/post/getting-started');
   await expect(page.locator('article .custom-content')).toBeVisible();
@@ -237,6 +280,7 @@ test('inline audio and video start near the reader and retain the paragraph belo
     release();
   }
   await expect(page.locator('.audio-player-song-item')).toHaveCount(8);
+  await expect(page.locator('.audio-player-lrc p')).toHaveCount(3);
   await expect.poll(() => anchor.evaluate((el) => Math.abs(el.getBoundingClientRect().top - 118))).toBeLessThan(3);
   await page.locator('[data-video-player]').scrollIntoViewIfNeeded();
   await expect(page.locator('.video-player').getByRole('button', { name: 'Full screen' }).locator('svg')).toBeVisible();
