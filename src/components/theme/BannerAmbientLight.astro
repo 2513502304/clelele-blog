@@ -25,7 +25,7 @@
       }
       const prefs = getSceneryPreferences();
       projection = [prefs.artwork, prefs.ambientLight, prefs.focusX, prefs.focusY].join('|');
-      if (!layer || !context || prefs.artwork === 'lake' || prefs.ambientLight === 'off' || !image.complete || !image.naturalWidth) return hide();
+      if (!layer || !context || prefs.artwork !== 'site' || prefs.ambientLight === 'off' || !image.complete || !image.naturalWidth) return hide();
       const width = image.clientWidth;
       const height = image.clientHeight;
       if (!width || !height) return hide();

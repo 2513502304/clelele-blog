@@ -110,7 +110,7 @@ export function AmbientLightControls({
   const copy = sceneryCopy[lang];
   const ambient = useSceneryPreset(value, change);
   // Keep its undo history mounted while the local illustration is active.
-  if (value.artwork === 'lake') return null;
+  if (value.artwork !== 'site') return null;
   const numeric = (key: LightNumber) => (
     <NumericSetting
       key={key}

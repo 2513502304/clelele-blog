@@ -3,7 +3,7 @@ import { rememberReadingPosition } from './reading-position';
 /** One allowlist supplies first-paint restoration, live controls, and runtime validation. */
 export const SCENERY_RULES = {
   frame: { default: 'full', values: ['full', 'medium', 'compact'] },
-  artwork: { default: 'site', values: ['site', 'lake'] },
+  artwork: { default: 'site', values: ['site', 'lake', 'rail', 'stars'] },
   imageOpacity: { default: 100, min: 0, max: 100, step: 1 },
   mask: { default: 30, min: 0, max: 100, step: 1 },
   maskStyle: { default: 'mist', values: ['uniform', 'gradient', 'vignette', 'top', 'bottom', 'spotlight', 'mist'] },

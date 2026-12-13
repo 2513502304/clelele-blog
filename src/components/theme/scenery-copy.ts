@@ -3,7 +3,7 @@ export const sceneryCopy = {
   zh: {
     frame: '横幅高度',
     artwork: '横幅画面',
-    lakeHint: '插画随文字颜色切换日夜。切回站点图片会恢复取景和环境光。',
+    artworkHint: '插画随文字颜色切换日夜。切回站点图片会恢复取景和环境光。',
     failedPhoto: '图片暂时无法显示，已换成湖上行舟。',
     retryPhoto: '重新加载站点图片',
     frameNames: { full: '舒展', medium: '适中', compact: '紧凑' },
@@ -83,7 +83,7 @@ export const sceneryCopy = {
     loadFailed: '特效暂时未能加载。网络恢复后可重新选择，或刷新页面重试。',
     bannerHint: '仅改变显示效果，不修改原图。设置适用于所有页面。',
     choices: {
-      artwork: ['站点图片', '湖上行舟'],
+      artwork: ['站点图片', '湖上行舟', '山谷列车', '云上星台'],
       maskStyle: ['均匀遮罩', '上下渐变', '边缘暗角', '顶部遮光', '底部遮光', '中央聚光', '薄雾柔光'],
       tone: ['自然', '暖调', '冷调'],
       edge: ['波浪', '柔和渐隐', '平直', '弧形留白', '斜切', '层叠山峦', '雾化消融'],
@@ -98,7 +98,8 @@ export const sceneryCopy = {
   en: {
     frame: 'Height',
     artwork: 'Artwork',
-    lakeHint: 'The lake changes from day to night with the lettering. Site photo restores your framing and ambient light.',
+    artworkHint:
+      'Illustrations switch between day and night with the lettering. Site photo restores your framing and ambient light.',
     failedPhoto: 'The photo is unavailable. The lake illustration is showing for now.',
     retryPhoto: 'Retry site photo',
     frameNames: { full: 'Full', medium: 'Mid', compact: 'Slim' },
@@ -196,7 +197,7 @@ export const sceneryCopy = {
       edge: ['Waves', 'Soft fade', 'Straight', 'Arc', 'Diagonal', 'Layered hills', 'Dissolving mist'],
       ambientLight: ['Off', 'Edge glow', 'Full-page light'],
       lightDirection: ['All directions', 'Sides', 'Top', 'Bottom'],
-      artwork: ['Site photo', 'Lake crossing'],
+      artwork: ['Site photo', 'Lake crossing', 'Valley train', 'Observatory'],
       textColor: ['White', 'Ink', 'Theme text'],
       textBackdrop: ['Auto', 'Soft glow', 'Bookplate', 'None'],
       textFont: ['Theme', 'Rounded', 'Serif'],
@@ -206,7 +207,7 @@ export const sceneryCopy = {
   ja: {
     frame: '高さ',
     artwork: 'バナー画像',
-    lakeHint: '文字の色に合わせて湖の昼夜が切り替わります。サイト画像に戻すと構図と環境光が復元されます。',
+    artworkHint: '文字の色に合わせてイラストの昼夜が切り替わります。サイト画像に戻すと構図と環境光が復元されます。',
     failedPhoto: '画像を読み込めないため、湖のイラストを表示しています。',
     retryPhoto: 'サイト画像を再読み込み',
     frameNames: { full: '標準', medium: '中間', compact: '低め' },
@@ -303,7 +304,7 @@ export const sceneryCopy = {
       edge: ['波', 'フェード', '直線', '弧', '斜線', '重なる丘', '霧の境界'],
       ambientLight: ['オフ', '周囲の光', 'ページ全体'],
       lightDirection: ['全方向', '両側', '上方', '下方'],
-      artwork: ['サイト画像', '湖上の帆船'],
+      artwork: ['サイト画像', '湖上の帆船', '谷を渡る列車', '山の天文台'],
       textColor: ['白', '墨色', 'テーマ文字色'],
       textBackdrop: ['自動', 'ぼかし', '蔵書票', 'なし'],
       textFont: ['テーマ', '丸ゴシック', '明朝'],

@@ -374,3 +374,40 @@ test('a failed custom cover needs no canvas and never retries an external image'
   await expect(panel.locator('.scenery-recovery button')).toHaveCount(0);
   expect(attempts).toBe(1);
 });
+
+test('a chosen illustration survives a failed site photo, including all nine preview filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/site-assets/posts*', (route) => route.fulfill({ status: 503, body: '' }));
+  await page.goto('/post/astro-koharu-guide');
+  const banner = page.locator('.site-banner');
+  const surface = banner.locator('.banner-surface');
+  await expect(banner).toHaveAttribute('data-cover-failed', '');
+  const size = await banner.evaluate((el) => el.clientHeight);
+  const panel = await bannerSettings(page);
+  const shape = (el: Element) => getComputedStyle(el, '::after').maskImage;
+  const lake = await surface.evaluate(shape);
+  const outlines = new Set([lake]);
+  const pick = panel.getByRole('combobox', { name: '横幅画面' });
+  for (const choice of ['rail', 'stars']) {
+    await pick.selectOption(choice);
+    await expect(panel.locator('.scenery-preview .banner-landscape')).toHaveAttribute('data-artwork', choice);
+    await expect(panel.locator('.scenery-recovery')).toHaveCount(0);
+    const outline = await surface.evaluate(shape);
+    expect(outline).toContain('data:image/svg+xml');
+    outlines.add(outline);
+    const previews = panel.locator('.scenery-looks .banner-landscape');
+    await expect(previews).toHaveCount(9);
+    for (const preview of await previews.all()) expect(await preview.evaluate(shape)).toBe(outline);
+    await panel.locator('.scenery-looks button').nth(2).click();
+    expect(await surface.evaluate(shape)).toBe(outline);
+    expect(await banner.evaluate((el) => el.clientHeight)).toBe(size);
+  }
+  expect(outlines.size).toBe(3);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-scene-artwork', 'stars');
+  await checkClearance(page);
+  const reopened = await bannerSettings(page);
+  await reopened.getByRole('combobox', { name: '横幅画面' }).selectOption('site');
+  await expect(reopened.locator('.scenery-recovery')).toBeVisible();
+  expect(await surface.evaluate(shape)).toBe(lake);
+});

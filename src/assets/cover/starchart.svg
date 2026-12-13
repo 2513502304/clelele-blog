@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 283 143">
+  <defs>
+    <path id="diamond" d="M0-12Q1-1 9 0 1 1 0 12-1 1-9 0-1-1 0-12Z"/>
+  </defs>
+  <path d="m25 91 80-54 31 13 28 55 57-29 24 8" fill="none" stroke="#000" opacity=".46"/>
+  <use href="#diamond" x="25" y="91"/>
+  <use href="#diamond" x="105" y="37"/>
+  <use href="#diamond" x="164" y="105"/>
+  <use href="#diamond" x="249" y="23"/>
+  <circle cx="136" cy="50" r="2.5"/>
+  <circle cx="221" cy="76" r="4"/>
+  <circle cx="245" cy="84" r="2.5"/>
+  <circle cx="214" cy="130" r="2"/>
+  <circle cx="47" cy="30" r="2"/>
+  <circle cx="90" cy="92" r="1.8"/>
+  <circle cx="11" cy="57" r="1.4"/>
+  <circle cx="200" cy="12" r="2"/>
+  <circle cx="157" cy="25" r="1.8"/>
+  <circle cx="77" cy="130" r="2.8"/>
+</svg>

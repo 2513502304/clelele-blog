@@ -173,13 +173,15 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       </div>
     );
   }
-  const lake = value.artwork === 'lake' || preview.failed;
+  // A failed photo temporarily uses the lake. Explicit artwork wins even
+  // when the hidden site image cannot be decoded.
+  const illustration = value.artwork === 'site' ? (preview.failed ? 'lake' : null) : value.artwork;
   // Keep a sample beside the typography controls, even after the full crop
   // preview has scrolled away. Both use the same decoded image and CSS.
   const artwork = (
     <>
-      {lake ? (
-        <i className="banner-image banner-landscape" />
+      {illustration ? (
+        <i className="banner-image banner-landscape" data-artwork={illustration} />
       ) : (
         preview.src && <img className="banner-image" src={preview.src} alt="" />
       )}
@@ -291,10 +293,10 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
                   data-scene-mask-style={look.maskStyle}
                   data-scene-tone={look.tone}
                 >
-                  {!lake && preview.src ? (
+                  {!illustration && preview.src ? (
                     <img className="banner-image" src={preview.src} alt="" />
                   ) : (
-                    <i className="banner-image banner-landscape" />
+                    <i className="banner-image banner-landscape" data-artwork={illustration ?? 'lake'} />
                   )}
                   <span className="banner-mask" />
                   <span className="banner-tint" />
@@ -309,7 +311,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               {copy.image}
             </h3>
             {choice('artwork')}
-            {value.artwork === 'lake' && <p className="appearance-caption">{copy.lakeHint}</p>}
+            {value.artwork !== 'site' && <p className="appearance-caption">{copy.artworkHint}</p>}
             {numeric('imageOpacity')}
             {numeric('mask')}
             {choice('maskStyle')}
