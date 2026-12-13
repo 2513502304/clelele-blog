@@ -168,6 +168,26 @@ const finalConfig = { ...defaultContentConfig, ...config };
   // Initial page-load also follows DOMContentLoaded. Keep handlers attached just once.
   document.addEventListener('astro:page-load', enhanceContent);
 
+  // A fractional scroll margin can leave a second native fragment scroll
+  // queued for the old layout. Settle only the rounding error at first show,
+  // before idle toolbars and SVGs above the chapter change its document offset.
+  if (location.hash && document.readyState !== 'complete') {
+    window.addEventListener(
+      'pageshow',
+      (event) => {
+        if (event.persisted) return;
+        const heading = document.querySelector('article.prose > .custom-content > :is(h1, h2, h3, h4, h5, h6):target');
+        if (!heading) return;
+        const offset = heading.getBoundingClientRect().top - Number.parseFloat(getComputedStyle(heading).scrollMarginTop);
+        // Never return a reader who has already scrolled away to the target.
+        if (Math.abs(offset) < 1 && Math.round(offset)) {
+          window.scrollBy({ top: Math.round(offset), behavior: 'instant' });
+        }
+      },
+      { once: true },
+    );
+  }
+
   // Re-enhance after encrypted post decryption (new DOM needs external links, anchors, etc.)
   document.addEventListener('content:decrypted', () => {
     const contentContainer = document.querySelector('.custom-content');

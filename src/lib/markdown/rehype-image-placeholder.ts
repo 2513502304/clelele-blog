@@ -2,11 +2,41 @@
  * Rehype plugin to enhance images with lazy loading and placeholder containers
  * Wraps images in figure elements with placeholder styling for CLS prevention
  */
+import { realpath } from 'node:fs/promises';
+import path from 'node:path';
 import type { Element, Root, Text } from 'hast';
+import sharp from 'sharp';
 import { SKIP, visit } from 'unist-util-visit';
 
-export function rehypeImagePlaceholder() {
-  return (tree: Root) => {
+/** Read only the metadata of published local images. A failed lookup leaves
+ * the original lazy image, fallback ratio and retry control intact. */
+async function reserveImageSpace(image: Element, figure: Element, directory: string, relativeUrl: string) {
+  try {
+    // Allow encoded filenames, including Chinese and Japanese characters,
+    // without following hidden directories, parent segments or symlinks out.
+    const name = decodeURIComponent(relativeUrl.split(/[?#]/, 1)[0]);
+    if (!/\.(?:avif|gif|jpe?g|png|webp)$/i.test(name) || name.includes('\\')) return;
+    if (name.split('/').some((part) => !part || part.startsWith('.'))) return;
+    const file = await realpath(path.join(directory, name));
+    if (!file.startsWith(directory + path.sep)) return;
+    const size = (await sharp(file).metadata()).autoOrient;
+    if (!size.width || !size.height) return;
+    image.properties.width = size.width;
+    image.properties.height = size.height;
+    // The caption is size-contained and the image is fluid. Before decode,
+    // the shrink-to-fit figure needs an explicit preferred width as well.
+    figure.properties.style = `--image-width:${size.width}px;--image-ratio:${size.width} / ${size.height}`;
+  } catch {
+    // Missing and unsupported files can still be supplied by the public host.
+  }
+}
+
+/** Opt in to local metadata for a subdirectory of public/, never for remote URLs. */
+export function rehypeImagePlaceholder({ publicImageDir }: { publicImageDir?: string } = {}) {
+  const prefix = `/${publicImageDir}/`;
+  const directory = publicImageDir && path.resolve('public', publicImageDir);
+  return async (tree: Root) => {
+    const dimensions: Promise<void>[] = [];
     visit(tree, 'element', (node: Element, index, parent) => {
       if (node.tagName !== 'img') return;
       if (index === undefined || !parent) return;
@@ -58,7 +88,12 @@ export function rehypeImagePlaceholder() {
 
       // Replace img with wrapper
       parent.children[index] = wrapper;
+      const { src, width, height } = node.properties;
+      if (directory && typeof src === 'string' && src.startsWith(prefix) && width == null && height == null) {
+        dimensions.push(reserveImageSpace(node, wrapper, directory, src.slice(prefix.length)));
+      }
     });
+    await Promise.all(dimensions);
 
     // Second pass: unwrap <p> that only contains <figure> elements
     // Fixes invalid <p><figure> nesting that breaks portrait image grouping

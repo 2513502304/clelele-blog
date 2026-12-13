@@ -161,7 +161,9 @@ const rehypePlugins = [
   ],
 ];
 if (contentConfig.enableShokaAttrs !== false) rehypePlugins.push(rehypeShokaAttrs);
-rehypePlugins.push(rehypeImagePlaceholder);
+// Keep the measured public directory in Astro's serialized Markdown config
+// so cached articles also receive the new dimensions on upgrade.
+rehypePlugins.push([rehypeImagePlaceholder, { publicImageDir: 'img' }]);
 if (contentConfig.enableMath !== false) rehypePlugins.push(rehypeKatex);
 // Encrypted block/post MUST be last rehype plugins — encrypt fully-rendered children
 if (contentConfig.enableEncryptedBlock) {

@@ -371,14 +371,19 @@
   background-color: hsl(var(--muted));
 }
 
-/* Image styles — default 4:3 placeholder aspect ratio */
+/* A fluid image cannot size its own fit-content parent before decoding. */
+.prose .markdown-image-wrapper:has(> .markdown-image[width][height]:not(.loaded, .error)) {
+  inline-size: var(--image-width, fit-content);
+  max-inline-size: 100%;
+}
+
 .prose .markdown-image {
   display: block;
   width: 100%;
   height: auto;
 
-  /* Default 4:3 ratio to prevent layout shift, balanced for landscape & portrait */
-  aspect-ratio: 4 / 3;
+  /* Remote images still have the original fallback until their size is known. */
+  aspect-ratio: var(--image-ratio, 4 / 3);
   object-fit: contain;
 
   /* 淡入动画 */
@@ -387,6 +392,10 @@
 
   /* 加载时的背景色 */
   background-color: hsl(var(--muted));
+}
+
+.prose .markdown-image[width][height] {
+  max-height: 70vh;
 }
 
 /* 图片加载完成状态 - 使用实际尺寸，限制最大高度 */
@@ -450,6 +459,18 @@
 
 .prose .markdown-image.loaded ~ .markdown-image-caption {
   visibility: visible;
+}
+
+/* The enhancement script normally reveals both after decode. */
+@media (scripting: none) {
+  .prose .markdown-image {
+    opacity: 1;
+    aspect-ratio: auto;
+    max-height: 70vh;
+  }
+  .prose .markdown-image-caption {
+    visibility: visible;
+  }
 }
 
 /* ========== Portrait image centering ========== */
