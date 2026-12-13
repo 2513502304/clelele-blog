@@ -9,7 +9,9 @@ COPY package.json pnpm-lock.yaml ./
 COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build:cloudflare-container
+# Only the image built by this deployment can populate the new HTML cache.
+RUN if [ -f .cache/blog-asset-build ]; then export PUBLIC_BLOG_ASSET_BUILD="$(cat .cache/blog-asset-build)"; fi \
+    && pnpm build:cloudflare-container
 # Exercise the actual native pipeline and retain downloaded model weights in the image.
 RUN node --import tsx scripts/probe-container-native.ts
 

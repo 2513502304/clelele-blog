@@ -35,6 +35,51 @@ test('edge lifetime and tags stay separate from browser revalidation', async () 
   assert.equal(await browser.text(), 'catalog');
 });
 
+test('old container HTML can be read during rollout but cannot populate the new asset cache', async () => {
+  const page = (build) =>
+    new Response('<script src="/_astro/app.js"></script>', {
+      headers: {
+        'content-type': 'Text/HTML; charset=utf-8',
+        'cache-control': 'public, max-age=0, must-revalidate',
+        'vercel-cdn-cache-control': 'public, s-maxage=86400, stale-while-revalidate=2592000',
+        'vercel-cache-tag': 'style-gallery-lists',
+        ...(build && { 'x-blog-asset-build': build }),
+      },
+    });
+  for (const [origin, worker] of [
+    ['older', 'current'],
+    [undefined, 'current'],
+    ['current', undefined],
+    [undefined, undefined],
+  ]) {
+    const edge = forEdgeCache(page(origin), worker);
+    assert.equal(edge.headers.has('x-blog-asset-build'), false);
+    assert.equal(edge.headers.get('cache-control'), 'private, no-store');
+    const browser = forBrowser(edge);
+    assert.equal(browser.headers.get('cache-control'), 'private, no-store');
+    assert.match(await browser.text(), /app\.js/);
+  }
+  const current = forEdgeCache(page('current'), 'current');
+  assert.equal(current.headers.has('x-blog-asset-build'), false);
+  assert.match(current.headers.get('cache-control'), /s-maxage=86400/);
+  assert.equal(current.headers.get('cache-tag'), 'style-gallery-lists');
+  assert.equal(forBrowser(current).headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+
+  const personalized = page('current');
+  personalized.headers.set('set-cookie', 'private=test');
+  assert.equal(forEdgeCache(personalized, 'current').headers.get('cache-control'), 'private, no-store');
+});
+
+test('data and image responses keep their own lifetimes during a rollout', () => {
+  for (const type of ['application/json', 'image/webp', 'application/octet-stream']) {
+    const edge = forEdgeCache(
+      new Response(null, { headers: { 'content-type': type, 'cache-control': 'public, max-age=60' } }),
+      'current',
+    );
+    assert.equal(edge.headers.get('cache-control'), 'public, max-age=60');
+  }
+});
+
 test('private responses, session cookies and errors cannot become public cache entries', () => {
   for (const options of [
     { headers: { 'cache-control': 'private, no-store', 'vercel-cdn-cache-control': 'public, max-age=60' } },

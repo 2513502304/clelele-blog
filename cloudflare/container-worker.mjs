@@ -70,7 +70,7 @@ function origin(request, env) {
 /** This entrypoint owns the cache; invalidation must run in the same entrypoint. */
 export class CachedOrigin extends WorkerEntrypoint {
   async fetch(request) {
-    return forEdgeCache(await origin(request, this.env));
+    return forEdgeCache(await origin(request, this.env), this.env.BLOG_ASSET_BUILD);
   }
 
   async invalidate(input) {

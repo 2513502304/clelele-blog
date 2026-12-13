@@ -49,6 +49,17 @@ The Pages gateway uses Direct Upload through the deployment command above;
 its lack of a Pages Git connection is expected and does not mean it is abandoned.
 The container Worker has its own Git-connected build pipeline.
 
+Use the pnpm deploy command to pair each Worker with its Docker build. It
+passes a public build ID to Wrangler and temporarily writes the same ID to
+`.cache/blog-asset-build` for the image build. Do not run two deployments
+from the same checkout. During a rollout, the previous container can still
+serve gallery HTML that references retiring assets. The Worker returns that
+HTML with `private, no-store` until the IDs match. Anonymous gallery pages
+then regain their normal tagged edge lifetime and browser revalidation.
+Verify both URL spellings (with and without a trailing slash), including
+their hashed scripts and styles, after the container has finished rolling
+out. Data APIs and signed image redirects keep their independent lifetimes.
+
 `BLOG_READ_ONLY=true` remains an emergency maintenance switch. After acceptance,
 briefly restoring it blocked a real user's import with 405. Production writes
 were immediately reopened and verified: health reports `readOnly: false`, and an

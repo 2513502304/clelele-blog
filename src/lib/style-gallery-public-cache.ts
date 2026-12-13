@@ -20,6 +20,13 @@ export function setStyleGalleryPublicCacheHeaders(headers: Headers, tags: readon
   headers.set('Vercel-Cache-Tag', [...new Set(tags)].join(', '));
 }
 
+/** Only rendered pages refer to a particular set of hashed scripts and styles. */
+export function setStyleGalleryPageCacheHeaders(headers: Headers, tags: readonly string[]): void {
+  setStyleGalleryPublicCacheHeaders(headers, tags);
+  const build = import.meta.env?.PUBLIC_BLOG_ASSET_BUILD;
+  if (build) headers.set('X-Blog-Asset-Build', build);
+}
+
 /**
  * Gallery 持久化成功后才把相关 CDN 条目标记为 stale：列表 tag 覆盖预览、矩阵、Sub-gallery
  * 和搜索索引，item tag 只影响发生变化的详情与 prompt 响应。下一次读取先返回旧结果并在后台

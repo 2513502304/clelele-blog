@@ -10,12 +10,18 @@ export function canUsePublicCache(request) {
 }
 
 /** Translate existing origin cache policy without buffering response bodies. */
-export function forEdgeCache(response) {
+export function forEdgeCache(response, assetBuild) {
   const result = new Response(response.body, response);
   const headers = result.headers;
   const browserPolicy = headers.get('cache-control');
   const edgePolicy = headers.get('vercel-cdn-cache-control');
   const tags = headers.get('vercel-cache-tag');
+  // A newly deployed Worker can reach the old container for several minutes.
+  // Its HTML still works against that container's static files, but those
+  // hashed files disappear as soon as the replacement takes traffic.
+  const html = response.status === 200 && /^text\/html(?:\s*;|$)/i.test(headers.get('content-type') ?? '');
+  const sameBuild = assetBuild && headers.get('x-blog-asset-build') === assetBuild;
+  headers.delete('x-blog-asset-build');
   headers.delete('x-blog-browser-cache-control');
   if (browserPolicy) headers.set('x-blog-browser-cache-control', browserPolicy);
   if (edgePolicy) headers.set('cache-control', edgePolicy);
@@ -27,6 +33,7 @@ export function forEdgeCache(response) {
     /(?:^|,)\s*(?:s-maxage|max-age)=[1-9]\d*(?:,|$)/i.test(edgePolicy ?? browserPolicy ?? '');
   // Public headers must never override a personalized or unsuccessful response.
   if (
+    (html && !sameBuild) ||
     (response.status !== 200 && !cacheableRedirect) ||
     headers.has('set-cookie') ||
     /private|no-store/i.test(browserPolicy ?? '')
