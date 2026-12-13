@@ -1,5 +1,13 @@
-import { type CSSProperties, useEffect, useState } from 'react';
-import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
+import { type CSSProperties, useEffect, useId, useState } from 'react';
+import {
+  RiAddLine,
+  RiImage2Line,
+  RiPauseCircleLine,
+  RiRestartLine,
+  RiSunLine,
+  RiZoomInLine,
+  RiZoomOutLine,
+} from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
 import { isSiteCover, retryCoverPhoto } from './cover-photo';
 import { NumericSetting } from './NumericSetting';
@@ -61,6 +69,7 @@ type ChoiceKey = keyof typeof sceneryCopy.zh.choices;
 /** Live browser preferences with presets, progressive disclosure and an actual current-cover preview. */
 export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang: 'zh' | 'en' | 'ja' }) {
   const copy = sceneryCopy[lang];
+  const artworkId = useId();
   const [value, setValue] = useState(getSceneryPreferences);
   const [reduced, setReduced] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -156,7 +165,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       />
     );
   }
-  function choice(key: ChoiceKey) {
+  function choice(key: Exclude<ChoiceKey, 'artwork'>) {
     return (
       <div className="appearance-choice" key={key}>
         <span className="setting-label">
@@ -234,23 +243,53 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               <div className="banner-edge-preview" />
               {!compact && preview.ratio < 4 && <span className="scenery-preview-label">{copy.preview}</span>}
             </div>
-            {compact && (
-              <div className="scenery-preview-meta">
-                <div>
-                  <span>{copy.preview}</span>
-                  <strong>{previewName}</strong>
-                </div>
-                <button
-                  type="button"
-                  aria-controls="scenery-preview"
-                  aria-expanded={enlarged}
-                  onClick={() => setEnlarged(!enlarged)}
-                >
-                  {enlarged ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
-                  {enlarged ? copy.shrink : copy.enlarge}
-                </button>
+            <div className="scenery-preview-meta">
+              <div className="appearance-section-label">
+                <span className="setting-label">
+                  {copy.artwork}
+                  <SettingHelp label={copy.artwork} setting="artwork" lang={lang} />
+                </span>
+                {compact && (
+                  <button
+                    type="button"
+                    className="scenery-zoom"
+                    aria-controls="scenery-preview"
+                    aria-expanded={enlarged}
+                    aria-label={enlarged ? copy.shrink : copy.enlarge}
+                    title={enlarged ? copy.shrink : copy.enlarge}
+                    onClick={() => setEnlarged(!enlarged)}
+                  >
+                    {enlarged ? <RiZoomOutLine aria-hidden="true" /> : <RiZoomInLine aria-hidden="true" />}
+                    <span>{enlarged ? copy.shrink : copy.enlarge}</span>
+                  </button>
+                )}
               </div>
-            )}
+              <fieldset className="scenery-artworks" aria-label={copy.artwork}>
+                {SCENERY_RULES.artwork.values.map((key, index) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name={artworkId}
+                      value={key}
+                      checked={key === value.artwork}
+                      onChange={() => change({ artwork: key })}
+                    />
+                    <span aria-hidden="true" className="scenery-look">
+                      {key === 'site' ? (
+                        preview.src ? (
+                          <img src={preview.src} alt="" />
+                        ) : (
+                          <RiImage2Line />
+                        )
+                      ) : (
+                        <i className="banner-landscape" data-artwork={key} />
+                      )}
+                    </span>
+                    <span>{copy.choices.artwork[index]}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
           </div>
           {preview.failed && value.artwork === 'site' && (
             <div className="scenery-recovery">
@@ -274,7 +313,7 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               <SettingHelp label={copy.looks} setting="looks" lang={lang} />
             </span>
             <span className="appearance-presets-info">
-              01 — {String(looks.length).padStart(2, '0')}
+              <span title={copy.preview}>{previewName}</span>
               <PresetUndo lang={lang} label={copy.looks} undo={banner.undo} />
             </span>
           </p>
@@ -310,7 +349,6 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               <RiSunLine aria-hidden="true" />
               {copy.image}
             </h3>
-            {choice('artwork')}
             {value.artwork !== 'site' && <p className="appearance-caption">{copy.artworkHint}</p>}
             {numeric('imageOpacity')}
             {numeric('mask')}

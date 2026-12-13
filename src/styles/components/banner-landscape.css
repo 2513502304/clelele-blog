@@ -157,8 +157,17 @@
   /* A long, enlarged heading can push the date down to the last fifth
      of a mobile banner. Keep each foreground in the lower margin. */
   @media (max-width: 850px) {
-    :is(:root[data-scene-artwork="rail"] .site-banner .banner-surface, .banner-landscape[data-artwork="rail"]) {
-      --rail-sun-at: 89% 19%;
+    /* The live banner sits under the navigation bar. Miniatures have
+       no such inset. Keep small ornaments centered below the header. */
+    :root:is([data-scene-artwork="rail"], [data-scene-artwork="stars"]) .site-banner .banner-surface {
+      --sky-line: 75px;
+      --sun-size: clamp(14px, min(3.8vw, 6dvh), 41px);
+    }
+    :is(
+        :root[data-scene-artwork="rail"] .site-banner .banner-surface,
+        .scenery-miniature .banner-landscape[data-artwork="rail"]
+      ) {
+      --rail-sun-at: 91% max(19%, var(--sky-line, 0px));
       &::before {
         mask-size:
           27% 20%,
@@ -174,14 +183,21 @@
         inset: 72% 55% 16.52% 5%;
       }
     }
-    :is(:root[data-scene-artwork="stars"] .site-banner .banner-surface, .banner-landscape[data-artwork="stars"]) {
+    :is(
+        :root[data-scene-artwork="stars"] .site-banner .banner-surface,
+        .scenery-miniature .banner-landscape[data-artwork="stars"]
+      ) {
       &::before {
         top: clamp(41%, calc((var(--scene-text-size, 100) - 35) * 0.6%), 63%);
       }
       &::after {
+        mask-size:
+          16% 22%,
+          17% 27%;
+        /* Mask position is relative to the space left around each mask. */
         mask-position:
-          2% 8%,
-          98% 8%;
+          1% max(8%, calc(var(--sky-line, 0px) - 14%)),
+          99% max(8%, calc(var(--sky-line, 0px) - 18%));
       }
     }
     :root:is([data-scene-artwork="rail"], [data-scene-artwork="stars"])[data-scene-edge="mist"]
@@ -191,10 +207,16 @@
   }
   /* In landscape the fixed navigation occupies most of the sky. */
   @media (max-width: 850px) and (max-height: 480px) {
-    :is(:root[data-scene-artwork="rail"] .site-banner .banner-surface, .banner-landscape[data-artwork="rail"]) {
+    :is(
+        :root[data-scene-artwork="rail"] .site-banner .banner-surface,
+        .scenery-miniature .banner-landscape[data-artwork="rail"]
+      ) {
       --rail-sun-at: 90% 34%;
     }
-    :is(:root[data-scene-artwork="stars"] .site-banner .banner-surface, .banner-landscape[data-artwork="stars"]) {
+    :is(
+        :root[data-scene-artwork="stars"] .site-banner .banner-surface,
+        .scenery-miniature .banner-landscape[data-artwork="stars"]
+      ) {
       &::after {
         mask-size:
           14% 18%,
