@@ -2,6 +2,36 @@
 .site-banner {
   isolation: isolate;
   background: var(--gradient-bg-start);
+  min-height: min(var(--cover-height), var(--cover-limit));
+}
+/* Grow the cover only when its copy needs the space. Both spacers share
+   the remaining height, preserving the original optical center on tall
+   screens. The top clears the fixed navigation even at enlarged sizes. */
+@media screen {
+  .site-banner::before,
+  .site-banner::after {
+    content: "";
+    flex: 1 0 0;
+    min-height: max(65px, 4.2rem);
+    pointer-events: none;
+  }
+  .site-banner::after {
+    flex-basis: var(--cover-offset, 8dvh);
+    min-height: max(66px, 4rem);
+  }
+}
+/* Leave space for the floating controls beside the lower lines of copy
+   when a short viewport brings them up to the title. */
+@media screen and (max-height: 600px) {
+  .site-banner .banner-meta {
+    max-width: calc(100% - 3.25rem);
+    gap: 0.45rem 0.6rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .site-banner .series-description {
+    padding-inline: 2.5rem;
+  }
 }
 .banner-image {
   opacity: calc(var(--scene-image-opacity, 100) / 100);
