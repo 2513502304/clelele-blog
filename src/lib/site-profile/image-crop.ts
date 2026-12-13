@@ -5,8 +5,13 @@ export const COVER_MAX_HEIGHT = 800;
 export const COVER_VIEWPORT_HEIGHT = 0.6;
 export const SERIES_VIEWPORT_HEIGHT = 0.7;
 export const AVATAR_DISPLAY_SIZE = 160;
-export function profileFrameRatio(slot: SiteAssetSlot, width: number, height: number): number {
+export const COVER_EXPORT_WIDTH = 2560;
+
+/** A compact cover on a wide display can exceed 8:1. Honor the measured
+ * frame while keeping a query parameter within a one-pixel export range. */
+export function profileFrameRatio(slot: SiteAssetSlot, width: number, height: number, measured?: number): number {
   if (slot === 'avatar') return 1;
+  if (measured !== undefined && measured >= 1 / COVER_EXPORT_WIDTH && measured <= COVER_EXPORT_WIDTH) return measured;
   return width / Math.min(COVER_MAX_HEIGHT, height * (slot === 'weekly' ? SERIES_VIEWPORT_HEIGHT : COVER_VIEWPORT_HEIGHT));
 }
 export type CropPosition = { zoom: number; x: number; y: number };

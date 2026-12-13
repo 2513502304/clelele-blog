@@ -148,6 +148,28 @@ test('file and clipboard enter crop editor; preview exports a bounded image and 
   await page.screenshot({ path: '/tmp/profile-crop-mobile.png' });
 });
 
+test('a wide compact cover keeps the measured ratio through the editor and export', async ({ page, context }) => {
+  await owner(context);
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.route('**/api/live2d**', (route) => route.abort());
+  await page.goto('/admin?asset=posts&frame=16');
+  const dialog = page.getByRole('dialog', { name: /^更换/ });
+  const png = await sharp(Buffer.from(svg)).png().toBuffer();
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: png });
+  const stage = dialog.locator('[data-crop-stage]');
+  await expect(stage.locator('img')).toHaveJSProperty('naturalWidth', 800);
+  const box = await stage.boundingBox();
+  if (!box) throw new Error('Missing crop preview');
+  expect(box.width / box.height).toBeCloseTo(16, 1);
+  const upload = page.waitForResponse(
+    (response) => response.url().endsWith('/api/site-profile/admin') && response.request().method() === 'POST',
+  );
+  page.once('dialog', (d) => d.accept());
+  await dialog.getByRole('button', { name: '使用这个构图' }).click();
+  const result = await (await upload).json();
+  expect([result.asset.width, result.asset.height]).toEqual([800, 50]);
+});
+
 test('quick edit is hover/focus-only and the avatar retains its shake animation', async ({ page, context }) => {
   await owner(context);
   await page.route('**/api/live2d**', (route) => route.abort());

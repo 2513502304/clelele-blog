@@ -1,7 +1,7 @@
 import './site-image-cropper.css';
 import { useEffect, useRef, useState } from 'react';
 import { usePointerRange } from '@/hooks/usePointerRange';
-import { AVATAR_DISPLAY_SIZE, type CropPosition, cropRectangle } from '@/lib/site-profile/image-crop';
+import { AVATAR_DISPLAY_SIZE, COVER_EXPORT_WIDTH, type CropPosition, cropRectangle } from '@/lib/site-profile/image-crop';
 
 /** The viewport is the exported crop. Local input bytes are never changed or sent before confirmation. */
 export default function SiteImageCropper({
@@ -46,7 +46,7 @@ export default function SiteImageCropper({
     try {
       const canvas = document.createElement('canvas');
       // Avoid upscaling tiny originals; bound the outgoing crop independently of the source file size.
-      canvas.width = Math.max(1, Math.round(Math.min(crop.width, avatar ? AVATAR_DISPLAY_SIZE * 3 : 2560)));
+      canvas.width = Math.max(1, Math.round(Math.min(crop.width, avatar ? AVATAR_DISPLAY_SIZE * 3 : COVER_EXPORT_WIDTH)));
       canvas.height = Math.max(1, Math.round(canvas.width / ratio));
       const context = canvas.getContext('2d');
       if (!context) throw new Error('浏览器无法创建裁剪画布。');
