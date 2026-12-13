@@ -73,6 +73,42 @@ for (const [path, width, height, fontSize, textSize] of [
   });
 }
 
+test('the owner can edit a compact cover without obscuring the copy action or the floating tools', async ({ page }) => {
+  await page.route('**/api/site-profile/access', (route) => route.fulfill({ status: 200 }));
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, fontSize: 130 }));
+    localStorage.setItem('appearance-scenery', JSON.stringify({ frame: 'compact' }));
+  });
+  for (const [path, label, width, height] of [
+    ['/en/post/getting-started/', 'Change cover', 667, 375],
+    ['/ja/post/getting-started/', 'カバーを変更', 320, 568],
+    ['/post/astro-koharu-guide/', '更换横幅', 320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await checkClearance(page);
+    const edit = page.getByRole('link', { name: label, exact: true });
+    await edit.focus();
+    await expect(edit).toHaveCSS('opacity', '1');
+    const ratio = await edit.evaluate((link) => {
+      const frame = link.closest('.site-banner');
+      const copy = frame?.querySelector('.banner-copy')?.getBoundingClientRect();
+      const crop = frame?.getBoundingClientRect();
+      const button = link.getBoundingClientRect();
+      if (!copy || !crop || button.top <= copy.bottom || button.bottom >= crop.bottom) return 0;
+      // Exercise the real crop handoff, keeping this test out of the admin interface.
+      link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+      return crop.width / crop.height;
+    });
+    expect(ratio).toBeGreaterThan(0);
+    await edit.click();
+    await expect(edit).toHaveAttribute('href', `/admin?asset=posts&frame=${ratio}`);
+    await page.locator('.site-banner copy-page-link button').click({ trial: true });
+    await page.locator('[data-appearance-toggle]').click({ trial: true });
+  }
+});
+
 test('a roomy screen keeps both original crops and the optical center of the article heading', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 864 });
   for (const [path, fraction, lift] of [

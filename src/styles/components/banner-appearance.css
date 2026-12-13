@@ -22,6 +22,17 @@
     flex-basis: var(--cover-offset, 8dvh);
     min-height: max(66px, 4rem);
   }
+  /* Only the owner gets an editor. Keep it inside the bottom spacer and
+     above the ambient fade, leaving both fixed corners free on phones. */
+  :root .site-banner:has(.banner-edit) {
+    --cover-fade: 14px;
+  }
+  .site-banner .banner-edit {
+    bottom: max(15px, 1rem);
+    min-height: 36px;
+    padding-block: 0.35rem;
+    font-size: 0.8rem;
+  }
   :root[data-scene-frame="medium"] .site-banner {
     min-height: min(42dvh, 560px);
   }

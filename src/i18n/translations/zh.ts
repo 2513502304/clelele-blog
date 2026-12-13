@@ -530,6 +530,7 @@ export const uiStrings = {
   'homeInfo.collections': '我的收藏',
   'homeInfo.connections': '连接',
   'homeInfo.socialLinks': '个人链接',
+  'homeInfo.changeAvatar': '更换头像',
   'homeInfo.refreshing': '正在更新个人资料',
   'homeInfo.articles': '文章',
   'homeInfo.categories': '分类',
@@ -582,6 +583,7 @@ export const uiStrings = {
 
   // ── Copy Link ───────────────────────────────────────────────
   'cover.copyLink': '复制链接',
+  'cover.changeBanner': '更换横幅',
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': '喜欢的话，留下你的评论吧～',

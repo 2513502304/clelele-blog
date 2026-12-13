@@ -535,6 +535,7 @@ export const uiStrings: UIStrings = {
   'homeInfo.collections': 'My collection',
   'homeInfo.connections': 'Connect',
   'homeInfo.socialLinks': 'Personal links',
+  'homeInfo.changeAvatar': 'Change avatar',
   'homeInfo.refreshing': 'Refreshing profile',
   'homeInfo.articles': 'Articles',
   'homeInfo.categories': 'Categories',
@@ -587,6 +588,7 @@ export const uiStrings: UIStrings = {
 
   // ── Copy Link ───────────────────────────────────────────────
   'cover.copyLink': 'Copy link',
+  'cover.changeBanner': 'Change cover',
 
   // ── Comment ────────────────────────────────────────────────
   'comment.prompt': 'If you enjoyed this, leave a comment~',

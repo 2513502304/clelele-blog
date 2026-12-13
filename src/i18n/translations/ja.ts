@@ -535,6 +535,7 @@ export const uiStrings: UIStrings = {
   'homeInfo.collections': 'コレクション',
   'homeInfo.connections': 'つながり',
   'homeInfo.socialLinks': '個人リンク',
+  'homeInfo.changeAvatar': 'アバターを変更',
   'homeInfo.refreshing': 'プロフィールを更新中',
   'homeInfo.articles': '記事',
   'homeInfo.categories': 'カテゴリー',
@@ -587,6 +588,7 @@ export const uiStrings: UIStrings = {
 
   // ── リンクをコピー ───────────────────────────────────────────────
   'cover.copyLink': 'リンクをコピー',
+  'cover.changeBanner': 'カバーを変更',
 
   // ── コメント ────────────────────────────────────────────────
   'comment.prompt': '気に入ったならばコメントを残してくださいね～',
