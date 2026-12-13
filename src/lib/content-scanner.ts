@@ -9,7 +9,6 @@
 import { extractLanguage, isInfographicBlock, wrapElement } from './content-enhancer-utils';
 
 export interface ToolbarEntry {
-  id: string;
   type:
     | 'code'
     | 'mermaid'
@@ -30,7 +29,7 @@ export function scanPreElements(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const preElements = container.querySelectorAll<HTMLElement>('pre');
 
-  preElements.forEach((pre, index) => {
+  preElements.forEach((pre) => {
     if (pre.dataset.reactEnhanced === 'true') return;
     const language = extractLanguage(pre);
 
@@ -38,17 +37,17 @@ export function scanPreElements(container: Element): ToolbarEntry[] {
       const wrapper = wrapElement(pre, 'mermaid-wrapper');
       const mount = wrapper.querySelector('.mermaid-wrapper-toolbar-mount') as HTMLElement;
       pre.dataset.reactEnhanced = 'true';
-      entries.push({ id: `mermaid-${index}`, type: 'mermaid', mountPoint: mount, preElement: pre });
+      entries.push({ type: 'mermaid', mountPoint: mount, preElement: pre });
     } else if (isInfographicBlock(pre)) {
       const wrapper = wrapElement(pre, 'infographic-wrapper');
       const mount = wrapper.querySelector('.infographic-wrapper-toolbar-mount') as HTMLElement;
       pre.dataset.reactEnhanced = 'true';
-      entries.push({ id: `infographic-${index}`, type: 'infographic', mountPoint: mount, preElement: pre });
+      entries.push({ type: 'infographic', mountPoint: mount, preElement: pre });
     } else {
       const wrapper = wrapElement(pre, 'code-block-wrapper');
       const mount = wrapper.querySelector('.code-block-wrapper-toolbar-mount') as HTMLElement;
       pre.dataset.reactEnhanced = 'true';
-      entries.push({ id: `code-${index}`, type: 'code', mountPoint: mount, preElement: pre });
+      entries.push({ type: 'code', mountPoint: mount, preElement: pre });
     }
   });
 
@@ -60,7 +59,7 @@ export function scanQuizElements(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const quizElements = container.querySelectorAll<HTMLElement>('li.quiz');
 
-  quizElements.forEach((quizLi, qIndex) => {
+  quizElements.forEach((quizLi) => {
     if (quizLi.dataset.reactEnhanced === 'true') return;
 
     // Move the blockquote that directly follows this quiz's parent list into the li.
@@ -93,7 +92,7 @@ export function scanQuizElements(container: Element): ToolbarEntry[] {
     quizLi.appendChild(mount);
     quizLi.classList.add('quiz-enhanced');
     quizLi.dataset.reactEnhanced = 'true';
-    entries.push({ id: `quiz-${qIndex}`, type: 'quiz', mountPoint: mount, preElement: quizLi });
+    entries.push({ type: 'quiz', mountPoint: mount, preElement: quizLi });
   });
 
   return entries;
@@ -104,7 +103,7 @@ export function scanFriendLinks(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const friendGrids = container.querySelectorAll<HTMLElement>('.friend-links-grid[data-links]');
 
-  friendGrids.forEach((grid, fIndex) => {
+  friendGrids.forEach((grid) => {
     if (grid.dataset.reactEnhanced === 'true') return;
     for (const child of Array.from(grid.children)) {
       (child as HTMLElement).style.display = 'none';
@@ -113,7 +112,7 @@ export function scanFriendLinks(container: Element): ToolbarEntry[] {
     const mount = document.createElement('div');
     grid.appendChild(mount);
     grid.dataset.reactEnhanced = 'true';
-    entries.push({ id: `friend-links-${fIndex}`, type: 'friend-links', mountPoint: mount, preElement: grid });
+    entries.push({ type: 'friend-links', mountPoint: mount, preElement: grid });
   });
 
   return entries;
@@ -124,13 +123,13 @@ export function scanAudioPlayers(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const audioPlayers = container.querySelectorAll<HTMLElement>('[data-audio-player]');
 
-  audioPlayers.forEach((el, aIndex) => {
+  audioPlayers.forEach((el) => {
     if (el.dataset.reactEnhanced === 'true') return;
     const mount = document.createElement('div');
     mount.className = 'audio-player-mount';
     el.appendChild(mount);
     el.dataset.reactEnhanced = 'true';
-    entries.push({ id: `audio-${aIndex}`, type: 'audio', mountPoint: mount, preElement: el });
+    entries.push({ type: 'audio', mountPoint: mount, preElement: el });
   });
 
   return entries;
@@ -141,13 +140,13 @@ export function scanVideoPlayers(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const videoPlayers = container.querySelectorAll<HTMLElement>('[data-video-player]');
 
-  videoPlayers.forEach((el, vIndex) => {
+  videoPlayers.forEach((el) => {
     if (el.dataset.reactEnhanced === 'true') return;
     const mount = document.createElement('div');
     mount.className = 'video-player-mount';
     el.appendChild(mount);
     el.dataset.reactEnhanced = 'true';
-    entries.push({ id: `video-${vIndex}`, type: 'video', mountPoint: mount, preElement: el });
+    entries.push({ type: 'video', mountPoint: mount, preElement: el });
   });
 
   return entries;
@@ -158,13 +157,13 @@ export function scanNoteBlocks(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const noteBlocks = container.querySelectorAll<HTMLElement>('.note-block:not(.no-icon)');
 
-  noteBlocks.forEach((noteBlock, nIndex) => {
+  noteBlocks.forEach((noteBlock) => {
     if (noteBlock.dataset.reactEnhanced === 'true') return;
     const mount = document.createElement('span');
     mount.className = 'note-icon-mount';
     noteBlock.insertBefore(mount, noteBlock.firstChild);
     noteBlock.dataset.reactEnhanced = 'true';
-    entries.push({ id: `note-${nIndex}`, type: 'note', mountPoint: mount, preElement: noteBlock });
+    entries.push({ type: 'note', mountPoint: mount, preElement: noteBlock });
   });
 
   return entries;
@@ -175,13 +174,13 @@ export function scanEncryptedPosts(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const posts = container.querySelectorAll<HTMLElement>('.encrypted-post[data-cipher]');
 
-  posts.forEach((post, pIndex) => {
+  posts.forEach((post) => {
     if (post.dataset.reactEnhanced === 'true') return;
     const mount = document.createElement('div');
     mount.className = 'encrypted-post-mount';
     post.appendChild(mount);
     post.dataset.reactEnhanced = 'true';
-    entries.push({ id: `encrypted-post-${pIndex}`, type: 'encrypted-post', mountPoint: mount, preElement: post });
+    entries.push({ type: 'encrypted-post', mountPoint: mount, preElement: post });
   });
 
   return entries;
@@ -192,13 +191,13 @@ export function scanEncryptedBlocks(container: Element): ToolbarEntry[] {
   const entries: ToolbarEntry[] = [];
   const blocks = container.querySelectorAll<HTMLElement>('.encrypted-block[data-cipher]');
 
-  blocks.forEach((block, eIndex) => {
+  blocks.forEach((block) => {
     if (block.dataset.reactEnhanced === 'true') return;
     const mount = document.createElement('div');
     mount.className = 'encrypted-block-mount';
     block.appendChild(mount);
     block.dataset.reactEnhanced = 'true';
-    entries.push({ id: `encrypted-${eIndex}`, type: 'encrypted', mountPoint: mount, preElement: block });
+    entries.push({ type: 'encrypted', mountPoint: mount, preElement: block });
   });
 
   return entries;

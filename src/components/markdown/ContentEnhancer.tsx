@@ -46,14 +46,16 @@ export default function ContentEnhancer({
   enableQuiz = true,
   enableEncryptedBlock = false,
 }: ContentEnhancerProps) {
-  const [entries, setEntries] = useState<ToolbarEntry[]>([]);
+  // DOM indices can repeat when a new block appears before an existing one.
+  // Key the portal itself for the lifetime of its mount, even if siblings go away.
+  const nextId = useRef(0);
+  const [entries, setEntries] = useState<(ToolbarEntry & { id: number })[]>([]);
   const position = useRef<ReturnType<typeof rememberReadingPosition>>(undefined);
 
   // A fragment link can land before this idle island loads. Restore once, after
   // all toolbar portals and infographic placeholders have taken their space.
   useLayoutEffect(() => {
-    if (!entries.length) return;
-    position.current?.();
+    if (entries.length) position.current?.();
     position.current = undefined;
   }, [entries]);
 
@@ -62,7 +64,7 @@ export default function ContentEnhancer({
     if (!container) return;
     const restore = rememberReadingPosition();
 
-    const newEntries: ToolbarEntry[] = [
+    const newEntries = [
       ...(enableEncryptedBlock ? scanEncryptedPosts(container) : []),
       ...scanPreElements(container),
       ...(enableQuiz ? scanQuizElements(container) : []),
@@ -71,16 +73,17 @@ export default function ContentEnhancer({
       ...scanVideoPlayers(container),
       ...scanNoteBlocks(container),
       ...(enableEncryptedBlock ? scanEncryptedBlocks(container) : []),
-    ];
+    ].map((entry) => ({ ...entry, id: nextId.current++ }));
 
     setupCollapseAnimations(container);
 
-    if (newEntries.length > 0) {
-      position.current = restore;
-      // A partial refresh leaves existing mounts marked as enhanced. Keep
-      // their portals alive while dropping mounts replaced by decryption.
-      setEntries((prev) => [...prev.filter((entry) => container.contains(entry.mountPoint)), ...newEntries]);
-    }
+    if (newEntries.length) position.current = restore;
+    // A text-only unlock can remove a portal without creating another one.
+    setEntries((prev) => {
+      const kept = prev.filter((entry) => container.contains(entry.mountPoint));
+      if (!newEntries.length && kept.length === prev.length) return prev;
+      return kept.concat(newEntries);
+    });
   }, [enableQuiz, enableEncryptedBlock]);
 
   useLayoutEffect(() => {
@@ -100,45 +103,30 @@ export default function ContentEnhancer({
     };
   }, [scan]);
 
-  return (
-    <>
-      {entries.map((entry) => {
-        switch (entry.type) {
-          case 'code':
-            return createPortal(
-              <CodeBlockToolbar
-                key={entry.id}
-                preElement={entry.preElement}
-                enableCopy={enableCopy}
-                enableFullscreen={enableFullscreen}
-              />,
-              entry.mountPoint,
-            );
-          case 'mermaid':
-            return createPortal(<MermaidToolbar key={entry.id} preElement={entry.preElement} />, entry.mountPoint);
-          case 'infographic':
-            return createPortal(<InfographicToolbar key={entry.id} preElement={entry.preElement} />, entry.mountPoint);
-          case 'quiz':
-            return createPortal(<QuizBlock key={entry.id} element={entry.preElement} />, entry.mountPoint);
-          case 'friend-links':
-            return createPortal(<FriendLinksGrid key={entry.id} gridElement={entry.preElement} />, entry.mountPoint);
-          case 'audio':
-            return createPortal(<AudioPlayer key={entry.id} element={entry.preElement} />, entry.mountPoint);
-          case 'video':
-            return createPortal(<VideoPlayer key={entry.id} element={entry.preElement} />, entry.mountPoint);
-          case 'note':
-            return createPortal(
-              <NoteBlockIcon key={entry.id} noteType={extractNoteType(entry.preElement)} />,
-              entry.mountPoint,
-            );
-          case 'encrypted':
-            return createPortal(<EncryptedBlock key={entry.id} element={entry.preElement} />, entry.mountPoint);
-          case 'encrypted-post':
-            return createPortal(<EncryptedPost key={entry.id} element={entry.preElement} />, entry.mountPoint);
-          default:
-            return null;
-        }
-      })}
-    </>
-  );
+  function toolbar({ type, preElement }: ToolbarEntry) {
+    switch (type) {
+      case 'code':
+        return <CodeBlockToolbar preElement={preElement} enableCopy={enableCopy} enableFullscreen={enableFullscreen} />;
+      case 'mermaid':
+        return <MermaidToolbar preElement={preElement} />;
+      case 'infographic':
+        return <InfographicToolbar preElement={preElement} />;
+      case 'quiz':
+        return <QuizBlock element={preElement} />;
+      case 'friend-links':
+        return <FriendLinksGrid gridElement={preElement} />;
+      case 'audio':
+        return <AudioPlayer element={preElement} />;
+      case 'video':
+        return <VideoPlayer element={preElement} />;
+      case 'note':
+        return <NoteBlockIcon noteType={extractNoteType(preElement)} />;
+      case 'encrypted':
+        return <EncryptedBlock element={preElement} />;
+      case 'encrypted-post':
+        return <EncryptedPost element={preElement} />;
+    }
+  }
+
+  return entries.map((entry) => createPortal(toolbar(entry), entry.mountPoint, entry.id));
 }

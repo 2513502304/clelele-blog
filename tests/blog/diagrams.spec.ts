@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { encryptContent } from '../../src/lib/crypto/encrypt';
 
 // Vite serves mermaid.js in development and a hashed mermaid.core chunk in production.
 const mermaidModule = /\/mermaid(?:\.core)?(?:\.[\w-]+)?\.js(?:\?|$)/;
@@ -169,6 +170,62 @@ test('partial content refresh keeps existing tools and prepares only the new blo
   await original.getByRole('button', { name: '查看渲染结果' }).click();
   await expect(original.locator('pre.mermaid > svg')).toBeVisible();
   await expect(source).toHaveCount(1);
+
+  // Removing an earlier sibling should leave the next portal and its state intact.
+  const added = page.locator('.mermaid-wrapper').last();
+  await added.getByRole('button', { name: '查看源码' }).click();
+  const mount = await original.locator('.mermaid-wrapper-toolbar-mount').elementHandle();
+  // A text-only replacement has nothing new to mount.
+  await original.evaluate((element) => {
+    element.replaceWith(document.createElement('p'));
+    document.dispatchEvent(new Event('content:decrypted'));
+  });
+  await expect.poll(() => mount?.evaluate((element) => element.childElementCount)).toBe(0);
+  await expect(page.locator('.mermaid-wrapper')).toHaveCount(1);
+  await expect(added.locator('.mermaid-source')).toContainText('A --> B');
+});
+
+test('unlocking an inline block prepares its diagram and keeps the tools after a theme change', async ({ page }) => {
+  await page.goto('/en/post/getting-started');
+  await expect(page.locator('.code-block-wrapper').first()).toBeVisible();
+  const sample = await encryptContent('<pre><code class="language-mermaid">flowchart LR\n A --> B</code></pre>', 'demo');
+  await page.locator('article.prose > .custom-content').evaluate((article, data) => {
+    const fixture = document.createElement('div');
+    fixture.className = 'encrypted-block';
+    Object.assign(fixture.dataset, data);
+    article.prepend(fixture);
+    document.dispatchEvent(new Event('content:decrypted'));
+  }, sample);
+  const block = page.locator('.encrypted-block');
+  const input = block.locator('.encrypted-block-input');
+  await input.fill('demo');
+  await input.press('Enter');
+  const graphic = block.locator('pre.mermaid > svg');
+  await expect(graphic).toBeVisible();
+  const first = await graphic.elementHandle();
+  await page.locator('.theme-toggle').press('Space');
+  await expect.poll(() => first?.evaluate((el) => el.isConnected)).toBe(false);
+  await expect(graphic).toBeVisible();
+  await expect(block.locator('.mermaid-wrapper')).toHaveCount(1);
+  await expect(block.locator('.mermaid-wrapper-toolbar-mount button').first()).toBeVisible();
+});
+
+test('a raw infographic with an empty code element displays and copies the surrounding source', async ({ page }) => {
+  await page.goto('/post/astro-koharu-guide');
+  const original = page.locator('.infographic-wrapper').first();
+  const source = (await original.locator('pre').innerText()).trim();
+  await original.evaluate((block, text) => {
+    const raw = document.createElement('pre');
+    raw.append(document.createElement('code'), text);
+    block.after(raw);
+    document.dispatchEvent(new Event('content:decrypted'));
+  }, source);
+  await expect(page.locator('.infographic-wrapper')).toHaveCount(2);
+  const copy = page.locator('.infographic-wrapper').last();
+  await copy.scrollIntoViewIfNeeded();
+  await expect(copy.locator('.infographic-container svg').first()).toBeVisible();
+  await copy.getByRole('button', { name: '复制', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'diagramCopy'))).toBe(source);
 });
 
 async function followLink(page: Page, path: string) {

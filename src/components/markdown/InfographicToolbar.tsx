@@ -2,6 +2,7 @@ import type { Infographic } from '@antv/infographic';
 import { rememberReadingPosition } from '@components/theme/reading-position';
 import { useIsDarkTheme } from '@hooks/useIsDarkTheme';
 import { useTranslation } from '@hooks/useTranslation';
+import { extractInfographicSource } from '@lib/content-enhancer-utils';
 import { onDiagramApproach } from '@lib/diagram-visibility';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DiagramActions } from './shared/DiagramActions';
@@ -30,7 +31,7 @@ export function InfographicToolbar({ preElement }: { preElement: HTMLElement }) 
   const failed = output === 'failed';
   const target = useRef<HTMLDivElement | null>(null);
   const instance = useRef<Infographic | null>(null);
-  const source = useMemo(() => (preElement.querySelector('code') ?? preElement).textContent?.trim() ?? '', [preElement]);
+  const source = useMemo(() => extractInfographicSource(preElement), [preElement]);
 
   useLayoutEffect(() => {
     const wrapper = preElement.parentElement;
