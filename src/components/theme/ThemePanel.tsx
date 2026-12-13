@@ -207,6 +207,8 @@ export default function ThemePanel({ onClose }: { onClose: () => void }) {
           aria-controls="appearance-options"
           aria-label={expanded ? text.fold : text.unfold}
           title={expanded ? text.fold : text.unfold}
+          data-tooltip-trigger="hover"
+          data-tooltip-interactive="false"
         >
           <strong>
             {label} <RiArrowDownSLine className="appearance-chevron" aria-hidden="true" />

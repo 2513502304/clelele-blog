@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const cover = {
   contentType: 'image/svg+xml',
@@ -140,6 +140,10 @@ async function bannerSettings(page: Page) {
   return panel;
 }
 
+function chooseArtwork(panel: Locator, key: string) {
+  return panel.locator(`.scenery-artworks label:has(input[value="${key}"])`).click();
+}
+
 test('three heights keep the crop preview honest without moving the controls or reloading the cover', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let requests = 0;
@@ -278,8 +282,15 @@ test('the lake illustration follows the lettering and restores the same photo, f
   const light = page.locator('#banner-ambient-light');
   await expect(light).toHaveAttribute('data-ready', 'true');
   const panel = await bannerSettings(page);
-  const pick = panel.getByRole('combobox', { name: '横幅画面' });
-  await pick.selectOption('lake');
+  const choices = panel.getByRole('group', { name: '横幅画面' });
+  await expect(choices.getByRole('radio')).toHaveCount(4);
+  const original = choices.getByRole('radio', { name: '站点图片' });
+  await expect(original).toBeChecked();
+  await original.focus();
+  await page.keyboard.press('ArrowRight');
+  const lake = choices.getByRole('radio', { name: '湖上行舟' });
+  await expect(lake).toBeFocused();
+  await expect(lake).toBeChecked();
   await expect(photo).toHaveCSS('visibility', 'hidden');
   await expect(light).not.toHaveAttribute('data-ready', 'true');
   await expect(panel.locator('.scenery-preview .banner-landscape')).toBeVisible();
@@ -293,12 +304,12 @@ test('the lake illustration follows the lettering and restores the same photo, f
   const morning = await surface.evaluate((el) => getComputedStyle(el).backgroundImage);
   await ink.selectOption('white');
   await expect(surface).not.toHaveCSS('background-image', morning);
-  await pick.selectOption('site');
+  await chooseArtwork(panel, 'site');
   await expect(photo).toHaveCSS('visibility', 'visible');
   await expect(photo).toHaveCSS('object-position', '37% 84%');
   await expect(light).toHaveAttribute('data-ready', 'true');
   expect(requests).toBe(1);
-  await pick.selectOption('lake');
+  await chooseArtwork(panel, 'lake');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-scene-artwork', 'lake');
   await expect(photo).toHaveCSS('visibility', 'hidden');
@@ -329,11 +340,10 @@ test('an early failure keeps the cover in place through one reconnect and a manu
   const panel = await bannerSettings(page);
   const retry = panel.getByRole('button', { name: '重新加载站点图片' });
   await expect(retry).toBeEnabled();
-  const pick = panel.getByRole('combobox', { name: '横幅画面' });
-  await pick.selectOption('lake');
+  await chooseArtwork(panel, 'lake');
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(image).toHaveAttribute('src', '/api/site-assets/posts');
-  await pick.selectOption('site');
+  await chooseArtwork(panel, 'site');
   expect(requests).toHaveLength(initial);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => requests.slice(initial)).toEqual(['?retry=1']);
@@ -373,4 +383,41 @@ test('a failed custom cover needs no canvas and never retries an external image'
   await expect(panel.locator('.scenery-recovery')).toBeVisible();
   await expect(panel.locator('.scenery-recovery button')).toHaveCount(0);
   expect(attempts).toBe(1);
+});
+
+test('a chosen illustration survives a failed site photo, including all nine preview filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/site-assets/posts*', (route) => route.fulfill({ status: 503, body: '' }));
+  await page.goto('/post/astro-koharu-guide');
+  const banner = page.locator('.site-banner');
+  const surface = banner.locator('.banner-surface');
+  await expect(banner).toHaveAttribute('data-cover-failed', '');
+  const size = await banner.evaluate((el) => el.clientHeight);
+  const panel = await bannerSettings(page);
+  const shape = (el: Element) => getComputedStyle(el, '::after').maskImage;
+  const lake = await surface.evaluate(shape);
+  const outlines = new Set([lake]);
+  for (const choice of ['rail', 'stars']) {
+    await chooseArtwork(panel, choice);
+    await expect(panel.locator('.scenery-preview .banner-landscape')).toHaveAttribute('data-artwork', choice);
+    await expect(panel.locator('.scenery-recovery')).toHaveCount(0);
+    const outline = await surface.evaluate(shape);
+    expect(outline).toContain('data:image/svg+xml');
+    outlines.add(outline);
+    const previews = panel.locator('.scenery-looks .banner-landscape');
+    await expect(previews).toHaveCount(9);
+    for (const preview of await previews.all()) expect(await preview.evaluate(shape)).toBe(outline);
+    await panel.locator('.scenery-looks button').nth(2).click();
+    expect(await surface.evaluate(shape)).toBe(outline);
+    expect(await banner.evaluate((el) => el.clientHeight)).toBe(size);
+  }
+  expect(outlines.size).toBe(3);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-scene-artwork', 'stars');
+  await checkClearance(page);
+  const reopened = await bannerSettings(page);
+  await expect(reopened.getByRole('radio', { name: '云上星台' })).toBeChecked();
+  await chooseArtwork(reopened, 'site');
+  await expect(reopened.locator('.scenery-recovery')).toBeVisible();
+  expect(await surface.evaluate(shape)).toBe(lake);
 });

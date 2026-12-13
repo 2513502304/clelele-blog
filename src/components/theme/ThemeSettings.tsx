@@ -103,6 +103,7 @@ export default function ThemeSettings({ open, onToggle }: { open: boolean; onTog
         aria-label={text.title}
         title={text.title}
         data-tooltip-placement="left"
+        data-tooltip-trigger={open ? 'hover' : undefined}
         data-tooltip-interactive="false"
         aria-expanded={open}
         onClick={onToggle}

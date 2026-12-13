@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 147">
+  <g transform="rotate(-19 128 74)">
+    <path d="M74 79a54 54 0 1 1 108 0q-52 7-108 0ZM78 97q49 4 100 0a54 54 0 0 1-100 0Z"/>
+    <path d="M69 62q-104 12 59 23 163-11 59-23 57 1 66 14C239 103 15 98 3 76q10-14 66-14Z"/>
+  </g>
+  <circle cx="229" cy="85" r="6"/>
+  <circle cx="55" cy="30" r="3"/>
+</svg>

@@ -110,7 +110,7 @@ test('file and clipboard enter crop editor; preview exports a bounded image and 
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 55, box.y + box.height / 2, { steps: 8 });
   await page.mouse.up();
-  await page.screenshot({ path: '/tmp/profile-avatar-crop.png' });
+  await page.screenshot({ path: test.info().outputPath('profile-avatar-crop.png') });
   const uploaded = page.waitForResponse(
     (response) => response.url().endsWith('/api/site-profile/admin') && response.request().method() === 'POST',
   );
@@ -128,24 +128,27 @@ test('file and clipboard enter crop editor; preview exports a bounded image and 
   expect((await (await context.request.get('/api/site-profile/admin')).json()).assets.avatar).toBe(original.assets.avatar);
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: '保存并发布' }).click();
-  await expect(page.locator('output')).toContainText('已保存');
+  await expect(page.getByRole('main').locator('output')).toContainText('已保存');
   expect((await (await context.request.get('/api/site-profile/admin')).json()).assets.avatar).toBe(result.asset.key);
   await page.getByRole('button', { name: '更换首页', exact: true }).click();
   await dialog.evaluate((element, base64) => {
     const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const transfer = new DataTransfer();
     transfer.items.add(new File([data], 'pasted.png', { type: 'image/png' }));
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true }));
+    const event = new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true });
+    // Firefox creates an empty DataTransfer for a synthetic paste.
+    if (!event.clipboardData?.files.length) Object.defineProperty(event, 'clipboardData', { value: transfer });
+    element.dispatchEvent(event);
   }, png.toString('base64'));
   await expect(stage).toBeVisible();
   const banner = await stage.boundingBox();
   expect((banner?.width ?? 0) / (banner?.height ?? 1)).toBeCloseTo(1512 / (870 * 0.6), 1);
-  await page.screenshot({ path: '/tmp/profile-banner-crop.png' });
+  await page.screenshot({ path: test.info().outputPath('profile-banner-crop.png') });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBeLessThanOrEqual(390);
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await page.locator('html').evaluate((el) => getComputedStyle(el).overflow)).toBe('hidden');
-  await page.screenshot({ path: '/tmp/profile-crop-mobile.png' });
+  await page.screenshot({ path: test.info().outputPath('profile-crop-mobile.png') });
 });
 
 test('a wide compact cover keeps the measured ratio through the editor and export', async ({ page, context }) => {
@@ -168,6 +171,26 @@ test('a wide compact cover keeps the measured ratio through the editor and expor
   await dialog.getByRole('button', { name: '使用这个构图' }).click();
   const result = await (await upload).json();
   expect([result.asset.width, result.asset.height]).toEqual([800, 50]);
+});
+
+test('a narrow measured crop fits the browser encoder even with a very tall source', async ({ page, context }) => {
+  await owner(context);
+  await page.route('**/api/live2d**', (route) => route.abort());
+  await page.goto('/admin?asset=posts&frame=0.000390625');
+  const dialog = page.getByRole('dialog', { name: /^更换/ });
+  // A thin test strip reaches the problematic height without a large decode.
+  const png = await sharp({ create: { width: 40, height: 20000, channels: 3, background: '#356572' } })
+    .png()
+    .toBuffer();
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'tall.png', mimeType: 'image/png', buffer: png });
+  await expect(dialog.locator('[data-crop-stage] img')).toHaveJSProperty('naturalHeight', 20000);
+  const upload = page.waitForResponse(
+    (response) => response.url().endsWith('/api/site-profile/admin') && response.request().method() === 'POST',
+  );
+  page.once('dialog', (d) => d.accept());
+  await dialog.getByRole('button', { name: '使用这个构图' }).click();
+  const result = await (await upload).json();
+  expect([result.asset.width, result.asset.height]).toEqual([1, 2560]);
 });
 
 test('quick edit is hover/focus-only and the avatar retains its shake animation', async ({ page, context }) => {

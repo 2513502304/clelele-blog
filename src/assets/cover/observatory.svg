@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" preserveAspectRatio="xMidYMax meet">
+  <!-- Dome slit and the open gallery around the telescope stay transparent. -->
+  <path d="M102 116a71 71 0 0 1 49-67q-31 26-29 67Zm32 0q0-44 32-70a71 71 0 0 1 78 70Z"/>
+  <path d="M92 120h162v8H92zm-5 34h173v7H87Z"/>
+  <path fill-rule="evenodd" d="M104 125h138v77H104Zm12 6h10v18h-10zm18 0h15v18h-15zm23 0h15v18h-15zm23 0h15v18h-15zm23 0h15v18h-15zm23 0h6v18h-6zM81 179h23v23H46v-14l15-9Zm-30 7h39v4H51Z"/>
+  <path d="m146 81-16 21-51-47 9-13Zm-62-43L73 54l-9-6 11-16zm168 143h41v18h-41Z"/>
+  <path d="M64 183v-70m-8 9h16m-14 5h12m186 56V84m-6 14h12m-11-5h10" stroke="#000" stroke-width="2"/>
+  <path d="M95 195q51-9 126-6t99 21H0q26-20 95-15Z"/>
+</svg>

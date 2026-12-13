@@ -7,6 +7,8 @@
   tip.id = 'site-title-tooltip';
   tip.setAttribute('role', 'tooltip');
   let anchor: HTMLElement | null = null;
+  let focused = false;
+  let hovered = false;
   let timer: number | undefined;
   let release: (() => void) | undefined;
 
@@ -15,23 +17,42 @@
     release?.();
     release = undefined;
     anchor = null;
+    focused = hovered = false;
     tip.remove();
   }
 
   function display(el: HTMLElement) {
-    const text = el.getAttribute('title');
+    let text = el.title;
     if (!text || !el.isConnected || el.closest('astro-island[ssr]')) return dismiss();
     const side = el.dataset.tooltipPlacement;
     const placement = side === 'left' || side === 'right' || side === 'bottom' ? side : 'top';
     const description = el.getAttribute('aria-describedby');
     const describedBy = [description, tip.id].filter(Boolean).join(' ');
-    const describe = el.getAttribute('aria-label') !== text;
-    tip.textContent = text;
+    let described = false;
+    function clearDescription() {
+      if (!described || el.getAttribute('aria-describedby') !== describedBy) return;
+      if (description === null) el.removeAttribute('aria-describedby');
+      else el.setAttribute('aria-describedby', description);
+    }
+
+    // Observe only the active control. A keyboard action can replace its
+    // title while it keeps focus, for example after a failed clipboard write.
+    const changes = new MutationObserver(refresh);
+    function refresh() {
+      changes.disconnect();
+      text = el.title;
+      if (!text) return dismiss();
+      tip.textContent = text;
+      clearDescription();
+      described = el.getAttribute('aria-label') !== text;
+      if (described) el.setAttribute('aria-describedby', describedBy);
+      el.title = '';
+      changes.observe(el, { attributes: true, attributeFilter: ['title'] });
+    }
+    refresh();
     tip.style.visibility = 'hidden';
     tip.style.pointerEvents = el.dataset.tooltipInteractive === 'false' ? 'none' : 'auto';
     document.body.append(tip);
-    if (describe) el.setAttribute('aria-describedby', describedBy);
-    el.setAttribute('title', '');
 
     const stop = autoUpdate(el, tip, async () => {
       if (!el.isConnected) return dismiss();
@@ -47,11 +68,11 @@
     });
     release = () => {
       stop();
-      // A sort, language or playback change may have supplied a new label.
-      if (el.getAttribute('title') === '') el.setAttribute('title', text);
-      if (!describe || el.getAttribute('aria-describedby') !== describedBy) return;
-      if (description === null) el.removeAttribute('aria-describedby');
-      else el.setAttribute('aria-describedby', description);
+      const pending = changes.takeRecords().length;
+      changes.disconnect();
+      // Never clobber an author update in the same task as dismissal.
+      if (!pending && text && el.getAttribute('title') === '') el.title = text;
+      clearDescription();
     };
   }
 
@@ -62,19 +83,25 @@
     const keyboard = event.type === 'focusin';
     if (keyboard && !target.matches(':focus-visible')) return;
     if (tip.contains(target)) {
+      hovered = true;
       window.clearTimeout(timer);
       return;
     }
     const el = target.closest('[title]');
     if (!(el instanceof HTMLElement)) return;
-    if (anchor === el) {
-      if (tip.isConnected) window.clearTimeout(timer);
-      return;
+    // A disclosure can receive focus as soon as a panel opens. Its hover
+    // hint must not cover the controls immediately below the heading.
+    if (keyboard && el.dataset.tooltipTrigger === 'hover') return;
+    if (anchor !== el) {
+      dismiss();
+      if (!el.title) return;
+      anchor = el;
+      timer = window.setTimeout(() => display(el), keyboard ? 0 : 120);
+    } else if (tip.isConnected) {
+      window.clearTimeout(timer);
     }
-    dismiss();
-    if (!el.title) return;
-    anchor = el;
-    timer = window.setTimeout(() => display(el), keyboard ? 0 : 120);
+    if (keyboard) focused = true;
+    else hovered = true;
   }
 
   function leave(event: PointerEvent | FocusEvent) {
@@ -82,6 +109,9 @@
     if (!anchor.contains(event.target) && !tip.contains(event.target)) return;
     const next = event.relatedTarget;
     if (next instanceof Node && (anchor.contains(next) || tip.contains(next))) return;
+    if (event.type === 'focusout') focused = false;
+    else hovered = false;
+    if (focused || hovered) return;
     if (!tip.isConnected || event.type === 'focusout') return dismiss();
     // Allow the pointer to cross the gap to a selectable long caption.
     window.clearTimeout(timer);
