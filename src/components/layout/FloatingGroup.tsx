@@ -51,6 +51,8 @@ function FloatingButton({ onClick, ariaLabel, title, children, className, bgmOpe
       className={cn('glass-surface glass-float rounded-full p-2', className)}
       aria-label={ariaLabel}
       title={isMounted ? title : undefined}
+      data-tooltip-placement="left"
+      data-tooltip-interactive="false"
       data-bgm-toggle={bgmOpen === undefined ? undefined : ''}
       aria-haspopup={bgmOpen === undefined ? undefined : 'dialog'}
       data-toolbar-toggle={expanded === undefined ? undefined : ''}
