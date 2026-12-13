@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchMeting, resolveAudioGroups } from './meting';
+import { fetchMeting, resolveAudioGroups, resolvePlaylist } from './meting';
 
 class MemoryStorage implements Storage {
   private readonly data = new Map<string, string>();
@@ -104,6 +104,12 @@ test('drops songs that do not provide a playable URL', async () => {
     if (localStorageDescriptor) Object.defineProperty(globalThis, 'localStorage', localStorageDescriptor);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
+});
+
+test('unsupported links yield an empty playlist without contacting the resolver', async (context) => {
+  const request = context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+  assert.deepEqual(await resolvePlaylist(['/local/music.wav', 'https://example.test/recording']), []);
+  assert.equal(request.mock.callCount(), 0);
 });
 
 test('keeps successful sources in queue order and distinguishes an outage from an empty playlist', async (context) => {
