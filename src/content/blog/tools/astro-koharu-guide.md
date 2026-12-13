@@ -1876,7 +1876,7 @@ content:
   enableEncryptedBlock: true    # :::encrypted{password="..."} 加密内容块
 ```
 
-> **提示**：完整的语法演示可参考 [Shoka 主题 Markdown 语法演示](/post/shoka-features) 文章。
+> **提示**：完整的语法演示可参考 [Shoka 主题 Markdown 语法演示](/post/note/shoka-features) 文章。
 
 *内容加密（`enableEncryptedBlock`）：*
 

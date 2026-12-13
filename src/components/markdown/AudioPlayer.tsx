@@ -91,7 +91,7 @@ export function PlaylistPlayer({ audioGroups, apiUrl, panel }: PlaylistProps) {
     }
 
     return (
-      <div className="audio-player not-prose">
+      <div className="audio-player not-prose" data-media-failed={player.state.error ? '' : undefined}>
         <PlayerPreview
           track={queue.tracks[player.state.currentIndex] ?? null}
           playing={player.state.playing}

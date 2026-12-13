@@ -28,6 +28,8 @@
     .shadow-box > :is(nav, .comments, [data-article-summary]:not([open])),
     .anchor-link,
     .markdown-image-fullscreen,
+    .audio-player-mount,
+    .video-player-mount,
     .code-block-wrapper-toolbar-mount :is(button, .group) {
       display: none;
     }
@@ -163,6 +165,24 @@
     }
     /* Paper needs a readable destination, even when the preview has no
        metadata. Leave the anchor in place for clickable PDF exports. */
+    .media-sources {
+      display: block;
+      margin-block: 0.7em;
+    }
+    .media-sources a {
+      display: block;
+      break-inside: avoid;
+      font-size: 10pt;
+    }
+    .media-sources a::after {
+      content: attr(href);
+      display: block;
+      font:
+        8pt / 1.4 ui-monospace,
+        monospace;
+      color: hsl(var(--muted-foreground));
+      overflow-wrap: anywhere;
+    }
     .link-preview-block > a {
       border: 0;
       border-inline-start: 1.4pt solid #b2bdc3;

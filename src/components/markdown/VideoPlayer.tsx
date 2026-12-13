@@ -46,7 +46,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
   if (tracks.length === 0) return null;
 
   return (
-    <div className="video-player not-prose">
+    <div className="video-player not-prose" data-media-failed={player.state.error ? '' : undefined}>
       <div className="video-player-screen">
         {/* biome-ignore lint/a11y/useMediaCaption: user-provided content without caption tracks */}
         <video ref={videoRef} preload="metadata" playsInline onClick={handleVideoClick} />

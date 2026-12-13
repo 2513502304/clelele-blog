@@ -12,6 +12,30 @@
   margin-bottom: 0.5em;
 }
 
+.media-sources {
+  display: grid;
+  gap: 0.35em;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid hsl(var(--primary) / 0.45);
+  margin-block: 1em;
+  overflow-wrap: anywhere;
+}
+
+.media-sources a {
+  justify-self: start;
+}
+
+@media screen {
+  /* Keep a focused source available through hydration. A missing player,
+     an empty queue or a playback error leaves a direct way to listen. */
+  :is([data-audio-player], [data-video-player]):has(.audio-player, .video-player):not(
+      :has(.audio-player-empty, .audio-player-error, [data-media-failed])
+    )
+    > .media-sources:not(:focus-within) {
+    display: none;
+  }
+}
+
 /* =============================================================================
  * Custom Video Player
  *
