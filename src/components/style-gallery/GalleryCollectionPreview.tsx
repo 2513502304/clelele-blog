@@ -28,6 +28,7 @@ export default function GalleryCollectionPreview({
 }) {
   const [urls, setUrls] = useState<string[]>([]);
   const zh = locale.startsWith('zh');
+  const ja = locale.startsWith('ja');
   const ownerId = useId();
   const [active, setActive] = useState<number | null>(null);
   const [portalRoot, setPortalRoot] = useState<HTMLDivElement | null>(null);
@@ -84,14 +85,16 @@ export default function GalleryCollectionPreview({
           ? {
               delete: {
                 imageId: src,
-                label: zh ? '移除当前图片' : 'Remove current image',
-                deletingLabel: zh ? '正在移除' : 'Removing',
-                failedLabel: zh ? '移除失败' : 'Unable to remove',
+                label: zh ? '移除当前图片' : ja ? 'この画像を外す' : 'Remove current image',
+                deletingLabel: zh ? '正在移除' : ja ? '処理中…' : 'Removing',
+                failedLabel: zh ? '移除失败' : ja ? '画像を外せませんでした' : 'Unable to remove',
                 unavailableLabel: '',
                 enabled: true,
                 confirmMessage: zh
                   ? '从本次收藏中移除这张图片？原文件不会被删除。'
-                  : 'Remove this image from the collection draft? The original file will not be deleted.',
+                  : ja
+                    ? 'この画像を下書きから外しますか？元のファイルは削除されません。'
+                    : 'Remove this image from the collection draft? The original file will not be deleted.',
                 // Capture File identity rather than an index: later removals shift the remaining positions.
                 run: async () => {
                   onRemove(files[i]);
@@ -103,7 +106,7 @@ export default function GalleryCollectionPreview({
       })),
     });
     setOpened(true);
-  }, [active, portalRoot, opened, urls, files, images, ownerId, onRemove, zh]);
+  }, [active, portalRoot, opened, urls, files, images, ownerId, onRemove, zh, ja]);
   useEffect(() => {
     if (opened && viewer?.ownerId !== ownerId) {
       setActive(null);
@@ -117,7 +120,13 @@ export default function GalleryCollectionPreview({
       <div className="w-full overflow-hidden rounded-2xl border border-border">
         <GalleryImageStack
           onOpen={() => preview(0)}
-          label={zh ? `预览 ${urls.length} 张${label ?? '参考图片'}` : `Preview ${urls.length} ${label ?? 'reference images'}`}
+          label={
+            zh
+              ? `预览 ${urls.length} 张${label ?? '参考图片'}`
+              : ja
+                ? `${label ?? '参考画像'}${urls.length}枚をプレビュー`
+                : `Preview ${urls.length} ${label ?? 'reference images'}`
+          }
           images={urls.slice(0, 3).map((url, i) => ({
             key: url,
             content: (
@@ -126,7 +135,7 @@ export default function GalleryCollectionPreview({
           }))}
           badge={
             <span className="absolute right-3 bottom-3 rounded-full bg-black/65 px-3 py-1.5 text-white text-xs backdrop-blur-sm">
-              {urls.length} {zh ? '张 · 点击预览' : 'images · Preview'}
+              {urls.length} {zh ? '张 · 点击预览' : ja ? '枚 · プレビュー' : 'images · Preview'}
             </span>
           }
         />
@@ -152,10 +161,18 @@ export default function GalleryCollectionPreview({
           overlayClassName="z-[60] bg-black/90"
         >
           <DialogTitle className="sr-only">
-            {zh ? `${label ?? '参考图片'}预览` : `${label ?? 'Reference image'} preview`}
+            {zh
+              ? `${label ?? '参考图片'}预览`
+              : ja
+                ? `${label ?? '参考画像'}のプレビュー`
+                : `${label ?? 'Reference image'} preview`}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {zh ? '缩放、旋转或切换图片，关闭后继续编辑。' : 'Zoom, rotate or switch images; close to continue editing.'}
+            {zh
+              ? '缩放、旋转或切换图片，关闭后继续编辑。'
+              : ja
+                ? '画像を拡大、回転、切り替えできます。閉じると編集に戻ります。'
+                : 'Zoom, rotate or switch images. Close to continue editing.'}
           </DialogDescription>
         </DialogContent>
       </Dialog>

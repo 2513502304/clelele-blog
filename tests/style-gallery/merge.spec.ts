@@ -99,7 +99,7 @@ for (const path of ['', '/index']) {
     await expect(dialog.getByRole('button', { name: '确认合并…', exact: true })).toBeInViewport();
     await right.getByRole('radio', { name: '原始请求 2', exact: true }).check();
     await right.getByRole('radio', { name: /导入日期/ }).check();
-    await right.getByRole('checkbox', { name: /Sub-images/ }).uncheck();
+    await right.getByRole('checkbox', { name: /^子图/ }).uncheck();
     await right.getByRole('button', { name: '预览 1 张子图', exact: true }).last().click();
     const viewer = page.getByRole('dialog', { name: '子图预览', exact: true });
     await expect(viewer).toBeVisible();
@@ -107,7 +107,7 @@ for (const path of ['', '/index']) {
     await expect(viewer.getByRole('button', { name: '旋转 90°', exact: true })).toBeVisible();
     await expect(viewer.getByRole('button', { name: /复制|定位|下载/ })).toHaveCount(0);
     await viewer.getByRole('button', { name: /关闭|Close/ }).click();
-    await expect(right.getByRole('checkbox', { name: /Sub-images/ })).not.toBeChecked();
+    await expect(right.getByRole('checkbox', { name: /^子图/ })).not.toBeChecked();
     const pageY = await page.evaluate(() => window.scrollY);
     await page.mouse.wheel(0, 1800);
     await page.waitForTimeout(200);
@@ -127,7 +127,7 @@ for (const path of ['', '/index']) {
       window.location.assign('/about');
     });
     await expect(dialog).toBeVisible();
-    await expect(right.getByRole('checkbox', { name: /Sub-images/ })).not.toBeChecked();
+    await expect(right.getByRole('checkbox', { name: /^子图/ })).not.toBeChecked();
     page.once('dialog', async (confirmation) => {
       expect(confirmation.message()).toContain('确认合并');
       await confirmation.dismiss();
@@ -141,7 +141,7 @@ for (const path of ['', '/index']) {
     expect(posted?.selection.examples).toEqual([0]);
     expect(posted?.selection.original?.side).toBe(1);
     expect(posted?.selection.date).toBe(1);
-    await page.screenshot({ path: `/tmp/gallery53-merge-${path ? 'mobile' : 'desktop'}.png` });
+    await page.screenshot({ path: test.info().outputPath('comparison.png') });
     fail = false;
     page.once('dialog', (confirmation) => confirmation.accept());
     await dialog.getByRole('button', { name: '确认合并…', exact: true }).click();
@@ -149,3 +149,56 @@ for (const path of ['', '/index']) {
     expect(saves).toBe(2);
   });
 }
+
+test('Japanese comparison identifies both decisions and preserves the selection when dismissed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const actions: string[] = [];
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (request.resourceType() === 'image') return route.fulfill({ contentType: 'image/svg+xml', body: svg });
+    if (request.url().endsWith('/api/style-gallery/merge')) {
+      const body = request.postDataJSON();
+      actions.push(body.action);
+      if (body.action !== 'preview') return route.abort();
+      return route.fulfill({
+        json: { cards: cards.map((card, side) => ({ ...card, item: { ...card.item, imageHash: body.hashes[side] } })) },
+      });
+    }
+    if (request.method() !== 'GET') return route.abort();
+    return route.continue();
+  });
+  await page.goto('/ja/image-style-prompt-gallery/index/', { waitUntil: 'domcontentloaded' });
+  const trigger = page.getByRole('button', { name: 'カードを統合', exact: true });
+  await expect.poll(() => trigger.evaluate((el) => !el.closest('astro-island')?.hasAttribute('ssr'))).toBe(true);
+  await trigger.click();
+  const choices = page.getByRole('checkbox', { name: /^元画像を選択/ });
+  await choices.nth(0).check();
+  await choices.nth(1).check();
+  const dock = page.locator('[data-gallery-selection-dock]');
+  await dock.getByRole('button', { name: /2 件選択中/ }).click();
+  await dock.getByRole('button', { name: '選んだ2枚を比較' }).click();
+  const dialog = page.getByRole('dialog', { name: 'カード2枚を統合', exact: true });
+  await dialog.getByLabel('管理用トークン').fill('fixture-only');
+  await dialog.getByRole('button', { name: '比較を読み込む' }).click();
+  const first = dialog.getByRole('region', { name: 'カード 1', exact: true });
+  const second = dialog.getByRole('region', { name: 'カード 2', exact: true });
+  const keep = second.getByRole('radio', { name: /このカードの参考画像/ });
+  await keep.check();
+  await expect(second.getByRole('button', { name: '生成例1枚をプレビュー' })).toBeVisible();
+  const target = await second.getByRole('heading').first().innerText();
+  const former = await first.getByRole('heading').first().innerText();
+  const confirm = dialog.getByRole('button', { name: '統合を確認…' });
+  await expect(confirm).toBeInViewport();
+  let message = '';
+  page.once('dialog', (confirmation) => {
+    message = confirmation.message();
+    return confirmation.dismiss();
+  });
+  await confirm.click();
+  expect(message).toContain(`残すカード　${target}`);
+  expect(message).toContain(`削除するカード　${former}`);
+  expect(message).toContain('プロンプト2件、生成例2枚、タグ2個');
+  expect(message).toContain('元に戻せません');
+  await expect(keep).toBeChecked();
+  expect(actions).toEqual(['preview']);
+});

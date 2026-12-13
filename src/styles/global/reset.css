@@ -67,6 +67,9 @@
     inline-size: 100%;
   }
   textarea {
+    /* Keep typed spaces literal. The document's CJK auto-spacing makes
+       inserting long mixed-language drafts progressively slower in WebKit. */
+    text-autospace: no-autospace;
     field-sizing: content;
     inline-size: 100%;
     max-inline-size: 100%;

@@ -89,7 +89,6 @@ for (const path of ['', '/index', '/examples']) {
     await page.mouse.up();
     expect((await dock.boundingBox())?.x).toBeLessThan(beforeActionDrag.x - 80);
     await expect(selected).toHaveCount(1);
-    await page.waitForTimeout(550);
     const handle = dock.getByRole('button', { name: '拖动多选工具栏' });
     const oldDock = await dock.boundingBox();
     const handleBox = await handle.boundingBox();
@@ -141,7 +140,7 @@ for (const path of ['', '/index', '/examples']) {
     expect(await page.evaluate(() => scrollY)).toBe(position);
     await dock.getByRole('button', { name: /^已选择/ }).click();
     await expect(dock.getByRole('button', { name: '清空选择' })).toHaveCount(0);
-    await page.screenshot({ path: `/tmp/gallery56-selection-${path.slice(1) || 'preview'}.png` });
+    await page.screenshot({ path: test.info().outputPath('selection.png') });
     await dock.getByRole('button', { name: /^已选择/ }).click();
     await dock.getByRole('button', { name: '退出多选', exact: true }).click();
     await expect(dock).toHaveCount(0);
@@ -264,8 +263,58 @@ test('stable pointer movement reuses card geometry rather than measuring every m
       return original.call(this);
     };
   });
+  // A late inline SVG load must not invalidate every card during a drag.
+  await card.locator('svg').first().dispatchEvent('load');
   await page.mouse.move(box.x + 100, box.y + 190, { steps: 20 });
   const count = await page.evaluate(() => (window as unknown as { cardMeasurements: number }).cardMeasurements);
   expect(count).toBeLessThan(await page.locator('[data-gallery-selection-id]').count());
   await page.mouse.up();
+});
+
+test('the mobile tag dock yields to inline actions and only its handle takes touch drags', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setup(page, '/index');
+  const toolbar = page.locator('[data-gallery-selection]');
+  const dock = page.locator('[data-gallery-selection-dock]');
+  const handle = dock.locator('[data-gallery-dock-handle]');
+  const collapse = dock.locator('button[aria-expanded]');
+  await page.evaluate(() => document.documentElement.style.setProperty('font-size', '19.76px', 'important'));
+  await toolbar.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(dock).toBeAttached();
+  await expect(dock).toBeHidden();
+  await page.locator('[data-gallery-management]').getByRole('button', { name: '合并卡片' }).click({ trial: true });
+
+  await page
+    .locator('[data-gallery-selection-id]')
+    .nth(15)
+    .evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(handle).toBeVisible();
+  await expect(collapse).toHaveAttribute('aria-expanded', 'false');
+  const drag = async (target: Locator) => {
+    const box = await target.boundingBox();
+    if (!box) throw new Error('Missing mobile selection control');
+    const point = { pointerType: 'touch', pointerId: 3, button: 0, clientX: box.x + 10, clientY: box.y + 10 };
+    await target.dispatchEvent('pointerdown', point);
+    await target.dispatchEvent('pointermove', { ...point, clientY: 140 });
+    await target.dispatchEvent('pointerup', { ...point, clientY: 140 });
+  };
+  await drag(collapse);
+  await expect(dock).toHaveAttribute('data-docked');
+  await drag(handle);
+  await expect.poll(async () => (await dock.boundingBox())?.y).toBeLessThan(145);
+  await toolbar.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // A manually parked dock remains accessible even when the inline copy returns.
+  await expect(dock).toBeVisible();
+  await handle.press('ArrowRight');
+  await page.setViewportSize({ width: 740, height: 320 });
+  await expect
+    .poll(() =>
+      dock.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight;
+      }),
+    )
+    .toBe(true);
+  expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
 });

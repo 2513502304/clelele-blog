@@ -59,6 +59,15 @@ test('matrix omits excerpts and can find and copy a source beyond the mounted ti
   await expect(matrix).not.toHaveAttribute('ssr');
   const cards = matrix.locator('[data-gallery-selection-id]');
   await expect(cards).toHaveCount(72);
+  // Check the rendered geometry too. A missing sprite still leaves an svg
+  // element of the expected size and the counter text remains visible.
+  const icons = cards.first().locator('use[href^="#gallery-tile-"]');
+  await expect(icons).toHaveCount(3);
+  // The zoom icon replaces the numeric badge only on hover or keyboard focus.
+  await cards.first().locator('[data-gallery-original]').hover();
+  await expect
+    .poll(() => icons.evaluateAll((nodes) => nodes.every((icon) => (icon as SVGUseElement).getBBox().width > 0)))
+    .toBe(true);
   await expect(matrix.locator(`[data-gallery-selection-id="${slug}"]`)).toHaveCount(0);
   expect(searches).toBe(0);
   await matrix.locator('input[aria-busy]').fill('唯一命中');
@@ -99,4 +108,193 @@ test('default matrix order survives reversal and the calendar only enables days 
   await page.getByRole('button', { name: /^按日期筛选:/ }).click();
   await expect(page.getByRole('button', { name: /2026年9月26日/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /2026年9月25日/ })).toBeDisabled();
+});
+
+// The gallery surface clips overflow. The document width can be correct
+// while tabbing to a hidden sort button pans the entire card out of view.
+for (const [view, route] of [
+  ['matrix', path],
+  ['preview', '/en/image-style-prompt-gallery/'],
+  ['examples', '/ja/image-style-prompt-gallery/examples/'],
+]) {
+  test(`long tags leave ${view} filters reachable on narrow screens and in large type`, async ({ page }) => {
+    const longTag = 'landscape illustration';
+    await page.route('**/api/style-gallery/tags', (route) =>
+      route.fulfill({ json: { version: 1, items: { [slug]: [longTag] } } }),
+    );
+    await page.goto(`${route}?from=2026-09-25&to=2026-12-29`);
+    const toolbar = page.locator('.glass-toolbar');
+    const tags = toolbar.locator('[data-gallery-tag-filter] select');
+    await expect(tags).toBeEnabled();
+    await expect(tags).toContainText(longTag);
+    const direction = toolbar.locator('.gallery-sort button');
+    await expect(direction.locator('svg')).toBeVisible();
+    for (const [width, size] of [
+      [1024, 16],
+      [390, 15.2],
+      [320, 19.76],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`, 'important'), size);
+      await direction.focus();
+      await expect(direction).toBeFocused();
+      // Masonry updates the surface bounds on the next animation frame.
+      const clipped = () =>
+        toolbar.evaluate((bar) => {
+          const surface = bar.closest('[data-gallery-selection-surface]');
+          const rect = bar.getBoundingClientRect();
+          return [...bar.querySelectorAll('select, button, input, .gallery-range-value'), bar, surface]
+            .filter((node): node is Element => Boolean(node?.clientWidth))
+            .filter((node) => {
+              const box = node.getBoundingClientRect();
+              if (node === surface || node === bar) return node.scrollWidth > node.clientWidth + 1 || node.scrollLeft !== 0;
+              if (node.matches('.gallery-range-value') && node.scrollWidth > node.clientWidth + 1) return true;
+              return box.left < rect.left - 1 || box.right > rect.right + 1;
+            })
+            .map((node) => (node === surface ? 'gallery surface' : node.id || node.tagName));
+        });
+      await expect.poll(clipped, { message: `${width}px with ${size}px base type` }).toEqual([]);
+    }
+    await direction.press('Enter');
+    await expect.poll(() => new URL(page.url()).searchParams.get('dir')).toBe('desc');
+    expect(new URL(page.url()).searchParams.get('from')).toBe('2026-09-25');
+  });
+}
+
+test('pasted full-width hashtags stay on the tag index across all views', async ({ page }) => {
+  const searches: string[] = [];
+  await page.route(/\/api\/style-gallery\/(?:example-search|search|prompt-search-index)\b/, (route) => {
+    searches.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 503 });
+  });
+  await page.route('**/api/style-gallery/tags', (route) =>
+    route.fulfill({ json: { version: 1, items: { [slug]: ['oil painting', '人物'], '2026-10-01-000000000001': ['人物'] } } }),
+  );
+  for (const route of [path, '/image-style-prompt-gallery/', '/ja/image-style-prompt-gallery/examples/']) {
+    await page.goto(`${route}?q=${encodeURIComponent('＃人物　＃Ｏｉｌ Painting')}`);
+    const cards = page.locator('[data-gallery-selection-id]');
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    // Clearing the query restores the catalog in the same view.
+    await page.locator('.glass-toolbar input[placeholder]').fill('');
+    await expect(cards.nth(1)).toBeVisible();
+  }
+  expect(searches).toEqual([]);
+});
+
+test('a failed prompt index explains partial results and can retry without losing filters', async ({ page }) => {
+  let attempts = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/style-gallery/prompt-search-index', async (route) => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 503 });
+    await gate;
+    return route.fulfill({ json: { [slug]: '恢复全文唯一命中' } });
+  });
+  try {
+    await page.goto(`${path}?q=000000000060&sort=id&from=2026-09-26`);
+    const bar = page.locator('.glass-toolbar');
+    const search = bar.locator('input');
+    const cards = page.locator('[data-gallery-selection-id]');
+    const message = bar.getByText('全文搜索暂时不可用', { exact: false });
+    await expect(message).toBeVisible();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    // Keyboard retries keep the local ID match on screen until the index is ready.
+    const retry = bar.getByRole('button', { name: '重试', exact: true });
+    await retry.press('Enter');
+    await expect(search).toHaveAttribute('aria-busy', 'true');
+    await expect.poll(() => attempts).toBe(2);
+    await expect(cards).toHaveCount(1);
+    release();
+    await expect(search).toBeFocused();
+    await expect(message).toHaveCount(0);
+    await expect(search).toHaveValue('000000000060');
+    expect(new URL(page.url()).searchParams.get('sort')).toBe('id');
+    expect(new URL(page.url()).searchParams.get('from')).toBe('2026-09-26');
+    await search.fill('恢复全文唯一命中');
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    expect(attempts).toBe(2);
+  } finally {
+    release();
+  }
+});
+
+test('a late failed index does not obscure a hashtag result or claim an empty full-text result', async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/style-gallery/prompt-search-index', async (route) => {
+    await gate;
+    return route.fulfill({ json: ['malformed'] });
+  });
+  await page.route('**/api/style-gallery/tags', (route) =>
+    route.fulfill({ json: { version: 1, items: { [slug]: ['人物'] } } }),
+  );
+  try {
+    await page.goto(`/en${path}`);
+    const bar = page.locator('.glass-toolbar');
+    const search = bar.locator('input');
+    await search.fill('nonesuch');
+    await expect(search).toHaveAttribute('aria-busy', 'true');
+    await search.fill('#人物');
+    await expect(search).toHaveAttribute('aria-busy', 'false');
+    const response = page.waitForResponse('**/api/style-gallery/prompt-search-index');
+    release();
+    await response;
+    await expect(page.locator('[data-gallery-selection-id]')).toHaveAttribute('data-gallery-selection-id', slug);
+    await expect(bar.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
+    await search.fill('nonesuch');
+    await expect(bar.getByText(/Full-text search is unavailable/)).toBeVisible();
+    await expect(page.getByText('No style prompts match the current filters.')).toHaveCount(0);
+    await search.clear();
+    await expect(bar.getByText(/Full-text search is unavailable/)).toHaveCount(0);
+  } finally {
+    release();
+  }
+});
+
+test.describe('touch matrix', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('the locate corner leaves the photo center, zoom, counters and ID usable', async ({ page }) => {
+    await page.goto(`${path}?from=2026-09-26`);
+    const card = page.locator('[data-gallery-selection-id]').first();
+    const locate = card.getByRole('button', { name: /^查看原始位置:/ });
+    await expect(locate).toBeVisible();
+    for (const [width, size] of [
+      [390, 15.2],
+      [320, 19.76],
+      [420, 19.76],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`, 'important'), size);
+      await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const checks = await locate.evaluate((button) => {
+        const tile = button.closest('[data-gallery-selection-id]') as HTMLElement;
+        const rect = tile.getBoundingClientRect();
+        const center = (box: DOMRect) => document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const action = button.getBoundingClientRect();
+        const icon = button.querySelector('svg') as SVGElement;
+        const zoom = tile.querySelector('[data-gallery-original]') as HTMLButtonElement;
+        const counts = tile.querySelector('.gallery-matrix-stats') as HTMLElement;
+        return {
+          touchSize: action.width >= (matchMedia('(pointer: coarse)').matches ? 44 : 24),
+          center: tile.querySelector('a')?.contains(center(rect)),
+          locate: button.contains(center(icon.getBoundingClientRect())),
+          zoom: zoom.contains(center(zoom.getBoundingClientRect())),
+          aboveStats: action.bottom <= counts.getBoundingClientRect().top + 0.5,
+          hashFits: tile.lastElementChild?.scrollWidth === tile.lastElementChild?.clientWidth,
+        };
+      });
+      expect(checks).toEqual({ touchSize: true, center: true, locate: true, zoom: true, aboveStats: true, hashFits: true });
+    }
+    await locate.tap();
+    await expect(locate).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.has('from')).toBe(false);
+  });
 });

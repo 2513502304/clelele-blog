@@ -1,5 +1,5 @@
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
+import { RiFocus3Line } from 'react-icons/ri';
 
 /** Explicit, keyboard-accessible exit from filtered results to the card's full-list neighborhood. */
 export default function GalleryLocateButton({
@@ -30,12 +30,14 @@ export default function GalleryLocateButton({
       aria-label={`${label}: ${title}`}
       title={`${label} — ${help}`}
       className={cn(
-        'glass-image-action absolute z-10 flex items-center justify-center text-white transition hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
-        compact ? 'size-6 rounded-sm' : 'size-9 rounded-lg',
+        'absolute z-10 flex text-white transition focus-visible:outline-none',
+        compact
+          ? 'gallery-matrix-locate top-0 right-0 size-[30px] items-start justify-end p-[3px]'
+          : 'glass-image-action size-9 items-center justify-center rounded-lg hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-white',
         className,
       )}
     >
-      <Icon icon="ri:focus-3-line" className={compact ? 'size-3.5' : 'size-4'} />
+      <RiFocus3Line aria-hidden="true" className={compact ? 'size-[24px] rounded-[5px] bg-black/65 p-[4px]' : 'size-4'} />
     </button>
   );
 }

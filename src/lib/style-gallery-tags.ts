@@ -35,16 +35,17 @@ export function isValidGalleryTag(tag: string): boolean {
   );
 }
 
-/** Hashtags are exact, AND-combined categories; #null is reserved for sources with no tags.
- * Split before each hashtag so existing category names containing spaces remain searchable.
+/**
+ * Parse once for the entire list. A null matcher routes ordinary text to full-text
+ * search, while full-width ＃ and ASCII # both stay on the small tag index.
+ * Split before each hashtag so categories can contain spaces. Terms are exact
+ * and AND-combined, with #null reserved for sources with no tags.
  */
-export function galleryTagMatches(tags: readonly string[], query: string): boolean {
-  const terms = query
-    .normalize('NFKC')
-    .trim()
-    .split(/\s+(?=#)/u)
-    .map(normalizeGalleryTag);
-  return terms.every((term) => Boolean(term) && (term === 'null' ? tags.length === 0 : tags.includes(term)));
+export function createGalleryTagMatcher(query: string): ((tags: readonly string[]) => boolean) | null {
+  const normalized = query.normalize('NFKC').trim();
+  if (!normalized.startsWith('#')) return null;
+  const terms = normalized.split(/\s+(?=#)/u).map(normalizeGalleryTag);
+  return (tags) => terms.every((term) => Boolean(term) && (term === 'null' ? tags.length === 0 : tags.includes(term)));
 }
 
 /** Suggestions include the entire small vocabulary when empty, with usage counts for discovery. */

@@ -102,7 +102,7 @@ test('appends preserve existing measurements, nodes and positions; offscreen gla
   await expect(cards.first()).toHaveCSS('position', 'absolute');
 });
 
-test('previews have separate cache identities and missing previews fall back to the original', async ({ page }) => {
+test('previews have separate cache identities from their originals', async ({ page }) => {
   const source = '/api/style-gallery/image/source/000000000001.webp';
   const preview = '/api/style-gallery/image/thumb/000000000001.webp';
   await page.goto('/image-style-prompt-gallery');
@@ -148,9 +148,18 @@ test('previews have separate cache identities and missing previews fall back to 
     .toBe(true);
   await page.keyboard.press('Escape');
   await expect(image).toHaveAttribute('src', preview);
+});
 
+// A reload can reuse WebKit's decoded preview even after installing a 404 route.
+// Start in a fresh context so both pre-hydration and later failures are observable.
+test('missing previews fall back to the original', async ({ page }) => {
+  const source = '/api/style-gallery/image/source/000000000001.webp';
+  const preview = '/api/style-gallery/image/thumb/000000000001.webp';
   await page.route(`**${preview}`, (route) => route.fulfill({ status: 404, body: 'No derivative' }));
-  await page.reload();
+  const missing = page.waitForResponse((response) => new URL(response.url()).pathname === preview);
+  await page.goto('/image-style-prompt-gallery');
+  expect((await missing).status()).toBe(404);
+  const image = page.locator('[data-gallery-layout] article').first().locator('img');
   await expect(image).toHaveAttribute('src', source);
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1664);
 });
@@ -215,7 +224,7 @@ test('a tap on a visible original before hydration is honored after the gallery 
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route('**/StyleGalleryBrowser.tsx*', async (route) => {
+  await page.route(/\/StyleGalleryBrowser\.(?:tsx|[\w-]+\.js)(?:\?|$)/, async (route) => {
     await gate;
     await route.continue();
   });
@@ -231,4 +240,37 @@ test('a tap on a visible original before hydration is honored after the gallery 
   } finally {
     release();
   }
+});
+
+test('resizing the masonry container keeps rows separate without feeding back into its observer', async ({ page }) => {
+  await page.goto('/image-style-prompt-gallery');
+  const grid = page.locator('[data-gallery-layout="masonry"]');
+  await expect(grid.locator('article').first()).toHaveCSS('position', 'absolute');
+  // These are real resize events with no reading-change event to force a layout.
+  for (const [width, columns] of [
+    [390, 1],
+    [1440, 4],
+    [900, 2],
+    [1024, 3],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(() =>
+        grid.evaluate((container, count) => {
+          const boxes = [...container.children].slice(0, count * 2).map((card) => card.getBoundingClientRect());
+          const bounds = container.getBoundingClientRect();
+          return (
+            boxes.length === count * 2 &&
+            boxes.every(
+              (box, i) =>
+                box.right <= bounds.right + 1 &&
+                box.bottom <= bounds.bottom + 1 &&
+                (i < count ? Math.abs(box.top - bounds.top) < 1 : box.top > boxes[i - count].bottom),
+            )
+          );
+        }, columns),
+      )
+      .toBe(true);
+  }
+  expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
 });
