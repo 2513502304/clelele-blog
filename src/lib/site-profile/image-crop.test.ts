@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { cropRectangle, profileFrameRatio } from './image-crop';
+import { cropExportSize, cropRectangle, profileFrameRatio } from './image-crop';
 import { removeSiteAssetHistory, type SiteProfile } from './schema';
 
 it('keeps pan and zoom inside portrait, landscape and tiny originals without empty strips', () => {
@@ -45,4 +45,19 @@ it('cannot retire any active asset and keeps deletion idempotent without mutatin
   );
   assert.equal(removeSiteAssetHistory(profile, 'missing').length, 4);
   assert.equal(profile.history.length, 4);
+});
+
+it('bounds both export axes without growing small originals or rounding one side from the other', () => {
+  for (const [width, height, ratio, w, h] of [
+    [1000, 20000, 1 / 2560, 1, 2560],
+    [20000, 1000, 2560, 2560, 1],
+    [800, 600, 16, 800, 50],
+    [1, 2, 0.4, 1, 2],
+    [720, 480, 2.2, 720, 327],
+    [3000, 5200, 0.5, 1280, 2560],
+  ]) {
+    const crop = cropRectangle(width, height, ratio, { zoom: 1, x: 0, y: 0 });
+    assert.deepEqual(cropExportSize(crop, false), { width: w, height: h });
+  }
+  assert.deepEqual(cropExportSize({ width: 900, height: 900 }, true), { width: 480, height: 480 });
 });
