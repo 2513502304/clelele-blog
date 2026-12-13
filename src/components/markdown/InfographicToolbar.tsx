@@ -3,7 +3,7 @@ import { rememberReadingPosition } from '@components/theme/reading-position';
 import { useIsDarkTheme } from '@hooks/useIsDarkTheme';
 import { useTranslation } from '@hooks/useTranslation';
 import { extractInfographicSource } from '@lib/content-enhancer-utils';
-import { onDiagramApproach } from '@lib/diagram-visibility';
+import { onApproach } from '@lib/on-approach';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DiagramActions } from './shared/DiagramActions';
 
@@ -40,7 +40,7 @@ export function InfographicToolbar({ preElement }: { preElement: HTMLElement }) 
     container.className = 'infographic-container';
     wrapper.appendChild(container);
     target.current = container;
-    const stop = onDiagramApproach(wrapper, () => setNear(true));
+    const stop = onApproach(wrapper, () => setNear(true));
     return () => {
       stop();
       instance.current?.destroy();

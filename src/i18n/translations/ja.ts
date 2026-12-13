@@ -558,7 +558,9 @@ export const uiStrings: UIStrings = {
 
   // ── オーディオプレーヤー ────────────────────────────────────────────
   'audio.loading': 'プレイリストを読み込み中...',
-  'audio.loadError': '読み込みに失敗: {error}',
+  'audio.loadError': 'プレイリストを読み込めませんでした。',
+  'audio.playerError': 'プレーヤーを開けませんでした。',
+  'audio.reload': 'ページを再読み込み',
   'audio.retry': '再試行',
   'audio.empty': 'トラックが見つかりません',
   'audio.listTab': '{index}の一覧',

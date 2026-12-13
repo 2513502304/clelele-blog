@@ -1,5 +1,5 @@
 import { rememberReadingPosition } from '@components/theme/reading-position';
-import { onDiagramApproach } from './diagram-visibility';
+import { onApproach } from './on-approach';
 
 const bound = new WeakSet<HTMLElement>();
 let nextId = 0;
@@ -53,7 +53,7 @@ export function prepareMermaid(content: Element) {
     bound.add(pre);
     pre.classList.add('mermaid');
     pre.dataset.diagram ??= (pre.textContent ?? '').replace(/\n$/, '');
-    return onDiagramApproach(pre, () => {
+    return onApproach(pre, () => {
       active.add(pre);
       draw(pre);
     });

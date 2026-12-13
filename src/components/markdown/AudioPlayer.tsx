@@ -1,168 +1,134 @@
-/**
- * AudioPlayer — main container component for the custom Meting audio player.
- *
- * Rendered via portal from ContentEnhancer. Resolves music URLs through the
- * Meting API at runtime, builds a grouped playlist, and renders the player UI.
- */
-
+import { rememberReadingPosition } from '@components/theme/reading-position';
 import { useAudioPlayer } from '@hooks/useAudioPlayer';
+import { useMediaQuery } from '@hooks/useMediaQuery';
 import { useTranslation } from '@hooks/useTranslation';
-import type { MetingSong } from '@lib/meting';
-import { resolvePlaylist } from '@lib/meting';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { BgmAudioGroup } from '@lib/config/types';
+import { resolveAudioGroups } from '@lib/meting';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PlayerPlaylist } from './audio-player/PlayerPlaylist';
 import { PlayerPreview } from './audio-player/PlayerPreview';
 import { MediaControls } from './shared/MediaControls';
 
-interface AudioGroup {
-  title?: string;
-  list: string[];
-}
-
-interface PlaylistGroup {
-  title?: string;
-  startIndex: number;
-  count: number;
-}
-
-interface AudioPlayerProps {
-  element: HTMLElement;
-}
-
-export function AudioPlayer({ element }: AudioPlayerProps) {
-  const { t } = useTranslation();
+/** Read the grouped playlist embedded in a Markdown media block. */
+export function AudioPlayer({ element }: { element: HTMLElement }) {
   const dataSrc = element.dataset.src || '[]';
-  const apiUrl = element.dataset.api;
-
-  const audioGroups: AudioGroup[] = useMemo(() => {
+  const audioGroups = useMemo(() => {
     try {
-      return JSON.parse(dataSrc);
+      const groups = JSON.parse(dataSrc);
+      return Array.isArray(groups) ? groups : [];
     } catch {
       return [];
     }
   }, [dataSrc]);
+  return <PlaylistPlayer audioGroups={audioGroups} apiUrl={element.dataset.api} />;
+}
 
-  const [tracks, setTracks] = useState<MetingSong[]>([]);
-  const [groups, setGroups] = useState<PlaylistGroup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface PlaylistProps {
+  audioGroups: BgmAudioGroup[];
+  apiUrl?: string;
+  /** Omit for an inline player. A closed global panel has no target until it reopens. */
+  panel?: HTMLElement | null;
+}
+
+type Queue = Awaited<ReturnType<typeof resolveAudioGroups>>;
+
+/** Keep playlist requests, the media element and its position independent of
+ * the lifetime of the floating controls. Only the visible UI uses a portal. */
+export function PlaylistPlayer({ audioGroups, apiUrl, panel }: PlaylistProps) {
+  const { t } = useTranslation();
+  const [queue, setQueue] = useState<Queue | null>();
   const [activeTab, setActiveTab] = useState(0);
-  const [retryCount, setRetryCount] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const isMobile = useMediaQuery('(max-width: 600px)');
+  const inline = panel === undefined;
+  const restore = useRef<ReturnType<typeof rememberReadingPosition>>(undefined);
+  useLayoutEffect(() => {
+    if (queue !== undefined) restore.current?.();
+    restore.current = undefined;
+  }, [queue]);
 
-  // Resolve all URLs via Meting API
-  // biome-ignore lint/correctness/useExhaustiveDependencies: retryCount is an intentional trigger to re-run the effect
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a manual retry starts another request for the same sources
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
+    setQueue(undefined);
+    setActiveTab(0);
+    function finish(value: Queue | null) {
+      if (!active) return;
+      if (inline) restore.current = rememberReadingPosition();
+      setQueue(value);
+    }
+    void resolveAudioGroups(audioGroups, apiUrl).then(finish, () => finish(null));
+    return () => {
+      active = false;
+    };
+  }, [audioGroups, apiUrl, attempt, inline]);
 
-    async function resolve() {
-      setLoading(true);
-      setError(null);
+  const player = useAudioPlayer(queue?.tracks ?? []);
+  if (panel === null) return null;
 
-      try {
-        const allTracks: MetingSong[] = [];
-        const resolvedGroups: PlaylistGroup[] = [];
-
-        for (const group of audioGroups) {
-          const startIndex = allTracks.length;
-          const songs = await resolvePlaylist(group.list, apiUrl);
-          allTracks.push(...songs);
-          resolvedGroups.push({
-            title: group.title,
-            startIndex,
-            count: songs.length,
-          });
-        }
-
-        if (!cancelled) {
-          setTracks(allTracks);
-          setGroups(resolvedGroups);
-          setLoading(false);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load playlist');
-          setLoading(false);
-        }
-      }
+  function content() {
+    if (queue === undefined) {
+      return (
+        <output className="audio-player audio-player-loading">
+          <span className="audio-player-spinner" />
+          {t('audio.loading')}
+        </output>
+      );
+    }
+    if (queue === null) {
+      return (
+        <div className="audio-player audio-player-error" role="alert">
+          <span>{t('audio.loadError')}</span>
+          <button type="button" className="audio-player-retry" onClick={() => setAttempt((n) => n + 1)}>
+            {t('audio.retry')}
+          </button>
+        </div>
+      );
+    }
+    if (!queue.tracks.length) {
+      return <div className="audio-player audio-player-empty">{t('audio.empty')}</div>;
     }
 
-    resolve();
-    return () => {
-      cancelled = true;
-    };
-  }, [audioGroups, apiUrl, retryCount]);
-
-  const player = useAudioPlayer(tracks);
-  const currentTrack = tracks[player.state.currentIndex] ?? null;
-
-  const handleTrackSelect = useCallback(
-    (index: number) => {
-      player.play(index);
-    },
-    [player.play],
-  );
-
-  if (loading) {
     return (
-      <div className="audio-player audio-player-loading">
-        <div className="audio-player-spinner" />
-        <span>{t('audio.loading')}</span>
+      <div className="audio-player not-prose">
+        <PlayerPreview
+          track={queue.tracks[player.state.currentIndex] ?? null}
+          playing={player.state.playing}
+          timeStore={player.timeStore}
+          onTogglePlay={player.togglePlay}
+          lrcLineHeight={panel ? 28 : undefined}
+          lrcContainerHeight={panel ? (isMobile ? 168 : 140) : undefined}
+        />
+        <MediaControls
+          playing={player.state.playing}
+          loading={player.state.loading}
+          mode={player.state.mode}
+          volume={player.state.volume}
+          muted={player.state.muted}
+          timeStore={player.timeStore}
+          onTogglePlay={player.togglePlay}
+          onPrev={player.prevTrack}
+          onNext={player.nextTrack}
+          onSeek={player.seek}
+          onSetMode={player.setMode}
+          onSetVolume={player.setVolume}
+          onToggleMute={player.toggleMute}
+        />
+        <PlayerPlaylist
+          tracks={queue.tracks}
+          groups={queue.groups}
+          currentIndex={player.state.currentIndex}
+          timeStore={player.timeStore}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onTrackSelect={player.play}
+          onTogglePlay={player.togglePlay}
+          onSeek={player.seek}
+        />
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="audio-player audio-player-error">
-        <span>{t('audio.loadError', { error })}</span>
-        <button type="button" className="audio-player-btn" onClick={() => setRetryCount((c) => c + 1)}>
-          {t('audio.retry')}
-        </button>
-      </div>
-    );
-  }
-
-  if (tracks.length === 0) {
-    return (
-      <div className="audio-player audio-player-empty">
-        <span>{t('audio.empty')}</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="audio-player not-prose">
-      <PlayerPreview
-        track={currentTrack}
-        playing={player.state.playing}
-        timeStore={player.timeStore}
-        onTogglePlay={player.togglePlay}
-      />
-      <MediaControls
-        playing={player.state.playing}
-        loading={player.state.loading}
-        mode={player.state.mode}
-        volume={player.state.volume}
-        muted={player.state.muted}
-        timeStore={player.timeStore}
-        onTogglePlay={player.togglePlay}
-        onPrev={player.prevTrack}
-        onNext={player.nextTrack}
-        onSeek={player.seek}
-        onSetMode={player.setMode}
-        onSetVolume={player.setVolume}
-        onToggleMute={player.toggleMute}
-      />
-      <PlayerPlaylist
-        tracks={tracks}
-        groups={groups}
-        currentIndex={player.state.currentIndex}
-        timeStore={player.timeStore}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        onTrackSelect={handleTrackSelect}
-        onSeek={player.seek}
-      />
-    </div>
-  );
+  return panel ? createPortal(content(), panel) : content();
 }

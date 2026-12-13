@@ -553,7 +553,9 @@ export const uiStrings = {
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': '加载播放列表…',
-  'audio.loadError': '加载失败: {error}',
+  'audio.loadError': '暂时无法加载播放列表',
+  'audio.playerError': '暂时无法打开播放器',
+  'audio.reload': '刷新页面',
   'audio.retry': '重试',
   'audio.empty': '暂无曲目',
   'audio.listTab': '列表 {index}',
