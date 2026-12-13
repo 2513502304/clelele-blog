@@ -12,7 +12,7 @@ import { getOverviewSnapshot } from '@lib/style-gallery-overview-snapshot';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, t } from '@/i18n';
 import { createStyleGalleryDateRangeLabels } from '@/lib/style-gallery-date-range-labels';
-import { STYLE_GALLERY_LIST_CACHE_TAG, setStyleGalleryPublicCacheHeaders } from '@/lib/style-gallery-public-cache';
+import { STYLE_GALLERY_LIST_CACHE_TAG, setStyleGalleryPageCacheHeaders } from '@/lib/style-gallery-public-cache';
 import { createStyleGalleryVisualFilterLabels } from '@/lib/style-gallery-visual-labels';
 
 export const prerender = false;
@@ -55,7 +55,7 @@ const overviewLabels = {
   dateRange: createStyleGalleryDateRangeLabels(locale),
   visualFilter: createStyleGalleryVisualFilterLabels(locale),
 };
-setStyleGalleryPublicCacheHeaders(Astro.response.headers, [STYLE_GALLERY_LIST_CACHE_TAG]);
+setStyleGalleryPageCacheHeaders(Astro.response.headers, [STYLE_GALLERY_LIST_CACHE_TAG]);
 ---
 
 <Layout title={title} description={t(locale, 'gallery.subGalleryDescription')}>
