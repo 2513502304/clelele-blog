@@ -138,7 +138,8 @@
   h3:hover .anchor-link > span::before,
   h4:hover .anchor-link > span::before,
   h5:hover .anchor-link > span::before,
-  h6:hover .anchor-link > span::before {
+  h6:hover .anchor-link > span::before,
+  .anchor-link:focus-visible > span::before {
     opacity: 1;
   }
 

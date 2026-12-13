@@ -2,16 +2,16 @@ import { RiCheckboxCircleFill } from 'react-icons/ri';
 import { APPEARANCE_SETS, type AppearanceSet, matchesSet } from './appearance-sets';
 import { CardLayoutSample } from './CardLayoutSample';
 import { PaletteIllustration } from './PaletteIllustration';
-import { cardLayoutLabel } from './ReadingControls';
+import { cardLayoutLabel, chapterLabel } from './ReadingControls';
 import { matchesLayout, READING_PRESETS } from './reading-presets';
 import { SavedSets } from './SavedSets';
 import type { HelpLanguage } from './setting-help-copy';
 import './appearance-sets.css';
 
 const captions = {
-  zh: ['整套搭配', '同时更换配色、排版、纸纹和卡片，保留横幅与动效。'],
-  en: ['Reading sets', 'Changes colors, type, paper and cards. Keeps your banner and effects.'],
-  ja: ['読書セット', '配色、文字、紙、カードをまとめて変更。バナーや効果はそのままです。'],
+  zh: ['整套搭配', `${APPEARANCE_SETS.length} 套配色、排版和卡片，保留横幅与动效。`],
+  en: ['Reading sets', `Choose from ${APPEARANCE_SETS.length} sets. Your banner and effects stay the same.`],
+  ja: ['読書セット', `配色、文字、紙、カードの全${APPEARANCE_SETS.length}組。バナーや効果はそのままです。`],
 };
 
 type Props = {
@@ -60,7 +60,10 @@ export function AppearanceSets({ lang, current, onApply, onUndo }: Props) {
                 {active && <RiCheckboxCircleFill className="palette-check" />}
               </span>
               <span className="set-caption">
-                <strong>{name[lang]}</strong>
+                <strong>
+                  {name[lang]}
+                  {reading.chapter !== 'theme' && <small>{chapterLabel(lang, reading.chapter)}</small>}
+                </strong>
                 <span>
                   {type?.[lang]} · {reading.fontSize}% · {cardLayoutLabel(lang, reading.cards)}
                 </span>
