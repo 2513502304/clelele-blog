@@ -1,0 +1,85 @@
+@media screen {
+  /* The valley stays open behind the title. Only the mountain contours
+     stretch with the frame. The birds and sail keep their proportions. */
+  :root {
+    --lake-ridge: #336878;
+    --lake-high: #41637a;
+    --lake-low: #ffe1bb;
+    --lake-mist: #cae0e4;
+    --lake-water: #b1d2d2;
+    --lake-sun: #fff9dd;
+    --lake-stroke: #315060;
+  }
+  :root:is([data-scene-text-color="white"], .dark[data-scene-text-color="theme"]) {
+    --lake-ridge: #091936;
+    --lake-high: #0b1b3b;
+    --lake-low: #985372;
+    --lake-mist: #253d62;
+    --lake-water: #487493;
+    --lake-sun: #fae2b1;
+    --lake-stroke: #ffe3b0;
+  }
+
+  :is(:root[data-scene-artwork="lake"] .site-banner, .site-banner[data-cover-failed]) {
+    & .banner-image {
+      visibility: hidden;
+    }
+  }
+
+  /* Preserve the two inks beneath the photo presets' tint and pale mist. */
+  :is(
+      :root[data-scene-artwork="lake"] .site-banner,
+      .site-banner[data-cover-failed],
+      .scenery-miniature:has(.banner-landscape)
+    ) {
+    & .banner-copy h1::before {
+      opacity: 0;
+    }
+    & .banner-copy :is(h1, p, .shadow-text) {
+      text-shadow:
+        0 1px 2px rgb(var(--cover-paper) / calc(var(--scene-text-shadow, 30) / 34)),
+        0 2px 9px rgb(var(--cover-paper) / calc(var(--scene-text-shadow, 30) / 40));
+    }
+  }
+  :is(:root[data-scene-artwork="lake"] .site-banner, .site-banner[data-cover-failed]) .banner-tint,
+  .banner-landscape ~ .banner-tint,
+  :root[data-scene-mask-style="mist"][data-scene-artwork="lake"] .site-banner .banner-mask,
+  :root[data-scene-mask-style="mist"]
+    :is(.site-banner[data-cover-failed], .scenery-miniature:has(.banner-landscape))
+    .banner-mask,
+  .scenery-look[data-scene-mask-style="mist"] .banner-landscape + .banner-mask {
+    mix-blend-mode: soft-light;
+  }
+
+  /* These masks ship inline with the cover CSS so an unavailable image
+     service never triggers another fetch. Miniatures use the same layers. */
+  :is(:root[data-scene-artwork="lake"] .site-banner, .site-banner[data-cover-failed]) .banner-surface,
+  .banner-landscape {
+    --sun-size: clamp(18px, min(4vw, 7dvh), 47px);
+    background:
+      radial-gradient(circle at 84% 28%, var(--lake-sun) var(--sun-size), transparent calc(var(--sun-size) + 1px)),
+      radial-gradient(ellipse 26% 27% at 83% 32%, #ffbb7352, transparent),
+      radial-gradient(ellipse 13% 2% at 76% 68%, #fff5d77a, transparent),
+      linear-gradient(var(--lake-high), var(--lake-mist) 24%, var(--lake-low) 60%, var(--lake-water) 62%, var(--lake-mist));
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--lake-ridge);
+      mask: url("../../assets/cover/foothills.svg?inline") center / 100% 100% no-repeat;
+    }
+    &::after {
+      background: var(--lake-stroke);
+      mask:
+        url("../../assets/cover/swallows.svg?inline") 12% 24% / 9% auto no-repeat,
+        url("../../assets/cover/sails.svg?inline") 78% 70% / auto 14% no-repeat;
+    }
+  }
+  .scenery-miniature .banner-landscape,
+  .scenery-look .banner-landscape {
+    position: absolute;
+    inset: 0;
+    --sun-size: 5px;
+  }
+}

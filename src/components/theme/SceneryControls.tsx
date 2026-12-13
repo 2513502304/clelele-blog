@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import { RiAddLine, RiPauseCircleLine, RiRestartLine, RiSunLine, RiZoomInLine, RiZoomOutLine } from 'react-icons/ri';
 import { AmbientLightControls } from './AmbientLightControls';
+import { isSiteCover, retryCoverPhoto } from './cover-photo';
 import { NumericSetting } from './NumericSetting';
 import { PresetUndo } from './PresetUndo';
 import { SettingHelp } from './SettingHelp';
@@ -64,7 +65,16 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
   const [reduced, setReduced] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
-  const [preview, setPreview] = useState({ src: '', title: '', ratio: 3, cropX: false, cropY: false });
+  const [preview, setPreview] = useState({
+    src: '',
+    title: '',
+    ratio: 3,
+    cropX: false,
+    cropY: false,
+    failed: false,
+    retryable: false,
+    loading: false,
+  });
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
@@ -83,6 +93,9 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       const naturalRatio = image?.naturalHeight ? image.naturalWidth / image.naturalHeight : ratio;
       setPreview({
         src: image?.complete && image.naturalWidth ? image.currentSrc || image.src : '',
+        failed: image?.complete ? !image.naturalWidth : Boolean(image?.closest('[data-cover-failed]')),
+        retryable: !image?.srcset && isSiteCover(image?.getAttribute('src') ?? ''),
+        loading: Boolean(image && !image.complete),
         title: title?.textContent?.trim() || 'clelele',
         ratio,
         cropX: naturalRatio > ratio + 0.01,
@@ -160,11 +173,16 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       </div>
     );
   }
+  const lake = value.artwork === 'lake' || preview.failed;
   // Keep a sample beside the typography controls, even after the full crop
   // preview has scrolled away. Both use the same decoded image and CSS.
   const artwork = (
     <>
-      {preview.src && <img className="banner-image" src={preview.src} alt="" />}
+      {lake ? (
+        <i className="banner-image banner-landscape" />
+      ) : (
+        preview.src && <img className="banner-image" src={preview.src} alt="" />
+      )}
       <div className="banner-mask" />
       <div className="banner-tint" />
       <div className="banner-copy">
@@ -232,6 +250,22 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               </div>
             )}
           </div>
+          {preview.failed && value.artwork === 'site' && (
+            <div className="scenery-recovery">
+              <p className="appearance-caption">{copy.failedPhoto}</p>
+              {preview.retryable && (
+                <button
+                  type="button"
+                  disabled={preview.loading}
+                  aria-busy={preview.loading}
+                  onClick={() => retryCoverPhoto(document.querySelector<HTMLImageElement>('.site-banner img.banner-image'))}
+                >
+                  <RiRestartLine aria-hidden="true" />
+                  {copy.retryPhoto}
+                </button>
+              )}
+            </div>
+          )}
           <p className="appearance-section-label">
             <span className="setting-label">
               {copy.looks}
@@ -257,7 +291,11 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
                   data-scene-mask-style={look.maskStyle}
                   data-scene-tone={look.tone}
                 >
-                  {preview.src ? <img className="banner-image" src={preview.src} alt="" /> : <i className="banner-image" />}
+                  {!lake && preview.src ? (
+                    <img className="banner-image" src={preview.src} alt="" />
+                  ) : (
+                    <i className="banner-image banner-landscape" />
+                  )}
                   <span className="banner-mask" />
                   <span className="banner-tint" />
                 </span>
@@ -270,6 +308,8 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               <RiSunLine aria-hidden="true" />
               {copy.image}
             </h3>
+            {choice('artwork')}
+            {value.artwork === 'lake' && <p className="appearance-caption">{copy.lakeHint}</p>}
             {numeric('imageOpacity')}
             {numeric('mask')}
             {choice('maskStyle')}
@@ -287,23 +327,27 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               {numeric('contrast')}
               {numeric('saturation')}
               {numeric('blur', 'px')}
-              <p className="appearance-caption">{copy.framingHint}</p>
-              <div>
-                {numeric('focusX')}
-                <p className="scenery-axis-labels">
-                  <span>{copy.left}</span>
-                  <span>{copy.right}</span>
-                </p>
-                {!preview.cropX && <p className="appearance-caption">{copy.noCropX}</p>}
-              </div>
-              <div>
-                {numeric('focusY')}
-                <p className="scenery-axis-labels">
-                  <span>{copy.top}</span>
-                  <span>{copy.bottom}</span>
-                </p>
-                {!preview.cropY && <p className="appearance-caption">{copy.noCropY}</p>}
-              </div>
+              {value.artwork === 'site' && (
+                <>
+                  <p className="appearance-caption">{copy.framingHint}</p>
+                  <div>
+                    {numeric('focusX')}
+                    <p className="scenery-axis-labels">
+                      <span>{copy.left}</span>
+                      <span>{copy.right}</span>
+                    </p>
+                    {!preview.cropX && <p className="appearance-caption">{copy.noCropX}</p>}
+                  </div>
+                  <div>
+                    {numeric('focusY')}
+                    <p className="scenery-axis-labels">
+                      <span>{copy.top}</span>
+                      <span>{copy.bottom}</span>
+                    </p>
+                    {!preview.cropY && <p className="appearance-caption">{copy.noCropY}</p>}
+                  </div>
+                </>
+              )}
             </div>
           </details>
           <details className="scenery-group">

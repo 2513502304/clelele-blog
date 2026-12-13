@@ -1,4 +1,5 @@
 @import "./banner-lettering.css";
+@import "./banner-landscape.css";
 
 /* These layers apply only to covers, never to Gallery originals or the site navigation. */
 .site-banner {
@@ -55,7 +56,8 @@
     padding-inline: 2.5rem;
   }
 }
-.banner-image {
+.banner-image,
+:is(:root[data-scene-artwork="lake"] .site-banner, .site-banner[data-cover-failed]) .banner-surface {
   opacity: calc(var(--scene-image-opacity, 100) / 100);
   filter: brightness(calc(var(--scene-brightness, 100) / 100)) contrast(calc(var(--scene-contrast, 100) / 100))
     saturate(calc(var(--scene-saturation, 100) / 100)) blur(calc(var(--scene-blur, 0) * 1px));

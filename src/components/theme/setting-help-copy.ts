@@ -1,5 +1,7 @@
 /** Explanations describe the rendered result, including bounds and safeguards that override a control. */
 const zh = {
+  artwork:
+    '站点图片随页面变化。湖上行舟是内置插画，保留原图和环境光设置，支持光影预设。照片加载失败时临时显示这幅画，不会替你修改偏好。',
   sets: '整套搭配会更换配色、阅读排版、章节标题、纸张纹理、文章列表、界面密度和卡片圆角。明暗模式、横幅、氛围、动效、面板透明度和工具栏保持原样。可撤销上一次搭配，也可在本浏览器保存六套自定义搭配。',
   palette: '改变全站底色、卡片与强调色。图片保持原色；明暗模式仍由日月按钮控制，独立阅读设置不会被覆盖。',
   frame:
@@ -75,6 +77,8 @@ const zh = {
 export type HelpKey = keyof typeof zh;
 export type HelpLanguage = 'zh' | 'en' | 'ja';
 const en: Record<HelpKey, string> = {
+  artwork:
+    'Site photo follows each page. Lake crossing is a built-in illustration that supports your light and color presets. A missing photo shows the lake temporarily without changing your choice.',
   sets: 'A set changes the palette, typography, headings, paper texture, post list, spacing and corners. It keeps light or dark mode, banner, effects, motion, panel opacity and toolbar. Undo restores the previous set. Save up to six personal sets in this browser.',
   palette:
     'Changes page, card and accent colors, keeping artwork intact. The sun/moon controls light and dark; independent reading choices remain unchanged.',
@@ -178,6 +182,8 @@ const en: Record<HelpKey, string> = {
     'Particle visibility. Higher is stronger, lower subtler. Ambient light, banner and content images are unaffected.',
 };
 const ja: Record<HelpKey, string> = {
+  artwork:
+    'サイト画像はページごとに変わります。湖上の帆船は光と色のプリセットが使える内蔵イラストです。サイト画像の読み込みに失敗した場合も、設定を変えず一時的にこの絵を表示します。',
   sets: '配色、文字組み、見出し、紙の質感、記事一覧、余白、カードの角をまとめて変更します。明暗、バナー、効果、動き、パネルの透明度とツールバーはそのままです。直前の設定に戻せます。このブラウザーに六つまで保存できます。',
   palette: 'ページ・カード・アクセントの色を変更します。画像と個別の文字設定は維持され、明暗は日月ボタンで変更します。',
   looks:

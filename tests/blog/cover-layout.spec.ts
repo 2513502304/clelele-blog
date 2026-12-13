@@ -206,3 +206,112 @@ test('title backings follow the chosen ink, without making a short crop taller o
   await panel.getByRole('spinbutton', { name: '文字不透明度', exact: true }).fill('0');
   await expect(banner.locator('.banner-copy')).toHaveCSS('visibility', 'hidden');
 });
+
+test('the lake illustration follows the lettering and restores the same photo, focus and ambient light', async ({ page }) => {
+  let requests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/site-assets/weekly') requests++;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    if (window === window.top && !localStorage.getItem('appearance-scenery')) {
+      localStorage.setItem('appearance-scenery', JSON.stringify({ focusX: 37, focusY: 84, ambientLight: 'halo' }));
+    }
+  });
+  await page.goto('/weekly');
+  const photo = page.locator('.site-banner img.banner-image');
+  const surface = page.locator('.site-banner .banner-surface');
+  const light = page.locator('#banner-ambient-light');
+  await expect(light).toHaveAttribute('data-ready', 'true');
+  const panel = await bannerSettings(page);
+  const pick = panel.getByRole('combobox', { name: '横幅画面' });
+  await pick.selectOption('lake');
+  await expect(photo).toHaveCSS('visibility', 'hidden');
+  await expect(light).not.toHaveAttribute('data-ready', 'true');
+  await expect(panel.locator('.scenery-preview .banner-landscape')).toBeVisible();
+  await expect(panel.locator('.scenery-looks i.banner-landscape')).toHaveCount(9);
+  await expect(panel.locator('.scenery-recovery')).toHaveCount(0);
+  const mask = await surface.evaluate((el) => getComputedStyle(el, '::before').maskImage);
+  expect(mask).toContain('data:image/svg+xml');
+  await panel.locator('summary').filter({ hasText: '标题排印' }).click();
+  const ink = panel.getByRole('combobox', { name: '文字颜色' });
+  await ink.selectOption('ink');
+  const morning = await surface.evaluate((el) => getComputedStyle(el).backgroundImage);
+  await ink.selectOption('white');
+  await expect(surface).not.toHaveCSS('background-image', morning);
+  await pick.selectOption('site');
+  await expect(photo).toHaveCSS('visibility', 'visible');
+  await expect(photo).toHaveCSS('object-position', '37% 84%');
+  await expect(light).toHaveAttribute('data-ready', 'true');
+  expect(requests).toBe(1);
+  await pick.selectOption('lake');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-scene-artwork', 'lake');
+  await expect(photo).toHaveCSS('visibility', 'hidden');
+  await checkClearance(page);
+});
+
+test('an early failure keeps the cover in place through one reconnect and a manual retry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests: string[] = [];
+  await page.route('**/api/site-assets/posts*', async (route) => {
+    const query = new URL(route.request().url()).search;
+    requests.push(query);
+    if (query !== '?retry=2') return route.fulfill({ status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return route.fulfill(cover);
+  });
+  await page.goto('/post/astro-koharu-guide');
+  const banner = page.locator('.site-banner');
+  const image = banner.locator('img.banner-image');
+  await expect(banner).toHaveAttribute('data-cover-failed', '');
+  await expect(image).toHaveAttribute('alt', '');
+  await expect(image).toHaveCSS('visibility', 'hidden');
+  const height = await banner.evaluate((el) => el.clientHeight);
+  // Some preload scanners try a failed URL again when the parser reaches
+  // the actual img element. Only the two explicit retries may vary the URL.
+  const initial = requests.length;
+  expect(initial).toBeGreaterThan(0);
+  expect(requests.every((query) => !query)).toBe(true);
+  const panel = await bannerSettings(page);
+  const retry = panel.getByRole('button', { name: '重新加载站点图片' });
+  await expect(retry).toBeEnabled();
+  expect(requests).toHaveLength(initial);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => requests.slice(initial)).toEqual(['?retry=1']);
+  await expect(retry).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(image).toHaveJSProperty('complete', true);
+  await retry.click();
+  await expect(image).toHaveJSProperty('naturalWidth', 1200);
+  await expect(image).toHaveCSS('visibility', 'visible');
+  await expect(retry).toHaveCount(0);
+  await expect(panel.locator('.scenery-preview img')).toHaveCount(1);
+  await expect(page.locator('#banner-ambient-light')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-scene-artwork', 'site');
+  expect(await banner.evaluate((el) => el.clientHeight)).toBe(height);
+  expect(requests.slice(initial)).toEqual(['?retry=1', '?retry=2']);
+});
+
+test('a failed custom cover needs no canvas and never retries an external image', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+    if (window === window.top)
+      localStorage.setItem('appearance-scenery', JSON.stringify({ ambientLight: 'off', effect: 'none' }));
+  });
+  let attempts = 0;
+  await page.route('https://cover.invalid/**', (route) => {
+    attempts++;
+    return route.abort();
+  });
+  await page.goto('/weekly');
+  const banner = page.locator('.site-banner');
+  await banner.locator('img.banner-image').evaluate((el: HTMLImageElement) => {
+    el.src = 'https://cover.invalid/series.webp';
+  });
+  await expect(banner).toHaveAttribute('data-cover-failed', '');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const panel = await bannerSettings(page);
+  await expect(panel.locator('.scenery-recovery')).toBeVisible();
+  await expect(panel.locator('.scenery-recovery button')).toHaveCount(0);
+  expect(attempts).toBe(1);
+});

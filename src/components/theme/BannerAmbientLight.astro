@@ -1,5 +1,6 @@
 <div id="banner-ambient-light" aria-hidden="true"><canvas width="96" height="64"></canvas></div>
 <script>
+  import { retryCoverPhoto } from './cover-photo';
   import { getSceneryPreferences } from './scenery-preferences';
 
   let cleanup: (() => void) | undefined;
@@ -8,16 +9,23 @@
     cleanup?.();
     const layer = document.querySelector<HTMLElement>('#banner-ambient-light');
     const canvas = layer?.querySelector('canvas');
-    const image = document.querySelector<HTMLImageElement>('.site-banner .banner-image');
+    const banner = document.querySelector<HTMLElement>('.site-banner');
+    const image = banner?.querySelector<HTMLImageElement>('img.banner-image');
     const context = canvas?.getContext('2d');
-    if (!layer || !canvas || !image || !context) return;
+    if (!banner || !image) return;
     let drawnSource = '';
     let projection = '';
-    const hide = () => layer.removeAttribute('data-ready');
+    const hide = () => layer?.removeAttribute('data-ready');
     const draw = () => {
+      // A cached failure can precede this script. Keep the landscape visible
+      // through an in-flight retry, including when canvas or lighting is off.
+      if (image.complete) {
+        banner.toggleAttribute('data-cover-failed', !image.naturalWidth);
+        if (!image.naturalWidth) drawnSource = '';
+      }
       const prefs = getSceneryPreferences();
-      projection = [prefs.ambientLight, prefs.focusX, prefs.focusY].join('|');
-      if (prefs.ambientLight === 'off' || !image.complete || !image.naturalWidth) return hide();
+      projection = [prefs.artwork, prefs.ambientLight, prefs.focusX, prefs.focusY].join('|');
+      if (!layer || !context || prefs.artwork === 'lake' || prefs.ambientLight === 'off' || !image.complete || !image.naturalWidth) return hide();
       const width = image.clientWidth;
       const height = image.clientHeight;
       if (!width || !height) return hide();
@@ -39,7 +47,10 @@
     // read after every pointer move. Source and size observers own image changes.
     const preferencesChanged = () => {
       const prefs = getSceneryPreferences();
-      if ([prefs.ambientLight, prefs.focusX, prefs.focusY].join('|') !== projection) draw();
+      if ([prefs.artwork, prefs.ambientLight, prefs.focusX, prefs.focusY].join('|') !== projection) draw();
+    };
+    const reconnect = () => {
+      if (getSceneryPreferences().artwork === 'site') retryCoverPhoto(image);
     };
     const resized = new ResizeObserver(draw);
     const source = new MutationObserver(draw);
@@ -47,6 +58,7 @@
     source.observe(image, { attributes: true, attributeFilter: ['src', 'srcset'] });
     image.addEventListener('load', draw);
     image.addEventListener('error', draw);
+    window.addEventListener('online', reconnect, { once: true });
     window.addEventListener('scenery-change', preferencesChanged);
     draw();
     cleanup = () => {
@@ -54,6 +66,7 @@
       source.disconnect();
       image.removeEventListener('load', draw);
       image.removeEventListener('error', draw);
+      window.removeEventListener('online', reconnect);
       window.removeEventListener('scenery-change', preferencesChanged);
     };
   }

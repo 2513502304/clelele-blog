@@ -234,11 +234,29 @@
   height: 100%;
   object-fit: cover;
 }
-/* A small landscape keeps filters comparable even on a page with no usable image. */
-.scenery-look > i {
-  background:
-    radial-gradient(circle at 67% 36%, #fce0a0 0 9%, transparent 10%), linear-gradient(155deg, transparent 59%, #386161 60%),
-    linear-gradient(25deg, #779990 0 37%, transparent 38%), linear-gradient(#7cadc3, #f5caa7 80%);
+.scenery-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.scenery-recovery .appearance-caption {
+  flex: 1 1 130px;
+  margin: 0;
+}
+.scenery-recovery button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  min-height: 34px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--panel-ink);
+  background: var(--panel-highlight);
+}
+.scenery-recovery button:disabled {
+  opacity: 0.6;
 }
 .scenery-looks [aria-pressed="true"] > .scenery-look,
 .scenery-effects [aria-pressed="true"] > .scenery-effect-art {

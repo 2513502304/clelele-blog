@@ -35,10 +35,10 @@ const descriptionHtml = getSanitizeHtml(rawHtml);
   <div class="banner-mask"></div>
   <div class="banner-tint" aria-hidden="true"></div>
   <!-- Series cover image -->
-  <div class="absolute inset-0 -z-10 h-full w-full">
+  <div class="banner-surface absolute inset-0 -z-10 h-full w-full">
     <img
       src={assetSlot ? siteAssetUrl(assetSlot) : series.cover || siteAssetUrl('home')}
-      alt={seriesTitle}
+      alt=""
       class="banner-image h-full w-full object-cover"
       loading="eager"
       fetchpriority="high"
