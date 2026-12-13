@@ -70,7 +70,6 @@ function subscribeToReading(callback: () => void) {
 }
 
 const toolbarMode = () => document.documentElement.dataset.readingToolbar ?? 'expanded';
-const reduceEffects = () => document.documentElement.dataset.readingMotion === 'reduced';
 
 /** A little travel filters out touch jitter. A shorter reverse gesture brings the buttons back quickly. */
 function useQuietTools(enabled: boolean) {
@@ -113,8 +112,7 @@ function initiallyOpen(toolbar: string, foldOnPhone: boolean) {
 export default function FloatingGroup() {
   const { t } = useTranslation();
   const toolbar = useSyncExternalStore(subscribeToReading, toolbarMode, () => 'expanded');
-  const reduceThemeMotion = useSyncExternalStore(subscribeToReading, reduceEffects, () => false);
-  const reduceMotion = usePrefersReducedMotion() || reduceThemeMotion;
+  const reduceMotion = usePrefersReducedMotion();
   const mobile = useIsMobile();
   const foldOnPhone = toolbar === 'mobile' && mobile;
   const [expanded, setExpanded] = useState(initiallyOpen(toolbar, foldOnPhone));
