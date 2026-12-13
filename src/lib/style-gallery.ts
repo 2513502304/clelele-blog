@@ -1,3 +1,4 @@
+import { getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
 import { createStyleGalleryExampleSourceSearchText } from '@lib/style-gallery-example-search';
 import { getStyleGalleryParentLikeCounts } from '@lib/style-gallery-likes';
 import { getPrimaryStyleGalleryPrompt, getStyleGalleryPromptRevision } from '@lib/style-gallery-prompts';
@@ -25,6 +26,7 @@ const promptSearchTextIndexCache = new WeakMap<
   StyleGalleryCatalog,
   { index: StyleGalleryPromptSearchIndex; text: Record<string, string> }
 >();
+const matrixDates = new WeakMap<StyleGalleryCatalog['items'], readonly string[]>();
 
 export interface StyleGalleryData extends StyleGalleryCatalog {
   /** 仅在服务端读取时派生，不属于持久化 catalog schema。 */
@@ -72,6 +74,24 @@ export function toStyleGalleryCardDataList(catalog: StyleGalleryData, start = 0,
     ...item,
     likeCount: catalog.parentLikeCounts[item.slug] ?? 0,
   }));
+}
+
+/**
+ * Send the calendar's distinct Shanghai days with the matrix. A catalog
+ * refresh replaces its items array, whereas likes can change independently.
+ * Never cache counts or the filtered result with these dates.
+ */
+export function getMatrixDates(items: StyleGalleryCatalog['items']): readonly string[] {
+  const cached = matrixDates.get(items);
+  if (cached) return cached;
+  const dates = new Set<string>();
+  for (const item of items) {
+    const date = getStyleGalleryDateKey(item.date);
+    if (date) dates.add(date);
+  }
+  const keys = [...dates];
+  matrixDates.set(items, keys);
+  return keys;
 }
 
 /** 通过轻量示例索引与 catalog 做关联，构造 Sub-gallery 总览，不读取全部详情 item。 */

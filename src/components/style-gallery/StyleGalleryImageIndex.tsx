@@ -4,7 +4,7 @@ import StyleGalleryVisualFilter, {
   type StyleGalleryVisualFilterLabels,
 } from '@components/style-gallery/StyleGalleryVisualFilter';
 import { Icon } from '@iconify/react';
-import { createStyleGalleryDateRangeMatcher, getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
+import { createStyleGalleryDateRangeMatcher } from '@lib/style-gallery-date-range';
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { getStyleGallerySourceThumbnail } from '@lib/style-gallery-image-key';
 import {
@@ -13,6 +13,7 @@ import {
   locateStyleGalleryElement,
   type StyleGalleryLightboxCopyLabels,
 } from '@lib/style-gallery-lightbox-actions';
+import { type MatrixItem, unpackMatrix } from '@lib/style-gallery-matrix-payload';
 import { loadStyleGalleryDefaultPrompt, loadStyleGalleryPromptChoices } from '@lib/style-gallery-prompt-client';
 import { loadStyleGalleryPromptSearchIndex } from '@lib/style-gallery-prompt-search-client';
 import { getSelectedStyleGalleryPrompt } from '@lib/style-gallery-prompt-selection';
@@ -31,14 +32,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
-import type { StyleGalleryCardData } from '@/types/style-gallery';
 import GalleryLocateButton from './GalleryLocateButton';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import { useGalleryTagSelection } from './StyleGalleryTagSelection';
 import { GalleryTagEditor, GalleryTagFilter } from './StyleGalleryTags';
 
 interface StyleGalleryImageIndexProps {
-  items: StyleGalleryCardData[];
+  matrix: string;
+  availableDateKeys: readonly string[];
   galleryBasePath: string;
   locale: string;
   labels: StyleGalleryImageIndexLabels;
@@ -85,12 +86,14 @@ function reportUrlStateError(error: unknown) {
  * 防止后到图片改变网格位置。
  */
 function StyleGalleryImageIndexContent({
-  items,
+  matrix,
+  availableDateKeys,
   galleryBasePath,
   locale,
   labels,
   lightboxCopyLabels,
 }: StyleGalleryImageIndexProps) {
+  const items = useMemo(() => unpackMatrix(matrix), [matrix]);
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''));
   const { index: tagIndex, status: tagStatus } = useGalleryTags();
   const [tag, setTag] = useQueryState('tag', parseAsString.withDefault(''));
@@ -114,10 +117,6 @@ function StyleGalleryImageIndexContent({
     examples: labels.sortExampleCount,
     likes: labels.sortLikeCount,
   };
-  const availableDateKeys = useMemo(
-    () => [...new Set(items.map((item) => getStyleGalleryDateKey(item.date)).filter((date): date is string => date !== null))],
-    [items],
-  );
   const matchesDateRange = useMemo(
     () => createStyleGalleryDateRangeMatcher({ from: dateFrom, to: dateTo }),
     [dateFrom, dateTo],
@@ -141,9 +140,15 @@ function StyleGalleryImageIndexContent({
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = normalize(query);
-    const filtered = items.filter((item) => {
+    // The catalog already has the default order. Keep its identity through
+    // tag hydration and never reverse the shared array in place.
+    if (!normalizedQuery && !tag && !dateFrom && !dateTo && !visualMatches && sortKey === 'default') {
+      return sortDirection === 'asc' ? items : [...items].reverse();
+    }
+    const normalizedTag = normalizeGalleryTag(tag);
+    const sorted = items.filter((item) => {
       const itemTags = tagIndex.items[item.slug] ?? [];
-      if (tag && !itemTags.includes(normalizeGalleryTag(tag))) return false;
+      if (tag && !itemTags.includes(normalizedTag)) return false;
       const matchesQuery = tagQuery
         ? galleryTagMatches(itemTags, normalizedQuery)
         : !normalizedQuery ||
@@ -151,7 +156,6 @@ function StyleGalleryImageIndexContent({
           (promptSearchIndex ? promptSearchIndex[item.slug]?.includes(normalizedQuery) : promptSearchStatus !== 'failed');
       return matchesQuery && matchesDateRange(item.date) && (visualMatches === null || visualMatches.has(item.slug));
     });
-    const sorted = [...filtered];
 
     if (sortKey !== 'default') {
       sorted.sort((a, b) => {
@@ -164,6 +168,8 @@ function StyleGalleryImageIndexContent({
 
     return sortDirection === 'desc' ? sorted.reverse() : sorted;
   }, [
+    dateFrom,
+    dateTo,
     tagIndex,
     tag,
     tagQuery,
@@ -199,7 +205,7 @@ function StyleGalleryImageIndexContent({
     clearVisualFilter: () => setVisualMatches(null),
   });
 
-  function openSourceLightbox(item: StyleGalleryCardData) {
+  function openSourceLightbox(item: MatrixItem) {
     const data = createStyleGallerySourceLightboxData(
       visibleItems.map((candidate) => ({
         id: candidate.slug,
@@ -234,8 +240,9 @@ function StyleGalleryImageIndexContent({
     void setSortState({ sort: nextSortKey, dir: getStyleGalleryDefaultSortDirection(nextSortKey) }).catch(reportUrlStateError);
   }
 
+  const visibleSlugs = useMemo(() => visibleItems.map((item) => item.slug), [visibleItems]);
   const tagSelection = useGalleryTagSelection(
-    visibleItems.map((item) => item.slug),
+    visibleSlugs,
     locale,
     (Boolean(query.trim()) &&
       ((!tagQuery && (promptSearchStatus === 'idle' || promptSearchStatus === 'loading')) ||
