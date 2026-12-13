@@ -37,12 +37,11 @@ interface FloatingButtonProps {
   title: string;
   children: React.ReactNode;
   className?: string;
-  /** Optional data attribute for identifying BGM toggle button */
-  dataBgmToggle?: boolean;
+  bgmOpen?: boolean;
   expanded?: boolean;
 }
 
-function FloatingButton({ onClick, ariaLabel, title, children, className, dataBgmToggle, expanded }: FloatingButtonProps) {
+function FloatingButton({ onClick, ariaLabel, title, children, className, bgmOpen, expanded }: FloatingButtonProps) {
   const isMounted = useIsMounted();
 
   return (
@@ -52,9 +51,10 @@ function FloatingButton({ onClick, ariaLabel, title, children, className, dataBg
       className={cn('glass-surface glass-float rounded-full p-2', className)}
       aria-label={ariaLabel}
       title={isMounted ? title : undefined}
-      data-bgm-toggle={dataBgmToggle || undefined}
+      data-bgm-toggle={bgmOpen === undefined ? undefined : ''}
+      aria-haspopup={bgmOpen === undefined ? undefined : 'dialog'}
       data-toolbar-toggle={expanded === undefined ? undefined : ''}
-      aria-expanded={expanded}
+      aria-expanded={expanded ?? bgmOpen}
       aria-controls={expanded === undefined ? undefined : 'floating-tools'}
     >
       {children}
@@ -204,7 +204,12 @@ export default function FloatingGroup() {
                 </FloatingButton>
               )}
               {bgmConfig.enabled && bgmConfig.audio.length > 0 && (
-                <FloatingButton onClick={toggleBgmPanel} ariaLabel={t('floating.bgm')} title={t('floating.bgm')} dataBgmToggle>
+                <FloatingButton
+                  onClick={toggleBgmPanel}
+                  ariaLabel={t('floating.bgm')}
+                  title={t('floating.bgm')}
+                  bgmOpen={isBgmPanelOpen}
+                >
                   <MusicIcon aria-hidden="true" className="h-5 w-5" />
                 </FloatingButton>
               )}

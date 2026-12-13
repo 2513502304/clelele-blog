@@ -9,11 +9,23 @@
 
 import { usePlaybackFormattedTime, usePlaybackProgress } from '@hooks/usePlaybackTime';
 import { useTranslation } from '@hooks/useTranslation';
-import { Icon } from '@iconify/react';
 import type { PlaybackTimeStore } from '@lib/playback-time-store';
 import { getRangeValueAtPointer } from '@lib/range-input';
 import { cn } from '@lib/utils';
 import { type CSSProperties, memo, useEffect, useRef } from 'react';
+import {
+  RiLoader4Line,
+  RiOrderPlayLine,
+  RiPauseLargeLine,
+  RiPlayLargeFill,
+  RiRepeatOneLine,
+  RiShuffleLine,
+  RiSkipBackLine,
+  RiSkipForwardLine,
+  RiVolumeDownLine,
+  RiVolumeMuteLine,
+  RiVolumeUpLine,
+} from 'react-icons/ri';
 import type { PlayMode } from '@/store/player';
 
 export interface MediaControlsProps {
@@ -35,10 +47,10 @@ export interface MediaControlsProps {
   extraButtons?: React.ReactNode;
 }
 
-const MODE_ICONS: Record<PlayMode, string> = {
-  order: 'ri:order-play-line',
-  random: 'ri:shuffle-line',
-  loop: 'ri:repeat-one-line',
+const MODE_ICONS = {
+  order: RiOrderPlayLine,
+  random: RiShuffleLine,
+  loop: RiRepeatOneLine,
 };
 
 const MODE_LABEL_KEYS: Record<PlayMode, 'media.playModeOrder' | 'media.playModeRandom' | 'media.playModeLoop'> = {
@@ -48,12 +60,6 @@ const MODE_LABEL_KEYS: Record<PlayMode, 'media.playModeOrder' | 'media.playModeR
 };
 
 const MODE_CYCLE: PlayMode[] = ['order', 'random', 'loop'];
-
-function getVolumeIcon(volume: number, muted: boolean): string {
-  if (muted || volume === 0) return 'ri:volume-mute-line';
-  if (volume < 0.5) return 'ri:volume-down-line';
-  return 'ri:volume-up-line';
-}
 
 export const MediaControls = memo(function MediaControls({
   playing,
@@ -138,45 +144,69 @@ export const MediaControls = memo(function MediaControls({
   };
 
   const displayedVolume = muted ? 0 : volume;
+  const VolumeIcon = displayedVolume === 0 ? RiVolumeMuteLine : displayedVolume < 0.5 ? RiVolumeDownLine : RiVolumeUpLine;
+  const ModeIcon = MODE_ICONS[mode];
+  const muteLabel = t(muted ? 'media.unmute' : 'media.mute');
+  const playLabel = t(playing ? 'media.pause' : 'media.play');
 
   return (
     <div className="audio-player-controls">
       <div className="audio-player-buttons">
         {showModeButton && (
-          <button type="button" className="audio-player-btn" onClick={cycleMode} title={t(MODE_LABEL_KEYS[mode])}>
-            <Icon icon={MODE_ICONS[mode]} />
+          <button
+            type="button"
+            className="audio-player-btn"
+            onClick={cycleMode}
+            title={t(MODE_LABEL_KEYS[mode])}
+            aria-label={t(MODE_LABEL_KEYS[mode])}
+          >
+            <ModeIcon aria-hidden="true" />
           </button>
         )}
         {showTrackButtons && (
-          <button type="button" className="audio-player-btn" onClick={onPrev} title={t('media.prevTrack')}>
-            <Icon icon="ri:skip-back-line" />
+          <button
+            type="button"
+            className="audio-player-btn"
+            onClick={onPrev}
+            title={t('media.prevTrack')}
+            aria-label={t('media.prevTrack')}
+          >
+            <RiSkipBackLine aria-hidden="true" />
           </button>
         )}
         <button
           type="button"
           className={cn('audio-player-btn audio-player-btn-play', loading && 'loading')}
           onClick={onTogglePlay}
-          title={playing ? t('media.pause') : t('media.play')}
+          title={playLabel}
+          aria-label={playLabel}
+          aria-busy={loading}
         >
           {loading ? (
-            <Icon icon="ri:loader-4-line" className="animate-spin" />
+            <RiLoader4Line aria-hidden="true" className="motion-safe:animate-spin" />
           ) : playing ? (
-            <Icon icon="ri:pause-large-line" />
+            <RiPauseLargeLine aria-hidden="true" />
           ) : (
-            <Icon icon="ri:play-large-fill" />
+            <RiPlayLargeFill className="ml-0.5" aria-hidden="true" />
           )}
         </button>
         {showTrackButtons && (
-          <button type="button" className="audio-player-btn" onClick={onNext} title={t('media.nextTrack')}>
-            <Icon icon="ri:skip-forward-line" />
+          <button
+            type="button"
+            className="audio-player-btn"
+            onClick={onNext}
+            title={t('media.nextTrack')}
+            aria-label={t('media.nextTrack')}
+          >
+            <RiSkipForwardLine aria-hidden="true" />
           </button>
         )}
 
         {extraButtons}
 
         <div className="audio-player-volume-group">
-          <button type="button" className="audio-player-btn" onClick={onToggleMute} title={t('media.mute')}>
-            <Icon icon={getVolumeIcon(volume, muted)} />
+          <button type="button" className="audio-player-btn" onClick={onToggleMute} title={muteLabel} aria-label={muteLabel}>
+            <VolumeIcon aria-hidden="true" />
           </button>
           <input
             type="range"
