@@ -355,6 +355,7 @@ export const uiStrings: UIStrings = {
 
   // ── Diagram / Infographic ───────────────────────────────────
   'diagram.fullscreen': 'Full screen',
+  'diagram.sourceFallback': 'Diagram unavailable. Showing source.',
   'diagram.exitFullscreen': 'Exit full screen',
   'diagram.viewSource': 'View source',
   'diagram.zoomIn': 'Zoom in',

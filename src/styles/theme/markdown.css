@@ -588,15 +588,25 @@
 }
 
 /* Mermaid pre styling when in wrapper */
-.mermaid-wrapper > pre.mermaid {
+.mermaid-wrapper > pre.mermaid,
+.mermaid-wrapper .mermaid-source {
   border-radius: 0 0 0.75rem 0.75rem;
   border: 1px solid hsl(var(--border));
   border-top: none;
   padding: 1rem;
   margin: 0;
-  overflow: hidden;
+  overflow: auto;
   background-color: hsl(var(--card));
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+pre.mermaid[data-processed="true"]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
 
 /* Fullscreen SVG container */
@@ -616,7 +626,11 @@
 /* ========== Infographic layout styles ========== */
 
 .infographic-wrapper {
+  position: relative;
   margin-bottom: 1.25rem;
+}
+.infographic-wrapper:has(> .infographic-container:not(.showing-source)) > pre {
+  display: none;
 }
 
 /* Infographic container */
@@ -630,6 +644,30 @@
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
   min-height: 200px;
   min-width: min(920px, 100%);
+}
+.infographic-wrapper > .infographic-container:empty::before {
+  content: attr(data-loading);
+  display: grid;
+  place-items: center;
+  min-height: inherit;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+}
+.infographic-wrapper > .infographic-container.showing-source {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Print can start before an offscreen illustration has been requested. */
+@media print {
+  .infographic-wrapper:has(> .infographic-container:empty) > pre {
+    display: block;
+  }
+  .infographic-wrapper > .infographic-container:empty {
+    display: none;
+  }
 }
 
 /* Override infographic text wrapping - prevent title and label wrapping */
