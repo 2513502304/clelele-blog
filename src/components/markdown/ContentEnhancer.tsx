@@ -22,16 +22,15 @@ import {
 } from '@lib/content-scanner';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AudioPlayer } from './AudioPlayer';
 import { CodeBlockToolbar } from './CodeBlockToolbar';
 import { EncryptedBlock } from './EncryptedBlock';
 import { EncryptedPost } from './EncryptedPost';
 import { FriendLinksGrid } from './FriendLinksGrid';
 import { InfographicToolbar } from './InfographicToolbar';
+import { MediaSlot } from './MediaSlot';
 import { MermaidToolbar } from './MermaidToolbar';
 import { extractNoteType, NoteBlockIcon } from './NoteBlockIcon';
 import { QuizBlock } from './QuizBlock';
-import { VideoPlayer } from './VideoPlayer';
 
 interface ContentEnhancerProps {
   enableCopy?: boolean;
@@ -116,9 +115,8 @@ export default function ContentEnhancer({
       case 'friend-links':
         return <FriendLinksGrid gridElement={preElement} />;
       case 'audio':
-        return <AudioPlayer element={preElement} />;
       case 'video':
-        return <VideoPlayer element={preElement} />;
+        return <MediaSlot type={type} element={preElement} />;
       case 'note':
         return <NoteBlockIcon noteType={extractNoteType(preElement)} />;
       case 'encrypted':

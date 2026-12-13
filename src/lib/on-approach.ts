@@ -1,6 +1,6 @@
 /** Start once, a little ahead of the reader. Keep the original eager fallback
  * in browsers without an observer and release pending work on navigation. */
-export function onDiagramApproach(element: Element, start: () => void) {
+export function onApproach(element: Element, start: () => void) {
   if (typeof IntersectionObserver === 'undefined') {
     start();
     return () => {};

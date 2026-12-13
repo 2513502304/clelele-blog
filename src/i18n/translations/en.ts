@@ -558,7 +558,9 @@ export const uiStrings: UIStrings = {
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': 'Loading playlist...',
-  'audio.loadError': 'Load failed: {error}',
+  'audio.loadError': 'Could not load the playlist.',
+  'audio.playerError': 'Could not open the player.',
+  'audio.reload': 'Reload page',
   'audio.retry': 'Retry',
   'audio.empty': 'No tracks',
   'audio.listTab': 'List {index}',

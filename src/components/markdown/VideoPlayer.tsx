@@ -75,6 +75,7 @@ export function VideoPlayer({ element }: VideoPlayerProps) {
           currentIndex={player.state.currentIndex}
           timeStore={player.timeStore}
           onTrackSelect={handleTrackSelect}
+          onTogglePlay={player.togglePlay}
           onSeek={player.seek}
         />
       )}
