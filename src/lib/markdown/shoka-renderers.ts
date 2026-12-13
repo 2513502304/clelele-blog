@@ -55,21 +55,51 @@ export function renderFriendLinks(items: FriendLinkData[]): string {
   return `<div class="friend-links-grid" data-links="${jsonData}">\n${cards}\n</div>`;
 }
 
+/** Use the author's stable page or video link, never a resolved stream URL.
+ * These anchors also survive printing and a missing JavaScript runtime. */
+function mediaSources(items: { name?: string; url: string }[]) {
+  const links: string[] = [];
+  for (const { name, url } of items) {
+    if (typeof url !== 'string' || !url.trim()) continue;
+    const href = url.trim();
+    let parsed: URL;
+    try {
+      parsed = new URL(href, 'https://article.invalid/');
+    } catch {
+      continue;
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) continue;
+    const fallback = parsed.hostname === 'article.invalid' ? parsed.pathname : parsed.hostname;
+    const label = typeof name === 'string' && name.trim() ? name.trim() : fallback;
+    links.push(
+      `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-astro-prefetch="false">${escapeHtml(label)}</a>`,
+    );
+  }
+  return links.length ? `<div class="media-sources">${links.join('')}</div>` : '';
+}
+
 export function renderAudioMedia(items: MediaItem[]): string {
   const groups: AudioGroup[] = [];
+  const sources: { name?: string; url: string }[] = [];
 
   for (const item of items) {
     if (item.list && Array.isArray(item.list)) {
       groups.push({ title: item.title, list: item.list });
+      const title = item.title || item.name;
+      for (const [index, url] of item.list.entries()) {
+        const name = title && item.list.length > 1 ? `${title} · ${index + 1}` : title;
+        sources.push({ name, url });
+      }
     } else if (item.url) {
       groups.push({ list: [item.url] });
+      sources.push({ name: item.name || item.title, url: item.url });
     }
   }
 
   if (groups.length === 0) return '';
 
   const dataSrc = escapeHtml(JSON.stringify(groups));
-  return `<div data-audio-player data-src="${dataSrc}"></div>`;
+  return `<div data-audio-player data-src="${dataSrc}">${mediaSources(sources)}</div>`;
 }
 
 export function renderVideoMedia(items: MediaItem[]): string {
@@ -79,5 +109,5 @@ export function renderVideoMedia(items: MediaItem[]): string {
 
   if (tracks.length === 0) return '';
   const dataSrc = escapeHtml(JSON.stringify(tracks));
-  return `<div data-video-player data-src="${dataSrc}"></div>`;
+  return `<div data-video-player data-src="${dataSrc}">${mediaSources(tracks)}</div>`;
 }
