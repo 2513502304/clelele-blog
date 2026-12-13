@@ -21,6 +21,8 @@ export default function GalleryMergeCard({
   locale: string;
 }) {
   const zh = locale.startsWith('zh');
+  const ja = locale.startsWith('ja');
+  const subImages = zh ? '子图' : ja ? '生成例' : 'Sub-images';
   const { item } = card;
   const references = useMemo(
     () =>
@@ -44,7 +46,7 @@ export default function GalleryMergeCard({
   return (
     <section
       className="min-w-0 space-y-4 rounded-2xl border border-border bg-background/80 p-4"
-      aria-label={`${zh ? '卡片' : 'Card'} ${side + 1}`}
+      aria-label={`${zh ? '卡片' : ja ? 'カード' : 'Card'} ${side + 1}`}
     >
       <h3 className="font-mono font-semibold text-base">{item.imageHash.slice(0, 12)}</h3>
       <label className={box}>
@@ -56,9 +58,17 @@ export default function GalleryMergeCard({
           className="mt-1 accent-primary"
         />
         <span>
-          {zh ? '保留这张卡片的主图、hash 和链接' : 'Keep this card’s reference images, hash and URL'}
+          {zh
+            ? '保留这张卡片的主图、hash 和链接'
+            : ja
+              ? 'このカードの参考画像、ハッシュ、URLを残す'
+              : 'Keep this card’s reference images, hash and URL'}
           <small className="mt-1 block text-muted-foreground">
-            {zh ? '另一张卡片将移除，旧链接跳转至此' : 'The other card is removed; its URL redirects here'}
+            {zh
+              ? '另一张卡片将移除，旧链接跳转至此'
+              : ja
+                ? 'もう一方のカードは削除され、元のURLからこちらに転送されます。'
+                : 'The other card is removed; its URL redirects here'}
           </small>
         </span>
       </label>
@@ -72,14 +82,16 @@ export default function GalleryMergeCard({
           className="mt-1 accent-primary"
         />
         <span>
-          {zh ? '导入日期' : 'Imported'}
+          {zh ? '导入日期' : ja ? '取り込み日' : 'Imported'}
           <span className="block text-muted-foreground">
             {new Date(item.date).toLocaleString(locale, { timeZone: 'Asia/Shanghai' })}
           </span>
         </span>
       </label>
       <div className="space-y-2">
-        <h4 className="font-medium text-sm">{zh ? '模型 Prompt（可多选）' : 'Generated prompts (multiple)'}</h4>
+        <h4 className="font-medium text-sm">
+          {zh ? '模型 Prompt（可多选）' : ja ? '生成したプロンプト（複数選択可）' : 'Generated prompts (multiple)'}
+        </h4>
         {item.prompts.map((prompt) => (
           <label key={prompt.id} className={box}>
             <input
@@ -97,7 +109,7 @@ export default function GalleryMergeCard({
             />
             <span className="min-w-0 flex-1">
               <span className="font-semibold text-primary text-xs">
-                {prompt.model || (zh ? '未注明模型' : 'Unspecified model')}
+                {prompt.model || (zh ? '未注明模型' : ja ? 'モデル名なし' : 'Unspecified model')}
               </span>
               <span
                 data-merge-prompt
@@ -110,7 +122,9 @@ export default function GalleryMergeCard({
         ))}
       </div>
       <div className="space-y-2">
-        <h4 className="font-medium text-sm">{zh ? '用户原始 Prompt（单选）' : 'Original prompt (one)'}</h4>
+        <h4 className="font-medium text-sm">
+          {zh ? '用户原始 Prompt（单选）' : ja ? '元のプロンプト（1つまで）' : 'Original prompt (one)'}
+        </h4>
         {item.prompts
           .filter(
             (prompt, i, values) =>
@@ -134,7 +148,7 @@ export default function GalleryMergeCard({
             </label>
           ))}
         {!item.prompts.some((prompt) => prompt.originalPrompt) && (
-          <p className="text-muted-foreground text-xs">{zh ? '未填写' : 'Not provided'}</p>
+          <p className="text-muted-foreground text-xs">{zh ? '未填写' : ja ? '未入力' : 'Not provided'}</p>
         )}
       </div>
       <label className={box}>
@@ -150,15 +164,19 @@ export default function GalleryMergeCard({
           }
         />
         <span>
-          Sub-images <strong>{examples.length}</strong>
+          {subImages} <strong>{examples.length}</strong>
           <span className="ml-3 text-rose-500">♥ {likes}</span>
           <small className="mt-1 block text-muted-foreground">
-            {zh ? '保留这组子图及其点赞；可同时选中两组' : 'Keep this group and its likes; both groups may be selected'}
+            {zh
+              ? '保留这组子图及其点赞；可同时选中两组'
+              : ja
+                ? 'このグループの画像と「いいね」を残す。両方のグループを選択できます。'
+                : 'Keep this group and its likes; both groups may be selected'}
           </small>
         </span>
       </label>
-      {examples.length > 0 && <GalleryCollectionPreview images={examples} locale={locale} label={zh ? '子图' : 'Sub-images'} />}
-      <fieldset className="flex flex-wrap gap-2" aria-label={zh ? '保留标签' : 'Keep tags'}>
+      {examples.length > 0 && <GalleryCollectionPreview images={examples} locale={locale} label={subImages} />}
+      <fieldset className="flex flex-wrap gap-2" aria-label={zh ? '保留标签' : ja ? '残すタグ' : 'Keep tags'}>
         {card.tags.map((tag) => (
           <button
             key={tag}
