@@ -1,5 +1,4 @@
 import Popover from '@components/ui/popover';
-import { Icon } from '@iconify/react';
 import { getRangeValueAtPointer } from '@lib/range-input';
 import { getStyleGalleryClipboardImage } from '@lib/style-gallery-visual-clipboard';
 import {
@@ -11,6 +10,7 @@ import {
 } from '@lib/style-gallery-visual-types';
 import { cn } from '@lib/utils';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { RiArrowDownSLine, RiClipboardLine, RiImageAddLine, RiLoader4Line, RiScan2Line, RiSearchEyeLine } from 'react-icons/ri';
 
 export type { StyleGalleryVisualFilterLabels } from '@lib/style-gallery-visual-types';
 
@@ -185,6 +185,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
     semantic: labels.semanticHelp,
   };
 
+  const SearchIcon = loading ? RiLoader4Line : RiSearchEyeLine;
   return (
     <Popover
       open={open}
@@ -227,14 +228,14 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
                   {previewUrl ? (
                     <img src={previewUrl} alt="" className="size-full object-cover" />
                   ) : (
-                    <Icon icon="ri:image-add-line" className="size-6 text-muted-foreground" />
+                    <RiImageAddLine aria-hidden="true" className="size-6 text-muted-foreground" />
                   )}
                 </span>
                 <span className="min-w-0">
                   <span className="block font-bold text-sm">{labels.chooseImage}</span>
                   <span className="block truncate text-muted-foreground text-xs">{file?.name ?? 'PNG / JPEG / WebP'}</span>
                   <span className="mt-1 flex items-center gap-1 text-muted-foreground text-xs">
-                    <Icon icon="ri:clipboard-line" className="size-3.5 shrink-0" />
+                    <RiClipboardLine aria-hidden="true" className="size-3.5 shrink-0" />
                     <span>{labels.pasteImageHint}</span>
                   </span>
                 </span>
@@ -348,10 +349,7 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
               disabled={loading || (tab === 'image' && !file)}
               className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 font-bold text-primary-foreground text-xs disabled:opacity-50"
             >
-              <Icon
-                icon={loading ? 'ri:loader-4-line' : 'ri:search-eye-line'}
-                className={cn('size-4', loading && 'animate-spin')}
-              />
+              <SearchIcon aria-hidden="true" className={cn('size-4', loading && 'animate-spin')} />
               {loading ? labels.searching : labels.search}
             </button>
           </div>
@@ -366,9 +364,9 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
           triggerClassName,
         )}
       >
-        <Icon icon="ri:scan-2-line" className="size-4" />
+        <RiScan2Line aria-hidden="true" className="size-4" />
         <span>{matchCount === null ? labels.trigger : labels.matches.replace('{count}', String(matchCount))}</span>
-        <Icon icon="ri:arrow-down-s-line" className="size-4" />
+        <RiArrowDownSLine aria-hidden="true" className="size-4" />
       </button>
     </Popover>
   );

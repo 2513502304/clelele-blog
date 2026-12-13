@@ -1,12 +1,12 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@components/ui/dialog';
 import { useGalleryDialogScrollLock } from '@hooks/useGalleryDialogScrollLock';
-import { Icon } from '@iconify/react';
 import { MAX_STYLE_GALLERY_EXAMPLE_FILE_SIZE } from '@lib/style-gallery-chunk-upload';
 import { getStyleGalleryExampleExtension } from '@lib/style-gallery-image-type';
 import { getStyleGalleryManagementToken, rememberStyleGalleryManagementToken } from '@lib/style-gallery-management-token';
 import { guardGalleryNavigation } from '@lib/style-gallery-navigation-guard';
 import { isValidGalleryTag, MAX_GALLERY_TAGS_PER_ITEM, normalizeGalleryTag } from '@lib/style-gallery-tags';
 import { useEffect, useId, useRef, useState } from 'react';
+import { RiEditLine, RiImageAddLine } from 'react-icons/ri';
 import type { StyleGalleryPromptVariant } from '@/types/style-gallery';
 import GalleryCollectionPreview from './GalleryCollectionPreview';
 import GalleryCollectionTags from './GalleryCollectionTags';
@@ -227,6 +227,7 @@ export default function StyleGalleryCuration({
       setStatus('');
     }
   }
+  const TriggerIcon = editing ? RiEditLine : RiImageAddLine;
   return (
     <>
       <button
@@ -240,7 +241,7 @@ export default function StyleGalleryCuration({
             : 'flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm transition hover:border-primary/40 hover:text-primary'
         }
       >
-        <Icon icon={editing ? 'ri:edit-line' : 'ri:image-add-line'} className="size-4" />
+        <TriggerIcon aria-hidden="true" className="size-4" />
         {!editing && text.collect}
       </button>
       <Dialog open={open} onOpenChange={changeOpen}>

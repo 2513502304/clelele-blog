@@ -1,5 +1,5 @@
-import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
+import { RiFocus3Line } from 'react-icons/ri';
 
 /** Explicit, keyboard-accessible exit from filtered results to the card's full-list neighborhood. */
 export default function GalleryLocateButton({
@@ -35,7 +35,7 @@ export default function GalleryLocateButton({
         className,
       )}
     >
-      <Icon icon="ri:focus-3-line" className={compact ? 'size-3.5' : 'size-4'} />
+      <RiFocus3Line aria-hidden="true" className={compact ? 'size-3.5' : 'size-4'} />
     </button>
   );
 }

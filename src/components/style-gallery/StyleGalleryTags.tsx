@@ -19,6 +19,7 @@ import {
   useGalleryTags,
 } from '@store/gallery-tags';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { RiCloseLine, RiPriceTag3Line } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import '@/styles/components/gallery-tags.css';
@@ -240,7 +241,7 @@ export function GalleryTagPills({
             $galleryTagEditor.set(slug);
           }}
         >
-          <Icon icon="ri:price-tag-3-line" className="size-3.5" />
+          <RiPriceTag3Line aria-hidden="true" className="size-3.5" />
         </button>
       )}
     </nav>
@@ -300,7 +301,10 @@ export function GalleryTagFilter({
   return (
     <div className="flex items-center gap-1" data-gallery-tag-filter>
       <label className="relative">
-        <Icon icon="ri:price-tag-3-line" className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
+        <RiPriceTag3Line
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+        />
         <select
           aria-label={text.tags}
           value={value}
@@ -622,7 +626,7 @@ export function GalleryTagEditor({ locale = 'zh' }: { locale?: string }) {
                         onClick={() => setTags(tags.filter((entry) => entry !== tag))}
                       >
                         #{tag}
-                        <Icon icon="ri:close-line" className="size-3.5" />
+                        <RiCloseLine aria-hidden="true" className="size-3.5" />
                       </button>
                     ))}
                   </div>

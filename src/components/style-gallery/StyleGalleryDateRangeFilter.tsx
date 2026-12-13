@@ -1,6 +1,5 @@
 import { ErrorBoundary, InlineErrorFallback } from '@components/common';
 import Popover from '@components/ui/popover';
-import { Icon } from '@iconify/react';
 import {
   getStyleGalleryBoundaryDateKey,
   getStyleGalleryRollingDateRange,
@@ -15,6 +14,7 @@ import {
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { cn } from '@lib/utils';
 import { useMemo, useState } from 'react';
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiCalendarLine } from 'react-icons/ri';
 
 interface StyleGalleryDateRangeFilterProps {
   value: StyleGalleryDateRange;
@@ -378,7 +378,7 @@ function StyleGalleryDateRangeFilterContent({
                       aria-label={labels.previousMonth}
                       title={labels.previousMonth}
                     >
-                      <Icon icon="ri:arrow-left-s-line" className="size-5" />
+                      <RiArrowLeftSLine aria-hidden="true" className="size-5" />
                     </button>
                     <strong className="text-sm">{monthFormatter.format(visibleMonth)}</strong>
                     <button
@@ -388,7 +388,7 @@ function StyleGalleryDateRangeFilterContent({
                       aria-label={labels.nextMonth}
                       title={labels.nextMonth}
                     >
-                      <Icon icon="ri:arrow-right-s-line" className="size-5" />
+                      <RiArrowRightSLine aria-hidden="true" className="size-5" />
                     </button>
                   </div>
                   <div className="grid grid-cols-7 text-center text-[11px] text-muted-foreground">
@@ -469,9 +469,9 @@ function StyleGalleryDateRangeFilterContent({
           triggerClassName,
         )}
       >
-        <Icon icon="ri:calendar-line" className="size-4 shrink-0" />
+        <RiCalendarLine aria-hidden="true" className="size-4 shrink-0" />
         <span className="truncate">{summary}</span>
-        <Icon icon="ri:arrow-down-s-line" className="size-4 shrink-0" />
+        <RiArrowDownSLine aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </Popover>
   );

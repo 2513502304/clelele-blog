@@ -1,6 +1,6 @@
-import { Icon } from '@iconify/react';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { RiLayoutMasonryLine } from 'react-icons/ri';
 import { getMasonryPositions } from '@/lib/style-gallery-layout';
 
 /** URL state makes the display choice shareable and restores it on back navigation. */
@@ -26,7 +26,7 @@ export function StyleGalleryLayoutToggle({
       onClick={onChange}
       className="gallery-view-toggle inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm"
     >
-      <Icon icon="ri:layout-masonry-line" className="size-4" />
+      <RiLayoutMasonryLine aria-hidden="true" className="size-4" />
       {label}
       <span className="gallery-toggle-status" aria-hidden="true">
         {masonry ? '✓' : ''}

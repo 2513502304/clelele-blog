@@ -3,7 +3,6 @@ import StyleGalleryDateRangeFilter from '@components/style-gallery/StyleGalleryD
 import StyleGalleryVisualFilter, {
   type StyleGalleryVisualFilterLabels,
 } from '@components/style-gallery/StyleGalleryVisualFilter';
-import { Icon } from '@iconify/react';
 import { createStyleGalleryDateRangeMatcher } from '@lib/style-gallery-date-range';
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { getStyleGallerySourceThumbnail } from '@lib/style-gallery-image-key';
@@ -29,10 +28,12 @@ import { openModal } from '@store/modal';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RiArrowDownSLine, RiSearchLine, RiSortAsc, RiSortDesc } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 import GalleryLocateButton from './GalleryLocateButton';
+import { GalleryTileIcon, GalleryTileSymbols } from './GalleryTileIcon';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import { useGalleryTagSelection } from './StyleGalleryTagSelection';
 import { GalleryTagEditor, GalleryTagFilter } from './StyleGalleryTags';
@@ -110,6 +111,7 @@ function StyleGalleryImageIndexContent({
   const [visualRevision, setVisualRevision] = useState(0);
   const [promptSearchIndex, setPromptSearchIndex] = useState<Record<string, string> | null>(null);
   const [promptSearchStatus, setPromptSearchStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  const SortIcon = sortDirection === 'asc' ? RiSortAsc : RiSortDesc;
   const sortLabels: Record<StyleGallerySortKey, string> = {
     default: labels.sortDefault,
     date: labels.sortImportedAt,
@@ -253,10 +255,11 @@ function StyleGalleryImageIndexContent({
 
   return (
     <section ref={tagSelection.rootRef} className="space-y-4" aria-label="Image style prompt gallery index">
+      <GalleryTileSymbols />
       {tagSelection.overlays}
       <div className="glass-surface glass-toolbar flex items-center gap-3 p-3 md:flex-col md:items-stretch">
         <label className="relative min-w-52 flex-1 md:min-w-0">
-          <Icon icon="ri:search-line" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <RiSearchLine aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
             aria-busy={promptSearchStatus === 'loading'}
@@ -317,8 +320,8 @@ function StyleGalleryImageIndexContent({
                 </option>
               ))}
             </select>
-            <Icon
-              icon="ri:arrow-down-s-line"
+            <RiArrowDownSLine
+              aria-hidden="true"
               className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
             />
           </div>
@@ -329,7 +332,7 @@ function StyleGalleryImageIndexContent({
             onClick={() => setSortState({ dir: sortDirection === 'asc' ? 'desc' : 'asc' }).catch(reportUrlStateError)}
             className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
           >
-            <Icon icon={sortDirection === 'asc' ? 'ri:sort-asc' : 'ri:sort-desc'} className="size-4" />
+            <SortIcon aria-hidden="true" className="size-4" />
           </button>
         </div>
       </div>
@@ -389,8 +392,8 @@ function StyleGalleryImageIndexContent({
                     <span className="group-hover/index-lightbox:hidden group-focus-visible/index-lightbox:hidden">
                       {String(index + 1).padStart(3, '0')}
                     </span>
-                    <Icon
-                      icon="ri:zoom-in-line"
+                    <GalleryTileIcon
+                      name="zoom"
                       className="hidden size-3 group-hover/index-lightbox:block group-focus-visible/index-lightbox:block"
                     />
                   </button>
@@ -414,12 +417,12 @@ function StyleGalleryImageIndexContent({
                 )}
                 <span className="pointer-events-none absolute right-1 bottom-6 flex items-center gap-1">
                   <span className="inline-flex min-w-7 items-center justify-center gap-0.5 rounded-sm bg-black/70 px-1 py-0.5 font-bold text-[9px] text-white tabular-nums">
-                    <Icon icon="ri:image-2-fill" className="size-2.5" />
+                    <GalleryTileIcon name="example" className="size-2.5" />
                     <span className="sr-only">{labels.exampleCount.replace('{count}', String(item.exampleCount))}</span>
                     <span aria-hidden="true">{item.exampleCount}</span>
                   </span>
                   <span className="inline-flex min-w-7 items-center justify-center gap-0.5 rounded-sm bg-rose-500/90 px-1 py-0.5 font-bold text-[9px] text-white tabular-nums">
-                    <Icon icon="ri:heart-3-fill" className="size-2.5" />
+                    <GalleryTileIcon name="like" className="size-2.5" />
                     <span className="sr-only">{labels.likeCount.replace('{count}', String(item.likeCount))}</span>
                     <span aria-hidden="true">{item.likeCount}</span>
                   </span>
