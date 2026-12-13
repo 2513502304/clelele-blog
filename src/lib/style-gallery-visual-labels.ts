@@ -22,6 +22,7 @@ export function createStyleGalleryVisualFilterLabels(locale: Locale): StyleGalle
     rangeHelp: t(locale, 'gallery.visualRangeHelp'),
     search: t(locale, 'gallery.visualSearch'),
     searching: t(locale, 'gallery.visualSearching'),
+    cancel: t(locale, 'gallery.visualCancel'),
     reset: t(locale, 'gallery.visualReset'),
     matches: t(locale, 'gallery.visualMatches', { count: '{count}' }),
     failed: t(locale, 'gallery.visualFailed'),

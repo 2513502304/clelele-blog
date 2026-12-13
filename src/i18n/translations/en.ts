@@ -194,6 +194,7 @@ export const uiStrings: UIStrings = {
   'gallery.visualRangeHelp': 'A broader range recalls more images with potentially larger differences. 20% is recommended.',
   'gallery.visualSearch': 'Apply filter',
   'gallery.visualSearching': 'Analyzing',
+  'gallery.visualCancel': 'Cancel analysis',
   'gallery.visualReset': 'Clear filter',
   'gallery.visualMatches': '{count} results',
   'gallery.visualFailed': 'Visual search failed. Please retry.',

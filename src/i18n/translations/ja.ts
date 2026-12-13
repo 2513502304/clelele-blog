@@ -194,6 +194,7 @@ export const uiStrings: UIStrings = {
   'gallery.visualRangeHelp': '範囲を広げるほど結果は増えますが差も大きくなります。推奨値は20%です。',
   'gallery.visualSearch': '絞り込む',
   'gallery.visualSearching': '解析中',
+  'gallery.visualCancel': '解析を中止',
   'gallery.visualReset': 'フィルター解除',
   'gallery.visualMatches': '{count} 件',
   'gallery.visualFailed': '画像検索に失敗しました。もう一度お試しください。',

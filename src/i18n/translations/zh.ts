@@ -192,6 +192,7 @@ export const uiStrings = {
   'gallery.visualRangeHelp': '范围越大，召回的图片越多但差异也可能更大；20% 是推荐值。',
   'gallery.visualSearch': '开始筛选',
   'gallery.visualSearching': '正在分析',
+  'gallery.visualCancel': '取消分析',
   'gallery.visualReset': '清除筛选',
   'gallery.visualMatches': '{count} 个结果',
   'gallery.visualFailed': '视觉筛选失败，请重试。',
