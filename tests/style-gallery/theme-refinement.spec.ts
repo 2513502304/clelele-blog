@@ -22,19 +22,24 @@ test('three-row notes scroll independently by wheel and keyboard in both layouts
   const toggle = page.getByRole('button', { name: '瀑布流', exact: true });
   for (const layout of ['masonry', 'grid']) {
     await expect(page.locator('[data-gallery-layout]')).toHaveAttribute('data-gallery-layout', layout);
-    await note.scrollIntoViewIfNeeded();
+    // A focused layout toggle enables smooth page scrolling. Center the
+    // target instantly and verify the wheel will actually land inside the
+    // note, even if a late image or a font changed the surrounding grid.
+    await note.evaluate(async (el) => {
+      await document.fonts.ready;
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     await expect(note).toHaveCSS('overflow-y', 'auto');
     expect(await note.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))).toBeCloseTo(3, 1);
-    // Images and smooth scrolling can move the target after hover. Wait for the
-    // actual layout to settle, then aim the wheel at the note's current position.
-    await expect
-      .poll(async () => {
-        const before = await note.boundingBox();
-        await page.waitForTimeout(80);
-        return JSON.stringify(await note.boundingBox()) === JSON.stringify(before);
-      })
-      .toBe(true);
     await note.hover();
+    await expect
+      .poll(() =>
+        note.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        }),
+      )
+      .toBe(true);
     const scroll = await page.evaluate(() => window.scrollY);
     await page.mouse.wheel(0, 100);
     await expect.poll(() => note.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
@@ -47,7 +52,10 @@ test('three-row notes scroll independently by wheel and keyboard in both layouts
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
     await page.keyboard.press('Home');
     await expect.poll(() => note.evaluate((el) => el.scrollTop)).toBe(0);
-    if (layout === 'masonry') await toggle.click();
+    if (layout === 'masonry') {
+      await toggle.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await toggle.click();
+    }
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
