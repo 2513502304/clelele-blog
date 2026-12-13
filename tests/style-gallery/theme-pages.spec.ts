@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { APPEARANCES } from '../../src/components/theme/appearance';
+import { fixturePng } from './fixture-image.mjs';
 
 const routes = [
   '/',
@@ -186,10 +187,7 @@ test('owner nested pages and image picker share themed surfaces and primary fore
     r.request().resourceType() === 'image'
       ? r.fulfill({
           contentType: 'image/png',
-          body: Buffer.from(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-            'base64',
-          ),
+          body: fixturePng,
         })
       : r.continue(),
   );
@@ -222,10 +220,7 @@ test('owner nested pages and image picker share themed surfaces and primary fore
       await dialog.locator('input[type=file]').setInputFiles({
         name: 'fixture.png',
         mimeType: 'image/png',
-        buffer: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-          'base64',
-        ),
+        buffer: fixturePng,
       });
       await expect(dialog.getByRole('button', { name: '使用这个构图' })).toBeEnabled();
       const results = await page.evaluate(
