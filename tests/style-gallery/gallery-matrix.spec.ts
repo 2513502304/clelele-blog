@@ -257,3 +257,44 @@ test('a late failed index does not obscure a hashtag result or claim an empty fu
     release();
   }
 });
+
+test.describe('touch matrix', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('the locate corner leaves the photo center, zoom, counters and ID usable', async ({ page }) => {
+    await page.goto(`${path}?from=2026-09-26`);
+    const card = page.locator('[data-gallery-selection-id]').first();
+    const locate = card.getByRole('button', { name: /^查看原始位置:/ });
+    await expect(locate).toBeVisible();
+    for (const [width, size] of [
+      [390, 15.2],
+      [320, 19.76],
+      [420, 19.76],
+    ]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate((px) => document.documentElement.style.setProperty('font-size', `${px}px`, 'important'), size);
+      await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const checks = await locate.evaluate((button) => {
+        const tile = button.closest('[data-gallery-selection-id]') as HTMLElement;
+        const rect = tile.getBoundingClientRect();
+        const center = (box: DOMRect) => document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        const action = button.getBoundingClientRect();
+        const icon = button.querySelector('svg') as SVGElement;
+        const zoom = tile.querySelector('[data-gallery-original]') as HTMLButtonElement;
+        const counts = tile.querySelector('.gallery-matrix-stats') as HTMLElement;
+        return {
+          touchSize: action.width >= (matchMedia('(pointer: coarse)').matches ? 44 : 24),
+          center: tile.querySelector('a')?.contains(center(rect)),
+          locate: button.contains(center(icon.getBoundingClientRect())),
+          zoom: zoom.contains(center(zoom.getBoundingClientRect())),
+          aboveStats: action.bottom <= counts.getBoundingClientRect().top + 0.5,
+          hashFits: tile.lastElementChild?.scrollWidth === tile.lastElementChild?.clientWidth,
+        };
+      });
+      expect(checks).toEqual({ touchSize: true, center: true, locate: true, zoom: true, aboveStats: true, hashFits: true });
+    }
+    await locate.tap();
+    await expect(locate).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.has('from')).toBe(false);
+  });
+});

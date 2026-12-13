@@ -225,6 +225,34 @@ html[data-appearance]:not([data-appearance="original"]) {
   }
 }
 
+/* The smallest square is 76px including borders. Keep 44px for the upper
+   actions and 30px for counts and the hash regardless of text scaling. */
+.gallery-matrix-stats > span {
+  display: inline-flex;
+  min-width: 25px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: 3px;
+  border-radius: 5px;
+}
+.gallery-matrix-locate:hover svg {
+  background: rgb(0 0 0 / 85%);
+}
+.gallery-matrix-locate:focus-visible svg {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .gallery-matrix-locate {
+    width: 44px;
+    height: 44px;
+    /* Leave the center of the tile clickable for its detail link. */
+    border-bottom-left-radius: 100%;
+  }
+}
+
 .gallery-selection-touch-hint {
   display: none;
 }

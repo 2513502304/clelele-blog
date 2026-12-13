@@ -245,6 +245,7 @@ function StyleGalleryImageIndexContent({
     items,
   );
 
+  const showLocate = originalPosition.hasFilters && !tagSelection.enabled;
   return (
     <section ref={tagSelection.rootRef} className="space-y-4" aria-label="Image style prompt gallery index">
       <GalleryTileSymbols />
@@ -382,7 +383,7 @@ function StyleGalleryImageIndexContent({
                     type="button"
                     onClick={() => openSourceLightbox(item)}
                     data-gallery-original={item.sourceImage}
-                    className="group/index-lightbox absolute top-1 left-1 z-10 flex min-h-5 min-w-7 cursor-zoom-in items-center justify-center rounded-sm bg-black/65 px-1 py-0.5 font-mono text-[9px] text-white tabular-nums transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="group/index-lightbox absolute top-[3px] left-[3px] z-10 flex min-h-[24px] min-w-[26px] cursor-zoom-in items-center justify-center rounded-[5px] bg-black/65 px-px font-mono text-[9px] text-white tabular-nums tracking-normal transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     aria-label={`${labels.openImage}: ${item.title}`}
                     title={labels.openImage}
                   >
@@ -395,36 +396,35 @@ function StyleGalleryImageIndexContent({
                     />
                   </button>
                 )}
-                {originalPosition.hasFilters && !tagSelection.enabled && (
+                {showLocate && (
                   <GalleryLocateButton
                     locale={locale}
                     title={item.title}
                     onLocate={() => originalPosition.locateOriginal(item.slug)}
                     compact
-                    className="top-7 left-1"
                   />
                 )}
                 {item.imageCount > 1 && (
                   <span
-                    className="pointer-events-none absolute top-1 right-1 flex min-w-5 items-center justify-center rounded-sm bg-sky-500/90 px-1 py-0.5 font-bold text-[9px] text-white"
+                    className={`pointer-events-none absolute flex h-[14px] min-w-[24px] items-center justify-center rounded-sm bg-sky-600 px-[2px] font-bold text-[9px] text-white ${showLocate ? 'top-[29px] left-[3px]' : 'top-[3px] right-[3px]'}`}
                     title={labels.imageCount.replace('{count}', String(item.imageCount))}
                   >
                     ×{item.imageCount}
                   </span>
                 )}
-                <span className="pointer-events-none absolute right-1 bottom-6 flex items-center gap-1">
-                  <span className="inline-flex min-w-7 items-center justify-center gap-0.5 rounded-sm bg-black/70 px-1 py-0.5 font-bold text-[9px] text-white tabular-nums">
-                    <GalleryTileIcon name="example" className="size-2.5" />
+                <span className="gallery-matrix-stats pointer-events-none absolute right-[3px] bottom-[16px] flex max-w-[calc(100%-6px)] items-center gap-[2px] font-bold text-[9px] text-white tabular-nums">
+                  <span className="bg-black/70">
+                    <GalleryTileIcon name="example" className="size-[10px]" />
                     <span className="sr-only">{labels.exampleCount.replace('{count}', String(item.exampleCount))}</span>
                     <span aria-hidden="true">{item.exampleCount}</span>
                   </span>
-                  <span className="inline-flex min-w-7 items-center justify-center gap-0.5 rounded-sm bg-rose-500/90 px-1 py-0.5 font-bold text-[9px] text-white tabular-nums">
-                    <GalleryTileIcon name="like" className="size-2.5" />
+                  <span className="bg-rose-700">
+                    <GalleryTileIcon name="like" className="size-[10px]" />
                     <span className="sr-only">{labels.likeCount.replace('{count}', String(item.likeCount))}</span>
                     <span aria-hidden="true">{item.likeCount}</span>
                   </span>
                 </span>
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/70 px-1.5 py-1 font-mono text-[9px] text-white">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/70 px-[2px] text-center font-mono text-[9px] text-white leading-[14px] tracking-normal">
                   {item.imageHash.slice(0, 12)}
                 </span>
               </div>
