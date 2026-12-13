@@ -68,9 +68,10 @@ test('common articles skip the tweet renderer and unavailable embeds retain a li
   await expect(page.locator('.code-block-wrapper').first()).toBeVisible();
   expect(modules).toHaveLength(0);
   await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
-  const link = page.locator('[data-tweet-embed] a').first();
+  const link = page.locator('[data-tweet-embed]').first().getByRole('link', { name: '在 X 上查看原帖' });
   await expect(link).toHaveText('在 X 上查看原帖');
   await expect(link).toHaveAttribute('href', 'https://x.com/i/status/1997059920936775706');
+  await expect(page.locator('[data-tweet-embed]').first().getByRole('link')).toHaveCount(1);
   expect(modules.length).toBeGreaterThan(0);
 });
 
