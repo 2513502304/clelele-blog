@@ -570,6 +570,7 @@ export const uiStrings: UIStrings = {
   // ── Table of Contents ───────────────────────────────────────
   'toc.title': 'Table of Contents',
   'toc.expand': 'Expand table of contents',
+  'toc.progress': 'Reading progress',
   'toc.empty': 'No headings',
 
   // ── Embed ─────────────────────────────────────────────────

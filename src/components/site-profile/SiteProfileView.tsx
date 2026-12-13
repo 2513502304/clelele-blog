@@ -104,19 +104,28 @@ export function SiteProfileView({ initial, locale, contactsOnly = false }: SiteP
   const [loading, setLoading] = useState(true);
   const { t } = useTranslation(locale);
   useEffect(() => {
-    let active = true;
-    void loadProfile()
-      .then((value) => {
-        if (active) setProfile(value);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let latest: Promise<PublicProfile> | undefined;
+    function refresh() {
+      const next = loadProfile();
+      if (latest === next) return;
+      latest = next;
+      void next
+        .then((value) => {
+          if (latest === next) setProfile(value);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (latest === next) setLoading(false);
+        });
+    }
+    refresh();
+    // A retained sidebar still revalidates after the shared cache expires.
+    if (!contactsOnly) document.addEventListener('astro:after-swap', refresh);
     return () => {
-      active = false;
+      latest = undefined;
+      document.removeEventListener('astro:after-swap', refresh);
     };
-  }, []);
+  }, [contactsOnly]);
   if (contactsOnly)
     return (
       <ul aria-busy={loading}>

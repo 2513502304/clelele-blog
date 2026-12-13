@@ -31,7 +31,10 @@ const allTags = Object.entries(tags).map(([tag, count]) => ({ tag, count }));
 
 // 生成唯一 ID 前缀
 const uniqueId = `home-info-${Math.random().toString(36).substring(2, 11)}`;
-const { className } = Astro.props;
+const { className, isDrawer } = Astro.props;
+// The same public profile appears twice on a page. Carry only the matching
+// copy across navigation and let a new language or server revision replace it.
+const identity = `sidebar-profile-${isDrawer ? 'drawer' : 'rail'}-${locale}-${profile.revision}`;
 
 const sections = navigationSections(locale);
 const strippedPath = stripLocaleFromPath(Astro.url.pathname).replace(/\/$/, '') || '/';
@@ -40,7 +43,7 @@ const activeRoute = (path?: string) =>
 ---
 
 <div class={cn('sidebar-cabinet', className)} data-home-info-container={uniqueId}>
-  <div class="sidebar-profile-wrap">
+  <div class="sidebar-profile-wrap" transition:persist={identity}>
     <!-- The public identity is already in HTML. Refresh it after the navigation controls are interactive. -->
     <SiteProfileView initial={profile} locale={locale} client:idle={{ timeout: 500 }} />
     {christmasConfig.enabled && christmasConfig.features.christmasHat && (

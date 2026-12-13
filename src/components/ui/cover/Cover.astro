@@ -116,7 +116,7 @@ const pageStatsConfig = href ? createArticleStatsConfig(href) : null;
       decoding="async"
     />
   </div>
-  <ProfileQuickEdit slot={assetSlot} client:idle />
+  <ProfileQuickEdit slot={assetSlot} client:only="react" />
   <WaveSvg />
 </div>
 

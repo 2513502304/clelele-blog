@@ -4,12 +4,15 @@ import type { BgmAudioGroup } from '@lib/config/types';
 import { onApproach } from '@lib/on-approach';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { AudioPlayer, PlaylistPlayer } from './AudioPlayer';
+import type { VideoPlayer } from './VideoPlayer';
 
 type Props =
   | { type: 'audio' | 'video'; element: HTMLElement }
   | { type: 'bgm'; panel: HTMLElement | null; audioGroups: BgmAudioGroup[]; apiUrl?: string };
 
-type Runtime = typeof import('./AudioPlayer') | typeof import('./VideoPlayer');
+// Normal and retry entries must implement the same minimal player interface.
+type Runtime = { AudioPlayer: typeof AudioPlayer; PlaylistPlayer: typeof PlaylistPlayer } | { VideoPlayer: typeof VideoPlayer };
 
 // Some browsers cache a failed module fetch. Let the first explicit retry
 // load a fresh Vite entry without deriving a URL from the production hash.

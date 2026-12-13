@@ -1,11 +1,12 @@
-import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { usePrefersReducedMotion } from '@hooks/useMediaQuery';
+import { motion, useScroll, useSpring } from 'motion/react';
 
 interface ScrollProgressProps {
   className?: string;
 }
 
 export function ScrollProgress({ className }: ScrollProgressProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = usePrefersReducedMotion();
 
   // 监听页面滚动进度
   const { scrollYProgress } = useScroll();

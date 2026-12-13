@@ -77,7 +77,7 @@ test('common articles skip the tweet renderer and unavailable embeds retain a li
 
 test('a spoiler toggles once per tap or key even after in-place content refresh', async ({ page }) => {
   await page.goto('/post/markdown-features', { waitUntil: 'domcontentloaded' });
-  // The code toolbars above this example are mounted at idle. Let those rows
+  // The code toolbars above this example mount asynchronously. Let those rows
   // take their space before aiming a physical click at this short inline span.
   await expect(page.locator('.code-block-wrapper button').first()).toBeAttached();
   const spoiler = page.locator('.spoiler.blur').first();

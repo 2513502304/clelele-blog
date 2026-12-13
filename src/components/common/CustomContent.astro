@@ -34,7 +34,7 @@ if (postRoot && postRoot !== '/post/') {
 {/* React-based content enhancement (code blocks, mermaid, infographic toolbars) */}
 {finalConfig.enhanceCodeBlock && (
   <ContentEnhancer
-    client:idle
+    client:only="react"
     enableCopy={finalConfig.enableCodeCopy}
     enableFullscreen={finalConfig.enableCodeFullscreen}
     enableQuiz={finalConfig.enableQuiz ?? true}
@@ -179,7 +179,7 @@ if (postRoot && postRoot !== '/post/') {
 
   // A fractional scroll margin can leave a second native fragment scroll
   // queued for the old layout. Settle only the rounding error at first show,
-  // before idle toolbars and SVGs above the chapter change its document offset.
+  // before toolbars and SVGs above the chapter change its document offset.
   if (location.hash && document.readyState !== 'complete') {
     window.addEventListener(
       'pageshow',

@@ -381,7 +381,23 @@ test('auto-hide respects keyboard focus, the pinned article header and always-vi
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await move();
+  // A focus tooltip attached to the collapsed button must not intercept
+  // the first pointer tap after expanding the vertical stack.
   await expect(page.locator('[data-appearance-toggle]')).toBeVisible();
+  await expect(toggle).toHaveAttribute('data-tooltip-interactive', 'false');
+  const tools = page.locator('[data-floating-group] button:visible');
+  await expect
+    .poll(() =>
+      tools.evaluateAll(
+        (buttons) =>
+          buttons.length > 1 &&
+          buttons.every((button) => {
+            const rect = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+          }),
+      ),
+    )
+    .toBe(true);
   await expect(page.locator('body')).not.toHaveAttribute('data-quiet-tools', '');
   const panel = await openInterface(page);
   await panel.getByRole('combobox', { name: '悬浮工具栏' }).selectOption('compact');

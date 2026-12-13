@@ -102,6 +102,8 @@ export default function ThemeSettings({ open, onToggle }: { open: boolean; onTog
         className="glass-surface glass-float rounded-full p-2"
         aria-label={text.title}
         title={text.title}
+        data-tooltip-placement="left"
+        data-tooltip-interactive="false"
         aria-expanded={open}
         onClick={onToggle}
         data-appearance-toggle

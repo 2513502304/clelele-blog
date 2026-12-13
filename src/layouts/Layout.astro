@@ -281,9 +281,11 @@ const keywords = keywordsOverride || siteConfig.keywords || [siteConfig.title];
       )}
       <FloatingGroup client:only="react" />
       <MobileDrawer type={siderType} post={post} />
-      <SearchDialog client:idle />
+      {/* Initially closed controls have no page content to hydrate. A reader can
+          leave before an idle React root has committed its first render. */}
+      <SearchDialog client:only="react" />
       <MediaViewers preload={preloadViewers} />
-      <Toaster client:idle />
+      <Toaster client:only="react" />
       <AnnouncementProvider />
     </div>
     {/* Share the body stacking context with modal portals so always-visible controls remain reachable. */}

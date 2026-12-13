@@ -57,7 +57,7 @@ const nextPost = adjacentPosts.nextPost ? toPostRef(adjacentPosts.nextPost) : nu
     data-type={type}
   >
     <div slot="info" class:list={['sider-slot', { hidden: defaultSegmentType !== HomeSiderSegmentType.INFO }]} data-slot-type="info">
-      <HomeInfo className={type === HomeSiderType.HOME ? 'pt-18 md:pt-0' : ''} />
+      <HomeInfo isDrawer={isDrawer} className={type === HomeSiderType.HOME ? 'pt-18 md:pt-0' : ''} />
     </div>
     <div slot="directory" class:list={['sider-slot overflow-hidden h-full', { hidden: defaultSegmentType !== HomeSiderSegmentType.DIRECTORY }]} data-slot-type="directory">
       {type === HomeSiderType.POST && <TableOfContents client:only="react" isDrawer={isDrawer} enableNumbering={post?.data.tocNumbering ?? true} />}
