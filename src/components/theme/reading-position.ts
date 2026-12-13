@@ -1,7 +1,7 @@
 /**
  * Text reflow can move a paragraph by several screens. Sample a block at the
- * reading line, including content behind the open panel. This only runs during
- * a user edit; it never scans all headings or listens to ordinary scrolling.
+ * reading line, including content behind the open panel. Only use this around
+ * layout changes such as typography edits or late diagram renders, never on scroll.
  */
 export function rememberReadingPosition() {
   if (window.scrollY < 1) return;
@@ -41,7 +41,8 @@ function rememberPostPosition(line: number) {
 function rememberOffset(block: Element) {
   const top = block.getBoundingClientRect().top;
   return () => {
-    if (!block.isConnected) return;
+    // The sampled line may itself have been replaced by a rendered diagram.
+    if (!block.isConnected || !block.getClientRects().length) return;
     // Measure the residual displacement after any native scroll anchoring.
     // Some engines truncate fractional deltas, accumulating a drift across slider steps.
     const delta = Math.round(block.getBoundingClientRect().top - top);

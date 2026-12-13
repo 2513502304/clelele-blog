@@ -350,6 +350,7 @@ export const uiStrings = {
 
   // ── Diagram / Infographic ───────────────────────────────────
   'diagram.fullscreen': '全屏查看',
+  'diagram.sourceFallback': '图表加载失败，已显示源码',
   'diagram.exitFullscreen': '退出全屏',
   'diagram.viewSource': '查看源码',
   'diagram.zoomIn': '放大',

@@ -39,6 +39,7 @@ const finalConfig = { ...defaultContentConfig, ...config };
 <script>
   import { enhanceImages } from '@lib/image-enhancer';
   import { enhanceLinkPreviews } from '@lib/link-preview-enhancer';
+  import { prepareMermaid } from '@lib/mermaid-diagrams';
 
   let spoilerJsLoaded = false;
   const bound = new WeakSet<Element>();
@@ -50,6 +51,8 @@ const finalConfig = { ...defaultContentConfig, ...config };
 
     // Avoid re-enhancing
     if (contentContainer.getAttribute('data-enhanced') === 'true') return;
+
+    prepareMermaid(contentContainer);
 
     // Dynamically load spoilerjs when <spoiler-span> elements are present
     if (!spoilerJsLoaded && contentContainer.querySelector('spoiler-span')) {

@@ -9,7 +9,6 @@ import tailwindcss from '@tailwindcss/vite';
 import umami from '@yeskunall/astro-umami';
 import { defineConfig } from 'astro/config';
 import icon from 'astro-icon';
-import mermaid from 'astro-mermaid';
 import pagefind from 'astro-pagefind';
 import robotsTxt from 'astro-robots-txt';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
@@ -240,9 +239,6 @@ export default defineConfig({
         ]
       : []),
     pagefind(),
-    mermaid({
-      autoTheme: true,
-    }),
     robotsTxt(withCrawlPolicy(robotsConfig ?? {})),
     ...(isAnalyze ? [Sonda()] : []),
   ],
@@ -259,7 +255,7 @@ export default defineConfig({
       noExternal: ['react-tweet'],
     },
     optimizeDeps: {
-      include: ['@antv/infographic'],
+      include: ['@antv/infographic', 'mermaid'],
     },
   },
   // Only enable Astro i18n routing when multiple locales are configured.

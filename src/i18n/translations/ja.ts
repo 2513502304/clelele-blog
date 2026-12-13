@@ -355,6 +355,7 @@ export const uiStrings: UIStrings = {
 
   // ── 図表 / インフォグラフィック ───────────────────────────────────
   'diagram.fullscreen': 'フルスクリーン',
+  'diagram.sourceFallback': '図を読み込めないため、ソースを表示しています。',
   'diagram.exitFullscreen': 'フルスクリーンを終了',
   'diagram.viewSource': 'ソースを表示',
   'diagram.zoomIn': '拡大',
