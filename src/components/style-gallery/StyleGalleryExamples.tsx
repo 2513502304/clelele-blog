@@ -43,9 +43,8 @@ import type {
   StyleGalleryImageDimensions,
   StyleGalleryImageRef,
 } from '@/types/style-gallery';
-import { useComparisonImage } from './useComparisonImage';
-import { GenerationRecipe } from './GenerationRecipe';
 import GallerySelectionDock from './GallerySelectionDock';
+import { GenerationRecipe } from './GenerationRecipe';
 import { GenerationDetails } from './StyleGalleryGenerationFields';
 import { GenerationViewer } from './StyleGalleryGenerationViewer';
 import StyleGalleryGenerator from './StyleGalleryGenerator';
@@ -57,6 +56,7 @@ import {
   useStyleGalleryLikes,
 } from './StyleGalleryLikeButton';
 import StyleGallerySharedImage from './StyleGallerySharedImage';
+import { useComparisonImage } from './useComparisonImage';
 
 interface StyleGalleryExamplesProps {
   locale: string;

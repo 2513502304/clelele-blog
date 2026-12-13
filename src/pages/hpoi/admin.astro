@@ -1,15 +1,15 @@
 ---
 import { HpoiCacheAdmin } from '@components/hpoi';
-import { z } from 'zod';
 import HomeSider from '@components/layout/HomeSider.astro';
 import Cover from '@components/ui/cover/Cover.astro';
 import { CONTENT_PADDING } from '@constants/layout';
 import { siteConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
+import { hpoiRecordId } from '@lib/hpoi/purchases-schema';
 import { getSiteAdminGitHubId, isSiteAdminLoginConfigured } from '@lib/site-admin-auth';
 import { getStyleGalleryViewer } from '@lib/style-gallery-github-auth';
-import { hpoiRecordId } from '@lib/hpoi/purchases-schema';
+import { z } from 'zod';
 
 export const prerender = false;
 
@@ -32,10 +32,13 @@ if (viewer.id !== getSiteAdminGitHubId()) {
 }
 if (manual) {
   // Preserve previously shared editor links and the GitHub owner check before opening the collection dialog.
-  return new Response(null, { status: 302, headers: {
-    Location: `/hpoi?manual=1${entry.success ? `&entry=${entry.data}` : ''}`,
-    'Cache-Control': 'private, no-store',
-  } });
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `/hpoi?manual=1${entry.success ? `&entry=${entry.data}` : ''}`,
+      'Cache-Control': 'private, no-store',
+    },
+  });
 }
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
