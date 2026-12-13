@@ -42,7 +42,7 @@ function ArticleIdentity({ article, active }: { article: NonNullable<NavigatorPr
     </a>
   );
   return (
-    <div className="tablet:flex hidden tablet:grow items-center justify-center">
+    <div className="tablet:flex hidden min-w-0 flex-1 items-center justify-center px-[5px]">
       {active ? (
         <ErrorBoundary fallback={logo}>
           <Suspense fallback={logo}>

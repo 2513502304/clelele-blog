@@ -22,6 +22,35 @@ function observers(page: Page) {
   return expect.poll(() => page.evaluate(() => Reflect.get(window, 'headingObserverCount')), { timeout: 4000 });
 }
 
+test('a short chapter stays legible between the phone controls at 320px and 130% text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, fontSize: 130 }));
+  });
+  await page.goto('/post/astro-koharu-guide', { waitUntil: 'domcontentloaded' });
+  await page.locator('.code-block-wrapper button').first().waitFor({ state: 'attached' });
+  const heading = page.locator('.custom-content h3').filter({ hasText: '项目简介' }).first();
+  await heading.evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - 76, behavior: 'instant' }));
+  const outline = page.getByRole('button', { name: '展开目录' });
+  await expect(outline).toHaveAccessibleDescription('项目简介');
+  const title = outline.locator('span').filter({ hasText: '项目简介' });
+  await expect.poll(() => title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const bounds = await outline.evaluate((el) => {
+    const button = el.getBoundingClientRect();
+    const menu = document.querySelector('#mobile-menu-container button')?.getBoundingClientRect();
+    const search = [...document.querySelectorAll('#site-header button')].find(
+      (item) => item !== el && item.getBoundingClientRect().width,
+    );
+    return [menu && menu.right <= button.left, search && search.getBoundingClientRect().left >= button.right];
+  });
+  expect(bounds).toEqual([true, true]);
+  await outline.click();
+  await expect(outline).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(outline).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('only visible navigation tracks the article, including while the phone drawer is open', async ({ page }) => {
   await page.goto('/post/astro-koharu-guide');
   await observers(page).toBe(1);
