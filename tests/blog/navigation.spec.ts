@@ -183,7 +183,7 @@ test('a closed phone drawer leaves no focus stops or scroll lock behind', async 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
 });
 
-test('failed avatar and external icon requests still leave a usable public profile', async ({ page }) => {
+test('failed avatar and external icon requests still leave a usable public profile', async ({ page, baseURL }) => {
   const links = ['ri:github-fill', 'ri:github-line'].map((icon, index) => ({
     id: String(index),
     icon,
@@ -204,7 +204,13 @@ test('failed avatar and external icon requests still leave a usable public profi
     }),
   );
   await page.route('**/api/site-assets/avatar*', (route) => route.abort());
-  await page.route('**/*iconify*/*', (route) => route.abort());
+  // Iconify can retry against mirrors with unrelated domain names. A real
+  // response from one of them would make the initials check network-dependent.
+  const origin = new URL('/', baseURL).origin;
+  await page.route(
+    (url) => url.origin !== origin,
+    (route) => route.abort(),
+  );
   await page.goto('/en/');
   const rail = page.locator('main .sidebar-profile');
   await expect(rail.locator('.sidebar-monogram')).toHaveText('星');
