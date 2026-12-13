@@ -7,6 +7,7 @@
  * Strategy: One React root → many portals (avoids creating separate React roots per block).
  */
 
+import { rememberReadingPosition } from '@components/theme/reading-position';
 import { setupCollapseAnimations } from '@lib/collapse-animation';
 import {
   scanAudioPlayers,
@@ -19,7 +20,7 @@ import {
   scanVideoPlayers,
   type ToolbarEntry,
 } from '@lib/content-scanner';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AudioPlayer } from './AudioPlayer';
 import { CodeBlockToolbar } from './CodeBlockToolbar';
@@ -46,10 +47,20 @@ export default function ContentEnhancer({
   enableEncryptedBlock = false,
 }: ContentEnhancerProps) {
   const [entries, setEntries] = useState<ToolbarEntry[]>([]);
+  const position = useRef<ReturnType<typeof rememberReadingPosition>>(undefined);
+
+  // A fragment link can land before this idle island loads. Restore once, after
+  // all toolbar portals and infographic placeholders have taken their space.
+  useLayoutEffect(() => {
+    if (!entries.length) return;
+    position.current?.();
+    position.current = undefined;
+  }, [entries]);
 
   const scan = useCallback(() => {
     const container = document.querySelector('.custom-content');
     if (!container) return;
+    const restore = rememberReadingPosition();
 
     const newEntries: ToolbarEntry[] = [
       ...(enableEncryptedBlock ? scanEncryptedPosts(container) : []),
@@ -65,39 +76,27 @@ export default function ContentEnhancer({
     setupCollapseAnimations(container);
 
     if (newEntries.length > 0) {
-      setEntries((prev) => [...prev, ...newEntries]);
+      position.current = restore;
+      // A partial refresh leaves existing mounts marked as enhanced. Keep
+      // their portals alive while dropping mounts replaced by decryption.
+      setEntries((prev) => [...prev.filter((entry) => container.contains(entry.mountPoint)), ...newEntries]);
     }
   }, [enableQuiz, enableEncryptedBlock]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Astro mounts a fresh island on navigation. Only in-place decryption
+    // introduces new blocks without mounting this component again.
     scan();
 
-    // Re-scan on Astro page transitions (skip first fire which overlaps with initial scan)
-    let skipFirst = true;
-    const handlePageLoad = () => {
-      if (skipFirst) {
-        skipFirst = false;
-        return;
-      }
-      requestAnimationFrame(() => {
-        setEntries([]);
-        scan();
-      });
+    let frame = 0;
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(scan);
     };
-
-    // Re-scan after encrypted post is decrypted (new DOM content needs enhancement)
-    const handleDecrypted = () => {
-      requestAnimationFrame(() => {
-        setEntries([]);
-        scan();
-      });
-    };
-
-    document.addEventListener('astro:page-load', handlePageLoad);
-    document.addEventListener('content:decrypted', handleDecrypted);
+    document.addEventListener('content:decrypted', refresh);
     return () => {
-      document.removeEventListener('astro:page-load', handlePageLoad);
-      document.removeEventListener('content:decrypted', handleDecrypted);
+      cancelAnimationFrame(frame);
+      document.removeEventListener('content:decrypted', refresh);
     };
   }, [scan]);
 
