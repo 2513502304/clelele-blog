@@ -210,6 +210,7 @@ export const uiStrings = {
   'gallery.examplesAllPlatforms': '全部平台',
   'gallery.examplesOtherPlatform': '其他平台',
   'gallery.examplesNoMatches': '没有符合当前筛选条件的生成示例。',
+  'gallery.examplesRetry': '加载失败，重试',
   'gallery.like': '点赞',
   'gallery.unlike': '取消点赞',
   'gallery.likeLoginRequired': '使用 GitHub 登录后点赞',

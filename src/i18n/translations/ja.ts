@@ -212,6 +212,7 @@ export const uiStrings: UIStrings = {
   'gallery.examplesAllPlatforms': 'すべてのプラットフォーム',
   'gallery.examplesOtherPlatform': 'その他',
   'gallery.examplesNoMatches': '現在の条件に一致する生成例はありません。',
+  'gallery.examplesRetry': '再読み込み',
   'gallery.like': 'いいね',
   'gallery.unlike': 'いいねを取り消す',
   'gallery.likeLoginRequired': 'GitHub でログインしていいね',
