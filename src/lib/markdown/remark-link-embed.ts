@@ -19,6 +19,7 @@ import sanitizeHtml from 'sanitize-html';
 import type { Parent } from 'unist';
 import { visit } from 'unist-util-visit';
 import { classifyLink, isStandaloneLinkParagraph } from './link-utils';
+import { escapeHtml } from './shoka-renderers';
 
 // ============================================================================
 // OG Data Cache Implementation
@@ -161,10 +162,11 @@ const scraper = metascraper([
  * Uses sanitize-html to ensure security
  */
 function sanitizeText(text: string): string {
+  // Titles also appear inside double-quoted aria-label and alt attributes.
   return sanitizeHtml(text, {
     allowedTags: [],
     allowedAttributes: {},
-  });
+  }).replaceAll('"', '&quot;');
 }
 
 /**
@@ -178,11 +180,8 @@ function sanitizeUrl(url: string): string {
     if (!['http:', 'https:'].includes(parsed.protocol)) {
       return '';
     }
-    // Sanitize the URL string
-    return sanitizeHtml(url, {
-      allowedTags: [],
-      allowedAttributes: {},
-    });
+    // The same literal URL is used in markup, on paper and as a destination.
+    return escapeHtml(url);
   } catch {
     return '';
   }
@@ -353,7 +352,7 @@ function generateLinkPreviewHTML(ogData: OGData): string {
         <h3 class="text-foreground mb-2 line-clamp-2 font-semibold leading-tight">${safeTitle}</h3>
         ${safeDescription ? `<p class="text-muted-foreground mb-3 line-clamp-2 text-sm">${safeDescription}</p>` : ''}
         <div class="text-primary flex items-center gap-1 text-xs">
-          <span class="truncate">${originUrl}</span>
+          <span class="truncate">${safeUrl}</span>
           <svg class="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" viewBox="0 0 12 12"><path fill="currentColor" d="M4 3.5a.5.5 0 0 0-.5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-.25a.75.75 0 0 1 1.5 0V8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h.25a.75.75 0 0 1 0 1.5zm2.75 0a.75.75 0 0 1 0-1.5h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-.69L7.28 5.78a.75.75 0 0 1-1.06-1.06L7.44 3.5z"/></svg> 
         </div>
       </div>
@@ -446,9 +445,12 @@ export function remarkLinkEmbed(options: RemarkLinkEmbedOptions = {}) {
     // Second pass: fetch OG data in parallel for better performance
     const fetchPromises = nodesToReplace.map(async ({ url, type, tweetId, codepen }) => {
       if (type === 'tweet' && enableTweetEmbed && tweetId) {
+        // Preserve a real destination before the portal mounts and on paper.
+        // Use only the numeric status ID, never the original tracking query.
+        const source = `https://x.com/i/status/${tweetId}`;
         return {
           type: 'html' as const,
-          value: `<div data-tweet-embed data-tweet-id="${tweetId}"></div>`,
+          value: `<div data-tweet-embed data-tweet-id="${tweetId}"><a class="tweet-source" data-pagefind-ignore href="${source}" rel="noopener noreferrer">${source}</a></div>`,
         };
       } else if (type === 'codepen' && enableCodePenEmbed && codepen) {
         const html = generateCodePenEmbedHTML(codepen.user, codepen.penId, url);

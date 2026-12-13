@@ -20,7 +20,7 @@ function TweetEmbed({ tweetId, unavailable }: TweetEmbedProps) {
 
   const theme = isDark ? 'dark' : 'light';
   return (
-    <div className="not-prose my-6 flex justify-center" data-theme={theme}>
+    <div className="not-prose flex justify-center" data-theme={theme}>
       <Tweet id={tweetId} components={components} fallback={<output aria-busy="true">{t('embed.loadingTweet')}</output>} />
     </div>
   );
