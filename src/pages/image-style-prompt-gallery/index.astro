@@ -3,8 +3,8 @@ import HomeSider from '@components/layout/HomeSider.astro';
 import StyleGalleryBrowser from '@components/style-gallery/StyleGalleryBrowser';
 import StyleGalleryStorageHints from '@components/style-gallery/StyleGalleryStorageHints.astro';
 import Cover from '@components/ui/cover/Cover.astro';
-import { GALLERY_INITIAL_CARD_COUNT } from '@constants/pagination';
 import { CONTENT_PADDING } from '@constants/layout';
+import { GALLERY_INITIAL_CARD_COUNT } from '@constants/pagination';
 import { siteConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
@@ -20,7 +20,11 @@ export const prerender = false;
 const locale = getLocaleFromUrl(Astro.url.pathname);
 const gallery = await getStyleGalleryData();
 const total = gallery.items.length;
-const initial = { items: toStyleGalleryCardDataList(gallery, 0, GALLERY_INITIAL_CARD_COUNT), total, revision: gallery.updatedAt };
+const initial = {
+  items: toStyleGalleryCardDataList(gallery, 0, GALLERY_INITIAL_CARD_COUNT),
+  total,
+  revision: gallery.updatedAt,
+};
 const title = `${t(locale, 'gallery.title')} | ${siteConfig.title}`;
 const description = t(locale, 'gallery.description');
 const galleryBasePath = localizedPath('/image-style-prompt-gallery', locale);

@@ -28,7 +28,7 @@ test('a source page includes noncontiguous stack members and the full directory,
       .map((row) => row.id),
     ['image-0', 'image-30'],
   );
-  const next = overviewPage(all, first.next!, first.revision);
+  const next = overviewPage(all, first.next, first.revision);
   assert.equal(next.next, null);
   assert.deepEqual(
     new Set([...unpackOverview(first.payload), ...unpackOverview(next.payload)].map((r) => r.id)),

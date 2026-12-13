@@ -13,6 +13,7 @@ export default defineConfig({
     'gallery-scroll-cache.spec.ts',
     'gallery-scroll-layout.spec.ts',
     'gallery-original-position.spec.ts',
+    'overview-recovery.spec.ts',
     'shared-image-expiry.spec.ts',
     'example-preview-loading.spec.ts',
     'appearance-help.spec.ts',
@@ -37,6 +38,7 @@ export default defineConfig({
         'example-preview-loading.spec.ts',
         'gallery-scroll-layout.spec.ts',
         'gallery-original-position.spec.ts',
+        'overview-recovery.spec.ts',
         'appearance.spec.ts',
         'banner-atmosphere.spec.ts',
         'banner-ambient-light.spec.ts',
@@ -51,6 +53,8 @@ export default defineConfig({
     },
   ],
   webServer: {
+    // Use the same toolbar-free, analytics-free dev build as the blog suite.
+    env: { BLOG_E2E: '1' },
     command:
       'node --import ./tests/style-gallery/generation-fixture.mjs node_modules/astro/astro.js dev --host 127.0.0.1 --port 4340',
     url: 'http://127.0.0.1:4340',

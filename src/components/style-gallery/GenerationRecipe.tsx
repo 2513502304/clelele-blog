@@ -1,4 +1,4 @@
-import { generationCaption, type GenerationSettings } from '@lib/style-gallery-generation-settings';
+import { type GenerationSettings, generationCaption } from '@lib/style-gallery-generation-settings';
 import type { ReactNode } from 'react';
 import { CopyButton } from '../markdown/shared/CopyButton';
 import { GenerationDetails, studioLanguage } from './StyleGalleryGenerationFields';

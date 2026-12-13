@@ -1,5 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "playwright.*.config.ts",
+    "tests/**/*.spec.ts",
+    "tests/style-gallery/generation-fixture.mjs",
+    "tests/style-gallery/shared-image-harness.tsx",
+    "src/components/markdown/viewer-directive.ts",
+    "src/dev/{design-lab,gallery-card-lab,sidebar-lab}.astro",
+    "cloudflare/pages-entry.mjs"
+  ],
   "ignoreExportsUsedInFile": {
     "interface": true,
     "type": true

@@ -38,11 +38,11 @@ import {
 } from 'react-icons/ri';
 import type { StyleGalleryExample, StyleGalleryImageRef } from '@/types/style-gallery';
 import { DiscardOutputAction } from './DiscardOutputAction';
+import { GenerationRecipe } from './GenerationRecipe';
 import { GenerationFields, studioLanguage } from './StyleGalleryGenerationFields';
 import { GenerationViewer } from './StyleGalleryGenerationViewer';
-import { GenerationRecipe } from './GenerationRecipe';
-import { useStudioOriginal, useThumbnail, type Thumbnails } from './useStudioReviewImage';
 import { OutputStrip } from './StyleGalleryOutputStrip';
+import { type Thumbnails, useStudioOriginal, useThumbnail } from './useStudioReviewImage';
 import './gallery-generator.css';
 
 interface Props {

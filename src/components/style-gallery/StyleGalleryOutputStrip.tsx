@@ -1,9 +1,8 @@
+import type { GenerationPlatform } from '@lib/style-gallery-generation-settings';
 import { useEffect, useRef } from 'react';
 import { RiCheckLine } from 'react-icons/ri';
 import { studioLanguage } from './StyleGalleryGenerationFields';
-
-import type { GenerationPlatform } from '@lib/style-gallery-generation-settings';
-import { useThumbnail, type Thumbnails, type ThumbnailProps } from './useStudioReviewImage';
+import { type ThumbnailProps, type Thumbnails, useThumbnail } from './useStudioReviewImage';
 
 function StripImage(props: ThumbnailProps) {
   const src = useThumbnail(props);
