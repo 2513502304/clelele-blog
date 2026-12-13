@@ -165,3 +165,44 @@ test('a frame change from the reader or a second tab keeps the current paragraph
   await expect.poll(drift).toBeLessThan(3);
   await other.close();
 });
+
+test('title backings follow the chosen ink, without making a short crop taller or changing the picture', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('appearance-reading', JSON.stringify({ fontSize: 130, scaleVersion: 2 }));
+  });
+  await page.goto('/post/astro-koharu-guide');
+  const panel = await bannerSettings(page);
+  await page.evaluate(() => document.fonts.ready);
+  const banner = page.locator('.site-banner');
+  const art = banner.locator('img.banner-image');
+  const initialHeight = await banner.evaluate((el) => el.clientHeight);
+  const filter = await art.evaluate((el) => getComputedStyle(el).filter);
+  const paper = (selector: string) =>
+    page.locator(`${selector} .banner-copy`).evaluate((el) => {
+      const style = getComputedStyle(el, '::before');
+      return [style.content, style.backgroundColor, style.filter, style.outlineStyle];
+    });
+  expect((await paper('.site-banner'))[0]).toBe('none');
+  await panel.locator('[data-banner-frame="compact"]').click();
+  expect(await banner.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(initialHeight);
+  expect((await paper('.site-banner'))[2]).toContain('blur');
+  await panel.locator('summary').filter({ hasText: '标题排印' }).click();
+  const backing = panel.getByRole('combobox', { name: '文字底衬' });
+  const ink = panel.getByRole('combobox', { name: '文字颜色' });
+  await backing.selectOption('paper');
+  await ink.selectOption('white');
+  const card = await paper('.site-banner');
+  expect(card[3]).toBe('solid');
+  expect(await paper('.scenery-type-sample')).toEqual(card);
+  expect(await paper('.scenery-preview')).toEqual(card);
+  await ink.selectOption('ink');
+  expect((await paper('.site-banner'))[1]).not.toBe(card[1]);
+  await backing.selectOption('none');
+  expect((await paper('.site-banner'))[0]).toBe('none');
+  await backing.selectOption('soft');
+  expect((await paper('.site-banner'))[2]).toContain('blur');
+  await expect(art).toHaveCSS('filter', filter);
+  await panel.getByRole('spinbutton', { name: '文字不透明度', exact: true }).fill('0');
+  await expect(banner.locator('.banner-copy')).toHaveCSS('visibility', 'hidden');
+});

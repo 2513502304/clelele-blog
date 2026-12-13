@@ -35,6 +35,7 @@ export const SCENERY_RULES = {
   textSpacing: { default: 5, min: 0, max: 12, step: 1 },
   textShadow: { default: 30, min: 0, max: 100, step: 1 },
   textColor: { default: 'theme', values: ['white', 'ink', 'theme'] },
+  textBackdrop: { default: 'auto', values: ['auto', 'soft', 'paper', 'none'] },
   textFont: { default: 'theme', values: ['theme', 'round', 'serif'] },
   effect: { default: 'sakura', values: ['none', 'sakura', 'snow', 'rain', 'fireflies', 'stars', 'leaves', 'bokeh', 'aurora'] },
   idleSeconds: { default: 15, min: 0, max: 120, step: 1 },
@@ -81,7 +82,7 @@ export function setSceneryPreferences(input: SceneryPreferences) {
   // Only the frame and title metrics can reflow the page. Light and filter
   // sliders remain free of geometry reads during a drag.
   const previous = window.__sceneryPreferences;
-  const resize = (['frame', 'textFont', 'textSize', 'textSpacing', 'textWeight'] as const).some(
+  const resize = (['frame', 'textBackdrop', 'textFont', 'textSize', 'textSpacing', 'textWeight'] as const).some(
     (key) => previous?.[key] !== values[key],
   );
   const restore = resize ? rememberReadingPosition() : undefined;

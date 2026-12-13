@@ -63,6 +63,8 @@ const zh = {
   textFont: '为横幅标题单独选择跟随主题、圆体或衬线字体。不改变正文；字形取决于设备已有字体。',
   textWeight: '调整横幅标题笔画粗细。常规较轻，特粗更醒目；实际支持的字重取决于字体。',
   textColor: '横幅标题使用白色、墨色或当前主题正文色。可配合遮罩、阴影和不透明度保持对比度。',
+  textBackdrop:
+    '「自动」保留舒展横幅原来的样式，在适中和紧凑横幅上加柔光。柔光边缘渐淡，书笺带细边框。底色随文字明暗切换。选择无底衬可直接透出图片。',
   textSpacing: '调整横幅标题字距，单位为 1/100 em。越大字间更疏，0 为不额外加间距；长标题可能因此换行。',
   textShadow: '增强横幅标题背后的阴影。越大阴影越明显，0% 关闭；不影响正文的文字柔光。',
   effect: '选择樱花、雪、雨、萤火、星光、落叶、光斑或极光。装饰层不拦截点击，后台和减少动态效果时暂停；关闭可停止绘制。',
@@ -162,6 +164,8 @@ const en: Record<HelpKey, string> = {
   textFont: 'Banner-only theme, rounded or serif typeface. Body text is unaffected; glyphs depend on installed fonts.',
   textWeight: 'Banner title stroke weight, from regular to extra bold. Supported weights depend on the font.',
   textColor: 'White, ink or current theme text color for the banner. Combine with mask, shadow and opacity for contrast.',
+  textBackdrop:
+    'Auto keeps the original Full banner and adds a soft glow to Mid and Slim. Bookplate frames the title with a fine rule. The backing adapts to the text color. None leaves the image clear.',
   textSpacing: 'Extra banner title spacing in 1/100 em. Higher is wider; 0 adds none. Wider spacing may wrap long titles.',
   textShadow: 'Banner title shadow strength. Higher is stronger, 0% off. Content text halos are independent.',
   effect:
@@ -250,6 +254,8 @@ const ja: Record<HelpKey, string> = {
   textFont: 'バナー専用のテーマ字体・丸字・セリフ体です。本文は変わらず、字形は端末のフォントによります。',
   textWeight: 'バナータイトルの線の太さです。標準から極太へ変化し、対応する太さはフォントによります。',
   textColor: 'バナー文字を白・墨色・テーマ本文色から選びます。マスク・影・不透明度と合わせて読みやすさを調整します。',
+  textBackdrop:
+    '自動では標準のバナーはそのまま、中間と低めにはぼかしを加えます。蔵書票は細い罫線で囲みます。背景色は文字の明るさに合わせて変わります。なしを選ぶと画像がそのまま見えます。',
   textSpacing:
     'バナー文字の追加間隔です。単位は1/100 emで、大きいほど広く、0は追加なしです。長いタイトルは折り返すことがあります。',
   textShadow: 'バナー文字の影です。大きいほど目立ち、0% はオフです。本文の柔らかな光は別の設定です。',

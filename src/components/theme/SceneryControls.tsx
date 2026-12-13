@@ -160,6 +160,18 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
       </div>
     );
   }
+  // Keep a sample beside the typography controls, even after the full crop
+  // preview has scrolled away. Both use the same decoded image and CSS.
+  const artwork = (
+    <>
+      {preview.src && <img className="banner-image" src={preview.src} alt="" />}
+      <div className="banner-mask" />
+      <div className="banner-tint" />
+      <div className="banner-copy">
+        <h1>{preview.title}</h1>
+      </div>
+    </>
+  );
   return (
     <div className="scenery-controls">
       {tab === 'banner' ? (
@@ -194,16 +206,11 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
           <div className="scenery-preview-strip" data-compact={compact} data-enlarged={enlarged}>
             <div
               id="scenery-preview"
-              className="scenery-preview"
+              className="scenery-preview scenery-miniature"
               aria-hidden="true"
               style={{ aspectRatio: preview.ratio, '--preview-ratio': preview.ratio } as CSSProperties}
             >
-              {preview.src && <img className="banner-image" src={preview.src} alt="" />}
-              <div className="banner-mask" />
-              <div className="banner-tint" />
-              <div className="banner-copy">
-                <h1>{preview.title}</h1>
-              </div>
+              {artwork}
               <div className="banner-edge-preview" />
               {!compact && preview.ratio < 4 && <span className="scenery-preview-label">{copy.preview}</span>}
             </div>
@@ -305,6 +312,10 @@ export function SceneryControls({ tab, lang }: { tab: 'banner' | 'effects'; lang
               <RiAddLine aria-hidden="true" />
             </summary>
             <div className="scenery-group-body">
+              <div className="scenery-miniature scenery-type-sample" aria-hidden="true">
+                {artwork}
+              </div>
+              {choice('textBackdrop')}
               {numeric('textOpacity')}
               {numeric('textSize')}
               {choice('textFont')}

@@ -1,3 +1,5 @@
+@import "./banner-lettering.css";
+
 /* These layers apply only to covers, never to Gallery originals or the site navigation. */
 .site-banner {
   isolation: isolate;
@@ -42,7 +44,9 @@
    when a short viewport brings them up to the title. */
 @media screen and (max-height: 600px) {
   .site-banner .banner-meta {
-    max-width: calc(100% - 3.25rem);
+    /* Reserve the button column once, even when a backing has already
+       shrunk the text box to the width of its content. */
+    max-width: min(100%, calc(100vw - 5.75rem));
     gap: 0.45rem 0.6rem;
     text-align: center;
     text-wrap: balance;
@@ -114,8 +118,12 @@
 }
 /* Pale mist and light ink need local contrast, without darkening the artwork
    or replacing the reader's chosen text color. Feather the backing at every edge. */
-:root[data-scene-mask-style="mist"][data-scene-text-color="white"] .banner-copy h1,
-:root.dark[data-scene-mask-style="mist"][data-scene-text-color="theme"] .banner-copy h1 {
+:root[data-scene-frame="full"][data-scene-text-backdrop="auto"][data-scene-mask-style="mist"]:is(
+    [data-scene-text-color="white"],
+    .dark[data-scene-text-color="theme"]
+  )
+  .banner-copy
+  h1 {
   position: relative;
   isolation: isolate;
   &::before {

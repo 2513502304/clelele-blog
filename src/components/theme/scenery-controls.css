@@ -5,7 +5,7 @@
   display: grid;
   gap: var(--scenery-gap);
 }
-.scenery-preview {
+.scenery-miniature {
   position: relative;
   isolation: isolate;
   aspect-ratio: 3;
@@ -16,22 +16,28 @@
     inset 0 0 0 1px rgb(255 255 255 / 20%),
     0 6px 16px rgb(0 0 0 / 8%);
 }
-.scenery-preview > img {
+.scenery-miniature > img {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.scenery-preview .banner-copy {
+.scenery-miniature .banner-copy {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   padding: 0 16px;
 }
-.scenery-preview .banner-copy h1 {
-  font-size: calc(clamp(9px, 64px / var(--preview-ratio), 15px) * var(--scene-text-size, 100) / 100);
+.scenery-miniature .banner-copy h1 {
+  font-size: calc(clamp(9px, 64px / var(--preview-ratio, 3), 15px) * var(--scene-text-size, 100) / 100);
   text-align: center;
+}
+.scenery-type-sample {
+  width: 100%;
+  min-width: 0;
+  max-height: 112px;
+  margin-bottom: 4px;
 }
 /* Preserve the exact cover crop but leave the first choices in reach on portrait screens. */
 .scenery-preview-strip[data-compact="true"] {

@@ -76,7 +76,7 @@ html:is([data-scene-ambient-light="halo"], [data-scene-ambient-light="wash"]):ha
   --ambient-surface: calc(var(--scene-light-surface, 35) / 100);
   --ambient-halo: calc(var(--scene-light-text-shadow, 20) / 100);
   .site-banner {
-    mask-image: linear-gradient(#000 calc(100% - 100px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - var(--cover-fade, 100px)), transparent);
   }
   main .shadow-box.bg-gradient-start {
     background: transparent;
