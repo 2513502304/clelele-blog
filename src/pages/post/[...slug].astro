@@ -28,6 +28,7 @@ import { Comment } from '@/components/comment';
 import EditButton from '@/components/EditButton';
 import { defaultLocale, getLocaleFromUrl, getLocaleLabel, localizedPath, t } from '@/i18n';
 import { extractTextFromMarkdown } from '@/lib/sanitize';
+import '@/styles/theme/article-print.css';
 
 export async function getStaticPaths() {
   const postCollections = await getSortedPosts(defaultLocale);
@@ -49,6 +50,8 @@ const isFallback = getPostLocale(post) !== locale;
 const canonicalUrl = isFallback
   ? new URL(localizedPath(`/post/${encodeSlug(getPostSlug(post))}`, defaultLocale), Astro.site).href
   : undefined;
+// A paper copy should point to the public article, including on translated fallback pages.
+const printUrl = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site).href;
 const { Content } = await post.render();
 const { title, categories = [], tags = [], date, math: postMath, keywords: postKeywords = [] } = post?.data ?? {};
 // KaTeX CSS: only load when global enableMath is on AND post hasn't opted out.
@@ -161,7 +164,12 @@ if (post.data.description) {
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
   {hasMath && <link slot="head" rel="stylesheet" href="/katex/katex.min.css" />}
   <TwoColumnLayout post={post}>
-    <Cover slot="cover" data={post} />
+    <Cover slot="cover" data={post}>
+      <a slot="imprint" class="article-imprint hidden" href={printUrl} data-pagefind-ignore>
+        <strong>{siteConfig.name}</strong>
+        <span>{printUrl}</span>
+      </a>
+    </Cover>
     <HomeSider slot="sider" type={HomeSiderType.POST} post={post} />
     <div class={`shadow-box bg-gradient-start flex flex-col gap-2 ${CONTENT_PADDING.standard}`}>
       <!-- Breadcrumb Navigation -->
