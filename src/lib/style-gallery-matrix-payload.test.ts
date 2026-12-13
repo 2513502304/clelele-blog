@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StyleGalleryCardData } from '@/types/style-gallery';
+import { getMatrixDates } from './style-gallery';
 import { packMatrix, unpackMatrix } from './style-gallery-matrix-payload';
 
 const group = {
@@ -34,4 +35,14 @@ test('the matrix keeps ordered display and lightbox fields without transmitting 
   assert.doesNotMatch(payload, /only for the preview list/);
   assert.deepEqual(unpackMatrix(payload), items);
   assert.deepEqual(unpackMatrix(packMatrix([])), []);
+});
+
+test('calendar days follow the catalog snapshot and the Shanghai midnight boundary', () => {
+  const item = { ...group, promptExcerpt: 'preview' };
+  const entries = [item, { ...item, date: '2026-10-01T15:59:59Z' }, { ...item, date: '2026-10-02T02:30:00Z' }];
+  const dates = getMatrixDates(entries);
+  assert.deepEqual(dates, ['2026-10-02', '2026-10-01']);
+  assert.equal(getMatrixDates(entries), dates);
+  assert.deepEqual(getMatrixDates([{ ...item, date: '2026-11-03T16:00:00Z' }]), ['2026-11-04']);
+  assert.deepEqual(getMatrixDates([]), []);
 });

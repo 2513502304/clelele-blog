@@ -4,7 +4,7 @@ import StyleGalleryVisualFilter, {
   type StyleGalleryVisualFilterLabels,
 } from '@components/style-gallery/StyleGalleryVisualFilter';
 import { Icon } from '@iconify/react';
-import { createStyleGalleryDateRangeMatcher, getStyleGalleryDateKey } from '@lib/style-gallery-date-range';
+import { createStyleGalleryDateRangeMatcher } from '@lib/style-gallery-date-range';
 import type { StyleGalleryDateRangeLabels } from '@lib/style-gallery-date-range-labels';
 import { getStyleGallerySourceThumbnail } from '@lib/style-gallery-image-key';
 import {
@@ -39,6 +39,7 @@ import { GalleryTagEditor, GalleryTagFilter } from './StyleGalleryTags';
 
 interface StyleGalleryImageIndexProps {
   matrix: string;
+  availableDateKeys: readonly string[];
   galleryBasePath: string;
   locale: string;
   labels: StyleGalleryImageIndexLabels;
@@ -86,6 +87,7 @@ function reportUrlStateError(error: unknown) {
  */
 function StyleGalleryImageIndexContent({
   matrix,
+  availableDateKeys,
   galleryBasePath,
   locale,
   labels,
@@ -115,10 +117,6 @@ function StyleGalleryImageIndexContent({
     examples: labels.sortExampleCount,
     likes: labels.sortLikeCount,
   };
-  const availableDateKeys = useMemo(
-    () => [...new Set(items.map((item) => getStyleGalleryDateKey(item.date)).filter((date): date is string => date !== null))],
-    [items],
-  );
   const matchesDateRange = useMemo(
     () => createStyleGalleryDateRangeMatcher({ from: dateFrom, to: dateTo }),
     [dateFrom, dateTo],
@@ -142,9 +140,15 @@ function StyleGalleryImageIndexContent({
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = normalize(query);
-    const filtered = items.filter((item) => {
+    // The catalog already has the default order. Keep its identity through
+    // tag hydration and never reverse the shared array in place.
+    if (!normalizedQuery && !tag && !dateFrom && !dateTo && !visualMatches && sortKey === 'default') {
+      return sortDirection === 'asc' ? items : [...items].reverse();
+    }
+    const normalizedTag = normalizeGalleryTag(tag);
+    const sorted = items.filter((item) => {
       const itemTags = tagIndex.items[item.slug] ?? [];
-      if (tag && !itemTags.includes(normalizeGalleryTag(tag))) return false;
+      if (tag && !itemTags.includes(normalizedTag)) return false;
       const matchesQuery = tagQuery
         ? galleryTagMatches(itemTags, normalizedQuery)
         : !normalizedQuery ||
@@ -152,7 +156,6 @@ function StyleGalleryImageIndexContent({
           (promptSearchIndex ? promptSearchIndex[item.slug]?.includes(normalizedQuery) : promptSearchStatus !== 'failed');
       return matchesQuery && matchesDateRange(item.date) && (visualMatches === null || visualMatches.has(item.slug));
     });
-    const sorted = [...filtered];
 
     if (sortKey !== 'default') {
       sorted.sort((a, b) => {
@@ -165,6 +168,8 @@ function StyleGalleryImageIndexContent({
 
     return sortDirection === 'desc' ? sorted.reverse() : sorted;
   }, [
+    dateFrom,
+    dateTo,
     tagIndex,
     tag,
     tagQuery,
@@ -235,8 +240,9 @@ function StyleGalleryImageIndexContent({
     void setSortState({ sort: nextSortKey, dir: getStyleGalleryDefaultSortDirection(nextSortKey) }).catch(reportUrlStateError);
   }
 
+  const visibleSlugs = useMemo(() => visibleItems.map((item) => item.slug), [visibleItems]);
   const tagSelection = useGalleryTagSelection(
-    visibleItems.map((item) => item.slug),
+    visibleSlugs,
     locale,
     (Boolean(query.trim()) &&
       ((!tagQuery && (promptSearchStatus === 'idle' || promptSearchStatus === 'loading')) ||

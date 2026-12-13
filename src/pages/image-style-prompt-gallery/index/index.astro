@@ -7,7 +7,7 @@ import { CONTENT_PADDING } from '@constants/layout';
 import { siteConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
-import { getStyleGalleryData, toStyleGalleryCardDataList } from '@lib/style-gallery';
+import { getMatrixDates, getStyleGalleryData, toStyleGalleryCardDataList } from '@lib/style-gallery';
 import { Icon } from 'astro-icon/components';
 import { getLocaleFromUrl, localizedPath, t } from '@/i18n';
 import { createStyleGalleryDateRangeLabels } from '@/lib/style-gallery-date-range-labels';
@@ -71,6 +71,7 @@ setStyleGalleryPageCacheHeaders(Astro.response.headers, [STYLE_GALLERY_LIST_CACH
       <StyleGalleryImageIndex
         client:load
         matrix={matrix}
+        availableDateKeys={getMatrixDates(gallery.items)}
         galleryBasePath={galleryBasePath}
         locale={locale}
         labels={labels}
