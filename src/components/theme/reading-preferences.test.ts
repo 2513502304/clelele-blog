@@ -37,6 +37,7 @@ test('old profiles retain their scale and new layout fields default to the exist
     ...expected,
     measure: 'full',
     paragraphs: 'normal',
+    code: 'scroll',
     tracking: 'normal',
     sheet: 'clear',
     texture: 'theme',
@@ -48,6 +49,7 @@ test('old profiles retain their scale and new layout fields default to the exist
     normalizeReadingPreferences({
       measure: '10px',
       paragraphs: -1,
+      code: 'pre-wrap',
       tracking: 'initial',
       sheet: {},
       texture: 'url(example)',
@@ -70,6 +72,7 @@ test('reading presets are unique, bounded and reversible without changing indepe
     chapter: 'folio',
     cards: 'album',
     toolbar: 'mobile',
+    code: 'wrap',
   });
   assert.equal(new Set(READING_PRESETS.map(({ id }) => id)).size, READING_PRESETS.length);
   assert.equal(matchesLayout(DEFAULT_READING, READING_PRESETS[0].layout), true);
@@ -86,11 +89,18 @@ test('reading presets are unique, bounded and reversible without changing indepe
 });
 
 test('reading sets are distinct and round-trip without adopting toolbar or accessibility choices', () => {
-  const previous = { ...DEFAULT_READING, toolbar: 'compact', transparency: 'solid', motion: 'reduced' } as const;
+  const previous = {
+    ...DEFAULT_READING,
+    code: 'mobile',
+    toolbar: 'compact',
+    transparency: 'solid',
+    motion: 'reduced',
+  } as const;
   for (const { set } of APPEARANCE_SETS) {
     const next = normalizeReadingPreferences({ ...previous, ...set.reading });
     assert.deepEqual(captureSet(set.palette, next), set);
     assert.equal(next.motion, 'reduced');
+    assert.equal(next.code, 'mobile');
     assert.equal(next.toolbar, 'compact');
     assert.equal(next.transparency, 'solid');
     assert.equal(APPEARANCE_SETS.filter((other) => matchesSet(other.set, set)).length, 1);

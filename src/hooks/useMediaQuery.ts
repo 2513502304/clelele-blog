@@ -72,6 +72,17 @@ function subscribeToReading(callback: () => void) {
   return () => window.removeEventListener('reading-change', callback);
 }
 
+/** Match the pre-paint code styles when a reader opens a fullscreen listing. */
+export function useCodeWrapping(): boolean {
+  const phone = useIsMobile();
+  const mode = useSyncExternalStore(
+    subscribeToReading,
+    () => document.documentElement.dataset.readingCode,
+    () => 'scroll',
+  );
+  return mode === 'wrap' || (mode === 'mobile' && phone);
+}
+
 /** Either the operating system or the blog's reading panel can opt out of motion. */
 export function usePrefersReducedMotion(): boolean {
   const system = useMediaQuery('(prefers-reduced-motion: reduce)');

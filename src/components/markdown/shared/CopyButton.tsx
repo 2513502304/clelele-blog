@@ -10,7 +10,8 @@ import { RiErrorWarningLine, RiFileCopyLine } from 'react-icons/ri';
 import { CheckIcon } from './icons';
 
 interface CopyButtonProps {
-  text: string;
+  /** Resolve large sources on click, synchronously within the clipboard gesture. */
+  text: string | (() => string);
   className?: string;
   showLabel?: boolean;
 }
@@ -25,7 +26,7 @@ export function CopyButton({ text, className, showLabel }: CopyButtonProps) {
     <span className="relative inline-flex">
       <button
         type="button"
-        onClick={() => copy(text)}
+        onClick={() => copy(typeof text === 'function' ? text() : text)}
         className={cn(
           'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
           'hover:bg-accent hover:text-accent-foreground active:scale-95',

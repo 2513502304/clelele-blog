@@ -11,6 +11,34 @@ test.afterEach(async ({ page }) => {
   expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
 });
 
+test('highlighted code keeps readable text contrast in both color schemes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/post/astro-koharu-guide', { waitUntil: 'domcontentloaded' });
+    if (colorScheme === 'dark') await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+    const ratios = await page.locator('article.prose pre.astro-code code span[style]').evaluateAll((nodes) => {
+      const luminance = (color: string) => {
+        const [r, g, b] =
+          color.match(/\d+/g)?.map((component) => {
+            const x = Number(component) / 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          }) ?? [];
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      // Compare one real token per Shiki style against the block it belongs to.
+      const samples = new Map(nodes.map((node) => [node.getAttribute('style'), node]));
+      return Array.from(samples.values(), (node) => {
+        const foreground = luminance(getComputedStyle(node).color);
+        const background = luminance(getComputedStyle(node.closest('pre') as HTMLElement).backgroundColor);
+        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+      });
+    });
+    expect(ratios.length).toBeGreaterThan(5);
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test.describe('base article markup', () => {
   test.use({ javaScriptEnabled: false });
   test('an article summary can be read before scripts load', async ({ page }) => {
@@ -100,6 +128,21 @@ test('code tools stay visible offline, announce clipboard failures and copy the 
     if (new URL(request.url()).hostname.includes('iconify')) icons.push(request.url());
   });
   await page.addInitScript(() => {
+    if (window !== window.top) return;
+    // The inline toolbar can copy plain text without serializing any
+    // highlighted markup. Only the requested viewer needs that HTML.
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    const read = html?.get;
+    if (!read) throw new Error('Missing innerHTML getter');
+    let listings = 0;
+    Object.defineProperty(window, 'serializedListings', { get: () => listings });
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...html,
+      get() {
+        if (this.matches('.code-block-wrapper pre > code')) listings++;
+        return read.call(this);
+      },
+    });
     let denied = true;
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -131,10 +174,12 @@ test('code tools stay visible offline, announce clipboard failures and copy the 
   await page.keyboard.press('Space');
   await expect(block.getByRole('status')).toHaveText('Copied');
   expect(await page.evaluate(() => Reflect.get(window, 'copiedText'))).toBe(source);
+  expect(await page.evaluate(() => Reflect.get(window, 'serializedListings'))).toBe(0);
   await full.first().focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Full screen' });
   await expect(dialog.locator('pre code')).toHaveText(source ?? '');
+  expect(await page.evaluate(() => Reflect.get(window, 'serializedListings'))).toBe(1);
   const close = dialog.getByRole('button', { name: 'Close' });
   await expect(close.locator('svg')).toBeVisible();
   await expect

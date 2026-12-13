@@ -22,6 +22,7 @@ const readingLabels = {
       measure: ['正文宽度', '自适应', '书页', '窄栏'],
       tracking: ['正文字距', '常规', '舒展', '疏朗'],
       paragraphs: ['段落间距', '紧凑', '常规', '宽松'],
+      code: ['代码长行', '横向滚动', '小屏换行', '始终换行'],
       sheet: ['阅读底色', '透出背景', '半透纸面', '实色纸面'],
       texture: ['纸张纹理', '跟随主题', '素面', '横线', '方格', '点阵'],
       toolbar: ['悬浮工具栏', '默认展开', '手机收起', '默认收起', '随阅读隐去'],
@@ -45,6 +46,7 @@ const readingLabels = {
       measure: ['Text width', 'Auto', 'Book', 'Narrow'],
       tracking: ['Letter spacing', 'Normal', 'Relaxed', 'Wide'],
       paragraphs: ['Paragraph gap', 'Tight', 'Normal', 'Open'],
+      code: ['Long code lines', 'Scroll sideways', 'Wrap on phones', 'Always wrap'],
       sheet: ['Reading surface', 'Transparent', 'Translucent', 'Paper'],
       texture: ['Paper texture', 'Theme', 'Plain', 'Ruled', 'Grid', 'Dots'],
       toolbar: ['Toolbar', 'Start open', 'Fold on phones', 'Start folded', 'Auto-hide on scroll'],
@@ -68,6 +70,7 @@ const readingLabels = {
       measure: ['本文の幅', '自動', '書籍', '狭め'],
       tracking: ['文字間隔', '標準', 'やや広め', '広め'],
       paragraphs: ['段落の間隔', '狭め', '標準', '広め'],
+      code: ['コードの長い行', '横スクロール', 'スマホで折り返す', '常に折り返す'],
       sheet: ['本文の背景', '透明', '半透明の紙', '不透明な紙'],
       texture: ['紙の模様', 'テーマに従う', '無地', '横罫', '方眼', 'ドット'],
       toolbar: ['ツールバー', '展開', 'スマホで閉じる', '折りたたむ', '読書中は隠す'],
@@ -195,6 +198,7 @@ export function ReadingControls({
       {choice('measure')}
       {choice('tracking')}
       {choice('paragraphs')}
+      {choice('code')}
       {choice('sheet')}
       {choice('texture')}
       <div className="appearance-section-label">
