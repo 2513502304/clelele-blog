@@ -78,11 +78,13 @@ function useQuietTools(enabled: boolean) {
     let anchor = Math.max(0, window.scrollY);
     let tucked = false;
     let last = anchor;
-    const unsubscribe = pageScroll.subscribe(() => {
-      const y = Math.max(0, pageScroll.getSnapshot().scrollY);
-      if (y === last) return;
-      last = y;
+    const update = () => {
+      const y = Math.max(0, window.scrollY);
       const reading = y > 96 && y + window.innerHeight < document.documentElement.scrollHeight - 48;
+      // A taller viewport can expose the footer without moving the document.
+      // Only scroll travel can hide the tools, but either event can reveal them.
+      if (y === last && (reading || !tucked)) return;
+      last = y;
       const hide = reading && (tucked ? y > anchor - 8 : y >= anchor + 24);
       if (hide !== tucked) {
         tucked = hide;
@@ -91,9 +93,12 @@ function useQuietTools(enabled: boolean) {
       } else {
         anchor = tucked ? Math.max(anchor, y) : Math.min(anchor, y);
       }
-    });
+    };
+    const unsubscribe = pageScroll.subscribe(update);
+    window.addEventListener('resize', update);
     return () => {
       unsubscribe();
+      window.removeEventListener('resize', update);
       page.removeAttribute('data-quiet-tools');
     };
   }, [enabled]);

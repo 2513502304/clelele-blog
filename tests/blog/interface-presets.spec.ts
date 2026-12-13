@@ -330,6 +330,34 @@ test('auto-hide clears both corners over a real title and reveals the tools on r
   await expect(wake).toHaveCSS('opacity', '1');
 });
 
+test('a taller viewport can reach the end of an article without another scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    localStorage.setItem('appearance-reading', JSON.stringify({ scaleVersion: 2, toolbar: 'auto' }));
+  });
+  await page.goto('/en/post/getting-started');
+  const toggle = page.locator('[data-toolbar-toggle]');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.code-block-wrapper button').first()).toBeVisible();
+  // Isolate a height change from the responsive cover and lazy badge images.
+  await page.locator('.site-banner').evaluate((el) => {
+    el.style.height = '220px';
+  });
+  await page.locator('article.prose').evaluate((el) => {
+    el.style.minHeight = '2200px';
+  });
+  const initial = await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo({ top: document.documentElement.scrollHeight - innerHeight - 180, behavior: 'instant' });
+    return window.scrollY;
+  });
+  await expect(toggle).toHaveCSS('opacity', '0');
+  await page.setViewportSize({ width: 390, height: 790 });
+  await expect(toggle).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => window.scrollY)).toBe(initial);
+});
+
 test('auto-hide respects keyboard focus, the pinned article header and always-visible characters', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.addInitScript(() => {
