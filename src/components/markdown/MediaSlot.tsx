@@ -1,8 +1,9 @@
+import { ErrorBoundary } from '@components/common/ErrorBoundary';
 import { rememberReadingPosition } from '@components/theme/reading-position';
 import { useTranslation } from '@hooks/useTranslation';
 import type { BgmAudioGroup } from '@lib/config/types';
 import { onApproach } from '@lib/on-approach';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AudioPlayer, PlaylistPlayer } from './AudioPlayer';
 import type { VideoPlayer } from './VideoPlayer';
@@ -58,12 +59,34 @@ export function MediaSlot(props: Props) {
     restore.current = undefined;
   }, [runtime]);
 
+  function notice(content: ReactElement) {
+    return props.type === 'bgm' ? props.panel && createPortal(content, props.panel) : content;
+  }
+
+  function failure(onRetry: () => void, reload = false) {
+    return notice(
+      <div className="audio-player audio-player-error" role="alert">
+        <span>{t('audio.playerError')}</span>
+        <button type="button" className="audio-player-retry" onClick={onRetry}>
+          {t(reload ? 'audio.reload' : 'audio.retry')}
+        </button>
+      </div>,
+    );
+  }
+
   if (runtime) {
-    if ('VideoPlayer' in runtime) return props.type === 'video' && <runtime.VideoPlayer element={props.element} />;
-    return props.type === 'bgm' ? (
-      <runtime.PlaylistPlayer audioGroups={props.audioGroups} apiUrl={props.apiUrl} panel={props.panel} />
-    ) : (
-      <runtime.AudioPlayer element={props.element} />
+    // Inline players share one React root with all the article's toolbars.
+    // Retrying a broken player should remount only that subtree.
+    return (
+      <ErrorBoundary fallbackRender={({ resetErrorBoundary }) => failure(() => resetErrorBoundary())}>
+        {'VideoPlayer' in runtime ? (
+          props.type === 'video' && <runtime.VideoPlayer element={props.element} />
+        ) : props.type === 'bgm' ? (
+          <runtime.PlaylistPlayer audioGroups={props.audioGroups} apiUrl={props.apiUrl} panel={props.panel} />
+        ) : (
+          <runtime.AudioPlayer element={props.element} />
+        )}
+      </ErrorBoundary>
     );
   }
 
@@ -72,26 +95,14 @@ export function MediaSlot(props: Props) {
     setRetrying(true);
     setRuntime(undefined);
   }
+  if (runtime === null) return failure(retryLoad, retrying);
   // Keep exactly the same line box before and during the import. Even
   // one missing line can push the reading anchor out of the sampled gap.
   const pending = element && !near;
-  const notice =
-    runtime === null ? (
-      <div className="audio-player audio-player-error" role="alert">
-        <span>{t('audio.playerError')}</span>
-        <button type="button" className="audio-player-retry" onClick={retryLoad}>
-          {t(retrying ? 'audio.reload' : 'audio.retry')}
-        </button>
-      </div>
-    ) : (
-      <output
-        className="audio-player audio-player-loading"
-        data-media-pending={pending ? type : undefined}
-        aria-hidden={pending}
-      >
-        <span className="audio-player-spinner" />
-        {t('common.loading')}
-      </output>
-    );
-  return props.type === 'bgm' ? props.panel && createPortal(notice, props.panel) : notice;
+  return notice(
+    <output className="audio-player audio-player-loading" data-media-pending={pending ? type : undefined} aria-hidden={pending}>
+      <span className="audio-player-spinner" />
+      {t('common.loading')}
+    </output>,
+  );
 }

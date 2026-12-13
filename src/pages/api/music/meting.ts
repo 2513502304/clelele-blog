@@ -23,7 +23,9 @@ export const GET: APIRoute = async ({ url }) => {
     });
     if (!response.ok) return new Response('Fallback Meting API failed.', { status: response.status });
     const raw: unknown = await response.json();
-    if (!Array.isArray(raw)) return Response.json([]);
+    // Some providers report an error object with HTTP 200. Preserve the
+    // player's retry path and never cache that failure as an empty queue.
+    if (!Array.isArray(raw)) return new Response('Unexpected playlist response.', { status: 502 });
 
     const songs = rewriteMetingSongs(raw, server);
     return Response.json(songs, {

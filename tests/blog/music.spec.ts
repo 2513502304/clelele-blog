@@ -82,6 +82,25 @@ test('closing during playlist resolution and reopening shares one request and on
   await expect(panel).toHaveCount(0);
 });
 
+test('opening music from the keyboard places focus immediately and Escape returns to the trigger', async ({
+  page,
+  browserName,
+}) => {
+  await page.route(playlist, (route) => route.fulfill({ json: tracks() }));
+  await page.goto('/en/');
+  const trigger = page.locator('[data-bgm-toggle]');
+  await trigger.press('Enter');
+  const close = page.getByRole('button', { name: 'Close panel' });
+  await expect(close).toBeFocused();
+  await expect(page.locator('.bgm-panel .audio-player-btn-play')).toBeVisible();
+  // Option+Tab includes buttons in macOS WebKit's default keyboard mode.
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(page.locator('.bgm-panel .audio-player-disc-button')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(close).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
 test('an unavailable source is retryable, and a successful empty playlist stays distinct', async ({ page }) => {
   let count = 0;
   await page.route(playlist, (route) => {
@@ -195,6 +214,77 @@ test('a denied play offers a retry and a late failure cannot interrupt the next 
   await expect(play).toHaveAccessibleName('Pause');
   await expect(play).toHaveAttribute('aria-busy', 'false');
   await expect(source).toBeHidden();
+});
+
+test('a failed playlist click leaves background music playing until a keyboard retry succeeds', async ({ page }) => {
+  await simulateAudio(page);
+  await page.route(playlist, (route) => route.fulfill({ json: tracks() }));
+  await page.goto('/en/post/note/shoka-features');
+  await toggle(page);
+  const background = page.locator('.bgm-panel .audio-player-btn-play');
+  await background.click();
+  await expect(background).toHaveAccessibleName('Pause');
+  await page.getByRole('button', { name: 'Close panel' }).click();
+
+  const inline = page.locator('article [data-audio-player]').first();
+  await inline.scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const play = window.Audio.prototype.play;
+    window.Audio.prototype.play = () => {
+      window.Audio.prototype.play = play;
+      return Promise.reject(new DOMException('Blocked', 'NotAllowedError'));
+    };
+  });
+  const row = inline.locator('.audio-player-song-item').first();
+  const control = inline.locator('.audio-player-btn-play');
+  await row.click();
+  await expect(control).toHaveAccessibleName('Retry playback');
+  await toggle(page);
+  await expect(background).toHaveAccessibleName('Pause');
+  await page.getByRole('button', { name: 'Close panel' }).click();
+  await row.press('Enter');
+  await expect(control).toHaveAccessibleName('Pause');
+  await toggle(page);
+  await expect(background).toHaveAccessibleName('Play');
+});
+
+test('an older buffering video cannot take the audio back from a later selection', async ({ page }) => {
+  await simulateAudio(page);
+  await page.route(playlist, (route) => route.fulfill({ json: tracks() }));
+  await page.goto('/en/post/note/shoka-features');
+  const inline = page.locator('article [data-video-player]').last();
+  await inline.scrollIntoViewIfNeeded();
+  const video = inline.locator('video');
+  await video.evaluate((el) => {
+    // Keep the first play pending until a different player has actually started.
+    Object.defineProperties(el, {
+      src: { writable: true, value: '' },
+      paused: { value: false },
+      play: {
+        value: () =>
+          new Promise<void>((resolve) => {
+            el.addEventListener('playing', () => resolve(), { once: true });
+          }),
+      },
+      pause: {
+        value: () => {
+          el.dataset.paused = 'true';
+          el.dispatchEvent(new Event('pause'));
+        },
+      },
+    });
+  });
+  await inline.locator('.audio-player-song-item').first().click();
+  const control = inline.locator('.audio-player-btn-play');
+  await expect(control).toHaveAttribute('aria-busy', 'true');
+  await toggle(page);
+  const background = page.locator('.bgm-panel .audio-player-btn-play');
+  await background.click();
+  await expect(background).toHaveAccessibleName('Pause');
+  await video.dispatchEvent('playing');
+  await expect(video).toHaveAttribute('data-paused', 'true');
+  await expect(control).toHaveAttribute('aria-busy', 'false');
+  await expect(background).toHaveAccessibleName('Pause');
 });
 
 test('the active song starts from the list, keeps playing across navigation and pauses without seeking', async ({ page }) => {
