@@ -8,8 +8,8 @@ import { MacToolbar } from '@components/markdown/shared/MacToolbar';
 import { useTranslation } from '@hooks/useTranslation';
 import { extractCode, extractCodeClassName, extractCodeHTML, extractLanguage } from '@lib/content-enhancer-utils';
 import { openModal } from '@store/modal';
-import { useMemo } from 'react';
 import { RiFullscreenLine } from 'react-icons/ri';
+import './code-tools.css';
 
 interface CodeBlockToolbarProps {
   preElement: HTMLElement;
@@ -19,31 +19,29 @@ interface CodeBlockToolbarProps {
 
 export function CodeBlockToolbar({ preElement, enableCopy = true, enableFullscreen = true }: CodeBlockToolbarProps) {
   const { t } = useTranslation();
-  const info = useMemo(
-    () => ({
-      language: extractLanguage(preElement),
-      code: extractCode(preElement),
+  const language = extractLanguage(preElement);
+  const readCode = () => extractCode(preElement);
+
+  // A guide can contain hundreds of blocks. Only serialize the highlighted
+  // markup when the reader opens this particular block in the viewer.
+  const handleFullscreen = () => {
+    openModal('codeFullscreen', {
+      language,
+      code: readCode(),
       codeHTML: extractCodeHTML(preElement),
       preClassName: preElement.className,
       preStyle: preElement.getAttribute('style') || '',
       codeClassName: extractCodeClassName(preElement),
-      title: preElement.dataset.title,
-      url: preElement.dataset.url,
-      linkText: preElement.dataset.linkText,
-    }),
-    [preElement],
-  );
-
-  const handleFullscreen = () => {
-    openModal('codeFullscreen', info);
+    });
   };
 
   return (
     <MacToolbar
-      language={info.language}
-      title={info.title}
-      url={info.url}
-      linkText={info.linkText}
+      className="code-tools"
+      language={language}
+      title={preElement.dataset.title}
+      url={preElement.dataset.url}
+      linkText={preElement.dataset.linkText}
       onFullscreen={enableFullscreen ? handleFullscreen : undefined}
     >
       {enableFullscreen && (
@@ -57,7 +55,7 @@ export function CodeBlockToolbar({ preElement, enableCopy = true, enableFullscre
           <RiFullscreenLine aria-hidden="true" className="size-4" />
         </button>
       )}
-      {enableCopy && <CopyButton text={info.code} />}
+      {enableCopy && <CopyButton text={readCode} />}
     </MacToolbar>
   );
 }

@@ -128,6 +128,21 @@ test('code tools stay visible offline, announce clipboard failures and copy the 
     if (new URL(request.url()).hostname.includes('iconify')) icons.push(request.url());
   });
   await page.addInitScript(() => {
+    if (window !== window.top) return;
+    // The inline toolbar can copy plain text without serializing any
+    // highlighted markup. Only the requested viewer needs that HTML.
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    const read = html?.get;
+    if (!read) throw new Error('Missing innerHTML getter');
+    let listings = 0;
+    Object.defineProperty(window, 'serializedListings', { get: () => listings });
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...html,
+      get() {
+        if (this.matches('.code-block-wrapper pre > code')) listings++;
+        return read.call(this);
+      },
+    });
     let denied = true;
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -159,10 +174,12 @@ test('code tools stay visible offline, announce clipboard failures and copy the 
   await page.keyboard.press('Space');
   await expect(block.getByRole('status')).toHaveText('Copied');
   expect(await page.evaluate(() => Reflect.get(window, 'copiedText'))).toBe(source);
+  expect(await page.evaluate(() => Reflect.get(window, 'serializedListings'))).toBe(0);
   await full.first().focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Full screen' });
   await expect(dialog.locator('pre code')).toHaveText(source ?? '');
+  expect(await page.evaluate(() => Reflect.get(window, 'serializedListings'))).toBe(1);
   const close = dialog.getByRole('button', { name: 'Close' });
   await expect(close.locator('svg')).toBeVisible();
   await expect
