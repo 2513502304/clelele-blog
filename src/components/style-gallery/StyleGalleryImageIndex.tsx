@@ -27,8 +27,8 @@ import { useGalleryTags } from '@store/gallery-tags';
 import { openModal } from '@store/modal';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RiSearchLine } from 'react-icons/ri';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RiRefreshLine, RiSearchLine } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
@@ -50,6 +50,9 @@ interface StyleGalleryImageIndexProps {
 
 export interface StyleGalleryImageIndexLabels extends GallerySortLabels {
   searchPlaceholder: string;
+  limitedSearch: string;
+  retry: string;
+  loading: string;
   imageCount: string;
   exampleCount: string;
   likeCount: string;
@@ -103,27 +106,34 @@ function StyleGalleryImageIndexContent({
   const [visualMatches, setVisualMatches] = useState<Set<string> | null>(null);
   const [visualRevision, setVisualRevision] = useState(0);
   const [promptSearchIndex, setPromptSearchIndex] = useState<Record<string, string> | null>(null);
-  const [promptSearchStatus, setPromptSearchStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  const [promptSearchStatus, setPromptSearchStatus] = useState<'idle' | 'loading' | 'ready' | 'failed' | 'retrying'>('idle');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const textSearch = Boolean(query.trim()) && !matchTags;
+  const loadingIndex = promptSearchStatus === 'loading' || promptSearchStatus === 'retrying';
+  // Keep known title/ID matches in place while retrying. A tag filter never
+  // needs the prompt index, even if an earlier request is still running.
+  const limitedSearch = textSearch && (promptSearchStatus === 'failed' || promptSearchStatus === 'retrying');
   const matchesDateRange = useMemo(
     () => createStyleGalleryDateRangeMatcher({ from: dateFrom, to: dateTo }),
     [dateFrom, dateTo],
   );
 
   const ensurePromptSearchIndex = useCallback(async () => {
-    if (promptSearchIndex || promptSearchStatus === 'loading') return;
-    setPromptSearchStatus('loading');
+    if (promptSearchIndex || loadingIndex) return;
+    setPromptSearchStatus(promptSearchStatus === 'failed' ? 'retrying' : 'loading');
     try {
       setPromptSearchIndex(await loadStyleGalleryPromptSearchIndex());
       setPromptSearchStatus('ready');
+      return true;
     } catch (error) {
       console.error('[style-gallery-index] Failed to load the prompt search index.', error);
       setPromptSearchStatus('failed');
     }
-  }, [promptSearchIndex, promptSearchStatus]);
+  }, [loadingIndex, promptSearchIndex, promptSearchStatus]);
 
   useEffect(() => {
-    if (!matchTags && query.trim() && promptSearchStatus === 'idle') void ensurePromptSearchIndex();
-  }, [ensurePromptSearchIndex, promptSearchStatus, query, matchTags]);
+    if (textSearch && promptSearchStatus === 'idle') void ensurePromptSearchIndex();
+  }, [ensurePromptSearchIndex, promptSearchStatus, textSearch]);
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = normalize(query);
@@ -140,7 +150,7 @@ function StyleGalleryImageIndexContent({
         ? matchTags(itemTags)
         : !normalizedQuery ||
           normalize(`${item.title} ${item.imageHash} ${item.slug}`).includes(normalizedQuery) ||
-          (promptSearchIndex ? promptSearchIndex[item.slug]?.includes(normalizedQuery) : promptSearchStatus !== 'failed');
+          (promptSearchIndex ? promptSearchIndex[item.slug]?.includes(normalizedQuery) : !limitedSearch);
       return matchesQuery && matchesDateRange(item.date) && (visualMatches === null || visualMatches.has(item.slug));
     });
 
@@ -163,7 +173,7 @@ function StyleGalleryImageIndexContent({
     items,
     matchesDateRange,
     promptSearchIndex,
-    promptSearchStatus,
+    limitedSearch,
     query,
     sortDirection,
     sortKey,
@@ -231,10 +241,7 @@ function StyleGalleryImageIndexContent({
   const tagSelection = useGalleryTagSelection(
     visibleSlugs,
     locale,
-    (Boolean(query.trim()) &&
-      ((!matchTags && (promptSearchStatus === 'idle' || promptSearchStatus === 'loading')) ||
-        (Boolean(matchTags) && tagStatus !== 'ready'))) ||
-      (Boolean(tag) && tagStatus !== 'ready'),
+    (textSearch && (promptSearchStatus === 'idle' || loadingIndex)) || (Boolean(matchTags || tag) && tagStatus !== 'ready'),
     items,
   );
 
@@ -250,16 +257,18 @@ function StyleGalleryImageIndexContent({
               className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <input
+              ref={searchInput}
               value={query}
-              aria-busy={promptSearchStatus === 'loading'}
+              aria-label={labels.searchPlaceholder}
+              aria-busy={textSearch && loadingIndex}
               onChange={(event) => setQuery(event.currentTarget.value).catch(reportUrlStateError)}
               onFocus={() => {
-                if (query.trim() && !matchTags) void ensurePromptSearchIndex();
+                if (textSearch) void ensurePromptSearchIndex();
               }}
               placeholder={labels.searchPlaceholder}
               className="h-10 w-full rounded-md border border-border bg-background pr-9 pl-9 text-sm outline-none transition-colors focus:border-primary"
             />
-            {promptSearchStatus === 'loading' && (
+            {textSearch && loadingIndex && (
               <InlineSpinner className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground" />
             )}
           </label>
@@ -303,6 +312,26 @@ function StyleGalleryImageIndexContent({
             />
           </div>
         </div>
+        {limitedSearch && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <output className="min-w-0 flex-[1_1_14rem] text-muted-foreground">{labels.limitedSearch}</output>
+            <button
+              type="button"
+              aria-disabled={loadingIndex}
+              className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-medium underline underline-offset-4 hover:bg-muted"
+              onClick={async (event) => {
+                if (loadingIndex) return;
+                const button = event.currentTarget;
+                const recovered = await ensurePromptSearchIndex();
+                // Avoid dropping keyboard focus when the retry button disappears.
+                if (recovered && document.activeElement === button) searchInput.current?.focus({ preventScroll: true });
+              }}
+            >
+              <RiRefreshLine aria-hidden="true" className="size-4" />
+              {loadingIndex ? labels.loading : labels.retry}
+            </button>
+          </div>
+        )}
       </div>
 
       <GalleryTagEditor locale={locale} />
@@ -413,7 +442,7 @@ function StyleGalleryImageIndexContent({
             </div>
           )}
         </>
-      ) : (
+      ) : limitedSearch ? null : (
         <div className="flex min-h-52 items-center justify-center rounded-lg border border-border border-dashed px-6 text-center text-muted-foreground text-sm">
           {labels.noMatches}
         </div>

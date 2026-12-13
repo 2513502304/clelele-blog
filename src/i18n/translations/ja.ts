@@ -150,6 +150,7 @@ export const uiStrings: UIStrings = {
   'gallery.noExamples': 'この prompt で生成したサンプル画像は、手動で追加したあとここに表示されます。',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': 'テキスト・#タグ1 #タグ2 で検索；#null はタグなし…',
+  'gallery.limitedSearch': '全文検索を利用できません。タイトルと画像 ID のみを検索しています。',
   'gallery.indexSearchPlaceholder': 'テキスト・#タグ1 #タグ2 で検索；#null はタグなし…',
   'gallery.sortItems': 'スタイルプロンプトを並べ替え',
   'gallery.sortDefault': 'デフォルト順',

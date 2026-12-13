@@ -148,6 +148,7 @@ export const uiStrings = {
   'gallery.noExamples': '这里会展示用该 prompt 生成的示例图；目前还没有手工添加示例。',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': '搜索文本或 #标签1 #标签2；#null 查无标签…',
+  'gallery.limitedSearch': '全文搜索暂时不可用，目前只匹配标题和图片编号。',
   'gallery.indexSearchPlaceholder': '搜索文本或 #标签1 #标签2；#null 查无标签…',
   'gallery.sortItems': '风格提示词排序',
   'gallery.sortDefault': '默认顺序',

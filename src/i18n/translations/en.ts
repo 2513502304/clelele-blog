@@ -150,6 +150,7 @@ export const uiStrings: UIStrings = {
   'gallery.noExamples': 'Generated examples created from this prompt will appear here after they are added manually.',
   'gallery.importedAt': 'Imported',
   'gallery.searchPlaceholder': 'Search text or #tag1 #tag2; #null for untagged…',
+  'gallery.limitedSearch': 'Full-text search is unavailable. Results only match titles and image IDs.',
   'gallery.indexSearchPlaceholder': 'Search text or #tag1 #tag2; #null for untagged…',
   'gallery.sortItems': 'Sort style prompts',
   'gallery.sortDefault': 'Default order',

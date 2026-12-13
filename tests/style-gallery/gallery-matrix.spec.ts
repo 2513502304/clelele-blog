@@ -181,3 +181,79 @@ test('pasted full-width hashtags stay on the tag index across all views', async 
   }
   expect(searches).toEqual([]);
 });
+
+test('a failed prompt index explains partial results and can retry without losing filters', async ({ page }) => {
+  let attempts = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/style-gallery/prompt-search-index', async (route) => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 503 });
+    await gate;
+    return route.fulfill({ json: { [slug]: '恢复全文唯一命中' } });
+  });
+  try {
+    await page.goto(`${path}?q=000000000060&sort=id&from=2026-09-26`);
+    const bar = page.locator('.glass-toolbar');
+    const search = bar.locator('input');
+    const cards = page.locator('[data-gallery-selection-id]');
+    const message = bar.getByText('全文搜索暂时不可用', { exact: false });
+    await expect(message).toBeVisible();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    // Keyboard retries keep the local ID match on screen until the index is ready.
+    const retry = bar.getByRole('button', { name: '重试', exact: true });
+    await retry.press('Enter');
+    await expect(search).toHaveAttribute('aria-busy', 'true');
+    await expect.poll(() => attempts).toBe(2);
+    await expect(cards).toHaveCount(1);
+    release();
+    await expect(search).toBeFocused();
+    await expect(message).toHaveCount(0);
+    await expect(search).toHaveValue('000000000060');
+    expect(new URL(page.url()).searchParams.get('sort')).toBe('id');
+    expect(new URL(page.url()).searchParams.get('from')).toBe('2026-09-26');
+    await search.fill('恢复全文唯一命中');
+    await expect(cards).toHaveAttribute('data-gallery-selection-id', slug);
+    expect(attempts).toBe(2);
+  } finally {
+    release();
+  }
+});
+
+test('a late failed index does not obscure a hashtag result or claim an empty full-text result', async ({ page }) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/style-gallery/prompt-search-index', async (route) => {
+    await gate;
+    return route.fulfill({ json: ['malformed'] });
+  });
+  await page.route('**/api/style-gallery/tags', (route) =>
+    route.fulfill({ json: { version: 1, items: { [slug]: ['人物'] } } }),
+  );
+  try {
+    await page.goto(`/en${path}`);
+    const bar = page.locator('.glass-toolbar');
+    const search = bar.locator('input');
+    await search.fill('nonesuch');
+    await expect(search).toHaveAttribute('aria-busy', 'true');
+    await search.fill('#人物');
+    await expect(search).toHaveAttribute('aria-busy', 'false');
+    const response = page.waitForResponse('**/api/style-gallery/prompt-search-index');
+    release();
+    await response;
+    await expect(page.locator('[data-gallery-selection-id]')).toHaveAttribute('data-gallery-selection-id', slug);
+    await expect(bar.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
+    await search.fill('nonesuch');
+    await expect(bar.getByText(/Full-text search is unavailable/)).toBeVisible();
+    await expect(page.getByText('No style prompts match the current filters.')).toHaveCount(0);
+    await search.clear();
+    await expect(bar.getByText(/Full-text search is unavailable/)).toHaveCount(0);
+  } finally {
+    release();
+  }
+});
