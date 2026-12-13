@@ -36,16 +36,7 @@ import { useReducedMotion } from 'motion/react';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import {
-  RiArrowDownSLine,
-  RiCheckLine,
-  RiErrorWarningLine,
-  RiFileCopyLine,
-  RiSearchLine,
-  RiSortAlphabetAsc,
-  RiSortAsc,
-  RiSortDesc,
-} from 'react-icons/ri';
+import { RiCheckLine, RiErrorWarningLine, RiFileCopyLine, RiSearchLine } from 'react-icons/ri';
 import { type GalleryCardPage, useGalleryCardPages } from '@/hooks/useGalleryCardPages';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useGallerySearchPages } from '@/hooks/useGallerySearchPages';
@@ -53,6 +44,7 @@ import { useProgressiveList } from '@/hooks/useProgressiveList';
 import type { StyleGalleryImageDimensions } from '@/types/style-gallery';
 import { Dialog, DialogContent } from '../ui/dialog';
 import GalleryLocateButton from './GalleryLocateButton';
+import GallerySortControls, { type GallerySortLabels } from './GallerySortControls';
 import { GalleryTileIcon, GalleryTileSymbols } from './GalleryTileIcon';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import StyleGalleryGrid, { StyleGalleryLayoutToggle, useStyleGalleryLayout } from './StyleGalleryGrid';
@@ -85,16 +77,8 @@ interface StyleGalleryBrowserProps {
   lightboxCopyLabels: StyleGalleryLightboxCopyLabels;
 }
 
-export interface StyleGalleryBrowserLabels {
+export interface StyleGalleryBrowserLabels extends GallerySortLabels {
   searchPlaceholder: string;
-  sortItems: string;
-  sortDefault: string;
-  sortImportedAt: string;
-  sortImageId: string;
-  sortExampleCount: string;
-  sortLikeCount: string;
-  sortAscending: string;
-  sortDescending: string;
   imageCount: string;
   exampleCount: string;
   likeCount: string;
@@ -192,14 +176,6 @@ function StyleGalleryBrowserContent({
   const masonry = layout === 'masonry';
   const loadedSourceImages = useRef(new Set<string>()).current;
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Shanghai' }), [locale]);
-  const SortIcon = sortDirection === 'asc' ? RiSortAsc : RiSortDesc;
-  const sortLabels: Record<StyleGallerySortKey, string> = {
-    default: labels.sortDefault,
-    date: labels.sortImportedAt,
-    id: labels.sortImageId,
-    examples: labels.sortExampleCount,
-    likes: labels.sortLikeCount,
-  };
   const availableDateKeys = useMemo(
     () =>
       calendarUsed
@@ -482,7 +458,7 @@ function StyleGalleryBrowserContent({
         </div>
 
         {/* 三个 Gallery 工具栏保持同一信息顺序：筛选与实时结果数在左，排序在右；不能因删减控件把整组筛选推到右侧。 */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-rose-100 border-t pt-4 dark:border-gray-800">
+        <div className="gallery-preview-filters mt-4 flex flex-wrap items-center gap-2 border-rose-100 border-t pt-4 dark:border-gray-800">
           <StyleGalleryVisualFilter
             key={originalPosition.visualResetKey}
             scope="source"
@@ -526,47 +502,19 @@ function StyleGalleryBrowserContent({
                 : totalCount}{' '}
             / {totalCount}
           </span>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <label htmlFor="style-gallery-sort" className="sr-only">
-              {labels.sortItems}
-            </label>
-            <div className="relative">
-              <RiSortAlphabetAsc
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <select
-                id="style-gallery-sort"
-                value={sortKey}
-                onChange={(event) => handleSortChange(event.currentTarget.value as StyleGallerySortKey)}
-                className="h-10 appearance-none rounded-md border border-border bg-background pr-8 pl-8 text-sm outline-none transition-colors hover:border-primary/40 focus:border-primary"
-              >
-                {STYLE_GALLERY_SORT_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {sortLabels[key]}
-                  </option>
-                ))}
-              </select>
-              <RiArrowDownSLine
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
-            <button
-              type="button"
-              title={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              aria-label={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              onClick={toggleSortDirection}
-              className="flex size-10 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-            >
-              <SortIcon aria-hidden="true" className="size-4" />
-            </button>
-          </div>
+          <GallerySortControls
+            id="style-gallery-sort"
+            labels={labels}
+            sortKey={sortKey}
+            direction={sortDirection}
+            onChange={handleSortChange}
+            onReverse={toggleSortDirection}
+          />
         </div>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-3" data-gallery-management>
-        <div className="min-w-0 flex-1">{tagSelection.toolbar}</div>
+      <div className="gallery-source-actions flex flex-wrap items-start justify-between gap-2" data-gallery-management>
+        <div className="max-w-full grow">{tagSelection.toolbar}</div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <StyleGalleryCuration locale={locale} />
           {tagSelection.mergeButton}

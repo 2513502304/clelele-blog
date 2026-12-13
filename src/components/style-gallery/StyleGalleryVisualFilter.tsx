@@ -359,14 +359,14 @@ export default function StyleGalleryVisualFilter({ scope, labels, onResults, tri
       <button
         type="button"
         className={cn(
-          'inline-flex h-10 items-center gap-2 rounded-md border border-border bg-background px-3 font-bold text-sm transition hover:border-primary/60',
+          'gallery-visual-filter inline-flex h-10 min-w-0 items-center gap-2 rounded-md border border-border bg-background px-3 font-bold text-sm transition hover:border-primary/60',
           matchCount !== null && 'border-primary text-primary',
           triggerClassName,
         )}
       >
-        <RiScan2Line aria-hidden="true" className="size-4" />
+        <RiScan2Line aria-hidden="true" className="size-4 shrink-0" />
         <span>{matchCount === null ? labels.trigger : labels.matches.replace('{count}', String(matchCount))}</span>
-        <RiArrowDownSLine aria-hidden="true" className="size-4" />
+        <RiArrowDownSLine aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </Popover>
   );

@@ -28,11 +28,12 @@ import { openModal } from '@store/modal';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RiArrowDownSLine, RiSearchLine, RiSortAsc, RiSortDesc } from 'react-icons/ri';
+import { RiSearchLine } from 'react-icons/ri';
 import { InlineSpinner } from '@/components/ui/InlineSpinner';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 import GalleryLocateButton from './GalleryLocateButton';
+import GallerySortControls, { type GallerySortLabels } from './GallerySortControls';
 import { GalleryTileIcon, GalleryTileSymbols } from './GalleryTileIcon';
 import StyleGalleryCuration from './StyleGalleryCuration';
 import { useGalleryTagSelection } from './StyleGalleryTagSelection';
@@ -47,16 +48,8 @@ interface StyleGalleryImageIndexProps {
   lightboxCopyLabels: StyleGalleryLightboxCopyLabels;
 }
 
-export interface StyleGalleryImageIndexLabels {
+export interface StyleGalleryImageIndexLabels extends GallerySortLabels {
   searchPlaceholder: string;
-  sortItems: string;
-  sortDefault: string;
-  sortImportedAt: string;
-  sortImageId: string;
-  sortExampleCount: string;
-  sortLikeCount: string;
-  sortAscending: string;
-  sortDescending: string;
   imageCount: string;
   exampleCount: string;
   likeCount: string;
@@ -111,14 +104,6 @@ function StyleGalleryImageIndexContent({
   const [visualRevision, setVisualRevision] = useState(0);
   const [promptSearchIndex, setPromptSearchIndex] = useState<Record<string, string> | null>(null);
   const [promptSearchStatus, setPromptSearchStatus] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
-  const SortIcon = sortDirection === 'asc' ? RiSortAsc : RiSortDesc;
-  const sortLabels: Record<StyleGallerySortKey, string> = {
-    default: labels.sortDefault,
-    date: labels.sortImportedAt,
-    id: labels.sortImageId,
-    examples: labels.sortExampleCount,
-    likes: labels.sortLikeCount,
-  };
   const matchesDateRange = useMemo(
     () => createStyleGalleryDateRangeMatcher({ from: dateFrom, to: dateTo }),
     [dateFrom, dateTo],
@@ -257,89 +242,72 @@ function StyleGalleryImageIndexContent({
     <section ref={tagSelection.rootRef} className="space-y-4" aria-label="Image style prompt gallery index">
       <GalleryTileSymbols />
       {tagSelection.overlays}
-      <div className="glass-surface glass-toolbar flex items-center gap-3 p-3 md:flex-col md:items-stretch">
-        <label className="relative min-w-52 flex-1 md:min-w-0">
-          <RiSearchLine aria-hidden="true" className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={query}
-            aria-busy={promptSearchStatus === 'loading'}
-            onChange={(event) => setQuery(event.currentTarget.value).catch(reportUrlStateError)}
-            onFocus={() => {
-              if (query.trim() && !tagQuery) void ensurePromptSearchIndex();
-            }}
-            placeholder={labels.searchPlaceholder}
-            className="h-10 w-full rounded-md border border-border bg-background pr-9 pl-9 text-sm outline-none transition-colors focus:border-primary"
-          />
-          {promptSearchStatus === 'loading' && (
-            <InlineSpinner className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground" />
-          )}
-        </label>
-
-        <StyleGalleryVisualFilter
-          key={originalPosition.visualResetKey}
-          scope="source"
-          labels={labels.visualFilter}
-          onResults={(matches) => {
-            setVisualMatches(matches);
-            setVisualRevision((revision) => revision + 1);
-          }}
-        />
-
-        <StyleGalleryDateRangeFilter
-          value={{ from: dateFrom, to: dateTo }}
-          locale={locale}
-          labels={labels.dateRange}
-          availableDateKeys={availableDateKeys}
-          onApply={(range) => void setDateRange(range).catch(reportUrlStateError)}
-        />
-
-        <div className="flex items-center gap-2 md:justify-between">
-          <GalleryTagFilter
-            value={tag}
-            onChange={(value) => {
-              void setTag(value).catch(reportUrlStateError);
-            }}
-            locale={locale}
-          />
-          <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
-            {visibleItems.length} / {items.length}
-          </span>
-          <label htmlFor="style-gallery-index-sort" className="sr-only">
-            {labels.sortItems}
-          </label>
-          <div className="relative min-w-40 md:ml-auto">
-            <select
-              id="style-gallery-index-sort"
-              value={sortKey}
-              onChange={(event) => changeSortKey(event.currentTarget.value as StyleGallerySortKey)}
-              className="h-10 w-full appearance-none rounded-md border border-border bg-background pr-8 pl-3 text-sm outline-none transition-colors hover:border-primary/40 focus:border-primary"
-            >
-              {STYLE_GALLERY_SORT_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {sortLabels[key]}
-                </option>
-              ))}
-            </select>
-            <RiArrowDownSLine
+      <div className="glass-surface glass-toolbar p-3">
+        <div className="gallery-matrix-filters">
+          <label className="relative min-w-0">
+            <RiSearchLine
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+              className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              value={query}
+              aria-busy={promptSearchStatus === 'loading'}
+              onChange={(event) => setQuery(event.currentTarget.value).catch(reportUrlStateError)}
+              onFocus={() => {
+                if (query.trim() && !tagQuery) void ensurePromptSearchIndex();
+              }}
+              placeholder={labels.searchPlaceholder}
+              className="h-10 w-full rounded-md border border-border bg-background pr-9 pl-9 text-sm outline-none transition-colors focus:border-primary"
+            />
+            {promptSearchStatus === 'loading' && (
+              <InlineSpinner className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground" />
+            )}
+          </label>
+
+          <StyleGalleryVisualFilter
+            key={originalPosition.visualResetKey}
+            scope="source"
+            labels={labels.visualFilter}
+            onResults={(matches) => {
+              setVisualMatches(matches);
+              setVisualRevision((revision) => revision + 1);
+            }}
+          />
+
+          <StyleGalleryDateRangeFilter
+            value={{ from: dateFrom, to: dateTo }}
+            locale={locale}
+            labels={labels.dateRange}
+            availableDateKeys={availableDateKeys}
+            onApply={(range) => void setDateRange(range).catch(reportUrlStateError)}
+          />
+
+          <div className="gallery-matrix-order">
+            <GalleryTagFilter
+              value={tag}
+              onChange={(value) => {
+                void setTag(value).catch(reportUrlStateError);
+              }}
+              locale={locale}
+            />
+            <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
+              {visibleItems.length} / {items.length}
+            </span>
+            <GallerySortControls
+              id="style-gallery-index-sort"
+              labels={labels}
+              sortKey={sortKey}
+              direction={sortDirection}
+              onChange={changeSortKey}
+              onReverse={() => setSortState({ dir: sortDirection === 'asc' ? 'desc' : 'asc' }).catch(reportUrlStateError)}
             />
           </div>
-          <button
-            type="button"
-            title={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-            aria-label={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-            onClick={() => setSortState({ dir: sortDirection === 'asc' ? 'desc' : 'asc' }).catch(reportUrlStateError)}
-            className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-          >
-            <SortIcon aria-hidden="true" className="size-4" />
-          </button>
         </div>
       </div>
 
       <GalleryTagEditor locale={locale} />
-      <div className="flex flex-wrap items-start justify-between gap-3" data-gallery-management>
-        <div className="min-w-0 flex-1">{tagSelection.toolbar}</div>
+      <div className="gallery-source-actions flex flex-wrap items-start justify-between gap-2" data-gallery-management>
+        <div className="max-w-full grow">{tagSelection.toolbar}</div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <StyleGalleryCuration locale={locale} />
           {tagSelection.mergeButton}

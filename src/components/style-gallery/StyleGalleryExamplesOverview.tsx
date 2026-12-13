@@ -33,20 +33,13 @@ import { openModal } from '@store/modal';
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  RiArrowDownSLine,
-  RiLoader4Line,
-  RiRefreshLine,
-  RiSearchLine,
-  RiSortAsc,
-  RiSortDesc,
-  RiStackLine,
-} from 'react-icons/ri';
+import { RiArrowDownSLine, RiLoader4Line, RiRefreshLine, RiSearchLine, RiStackLine } from 'react-icons/ri';
 import { useGalleryOriginalPosition } from '@/hooks/useGalleryOriginalPosition';
 import { useProgressiveList } from '@/hooks/useProgressiveList';
 import { getStyleGallerySourceCards, getStyleGallerySourceHash } from '@/lib/style-gallery-source-groups';
 import type { StyleGalleryExampleOverviewItem } from '@/types/style-gallery';
 import GalleryLocateButton from './GalleryLocateButton';
+import GallerySortControls, { type GallerySortLabels } from './GallerySortControls';
 import StyleGalleryGrid, { StyleGalleryLayoutToggle, useStyleGalleryLayout } from './StyleGalleryGrid';
 import {
   createStyleGalleryLightboxLikeAction,
@@ -69,7 +62,7 @@ interface Props {
   lightboxActionLabels: StyleGalleryLightboxActionLabels;
 }
 
-export interface StyleGalleryExamplesOverviewLabels {
+export interface StyleGalleryExamplesOverviewLabels extends GallerySortLabels {
   searchPlaceholder: string;
   platform: string;
   allPlatforms: string;
@@ -78,15 +71,7 @@ export interface StyleGalleryExamplesOverviewLabels {
   loadMore: string;
   loading: string;
   retry: string;
-  sortItems: string;
-  sortDefault: string;
-  sortImportedAt: string;
-  sortImageId: string;
-  sortExampleCount: string;
-  sortLikeCount: string;
   refreshLikeSort: string;
-  sortAscending: string;
-  sortDescending: string;
   likes: StyleGalleryLikeLabels;
   dateRange: StyleGalleryDateRangeLabels;
   visualFilter: StyleGalleryVisualFilterLabels;
@@ -172,13 +157,6 @@ function StyleGalleryExamplesOverviewContent({
   }, []);
   // 点赞计数实时更新，但排序快照由用户主动刷新，避免连续浏览或 popup 点赞时网格在背景中跳位。
   const [likeSortCounts, setLikeSortCounts] = useState<Record<string, number>>(counts);
-  const sortLabels: Record<StyleGallerySortKey, string> = {
-    default: labels.sortDefault,
-    date: labels.sortImportedAt,
-    id: labels.sortImageId,
-    examples: labels.sortExampleCount,
-    likes: labels.sortLikeCount,
-  };
   const dateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
@@ -413,7 +391,6 @@ function StyleGalleryExamplesOverviewContent({
       (Boolean(tag) && tagStatus !== 'ready'),
   );
 
-  const SortIcon = sortDirection === 'asc' ? RiSortAsc : RiSortDesc;
   function advance() {
     if (loading) return;
     if (waitingForAll) void load('all');
@@ -465,7 +442,7 @@ function StyleGalleryExamplesOverviewContent({
                 : 'Retry full-text search'}
           </button>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-border border-t pt-3">
+        <div className="gallery-example-filters mt-3 flex flex-wrap items-center gap-2 border-border border-t pt-3">
           <StyleGalleryVisualFilter
             key={originalPosition.visualResetKey}
             scope="example"
@@ -478,12 +455,12 @@ function StyleGalleryExamplesOverviewContent({
           <label className="sr-only" htmlFor="example-platform-filter">
             {labels.platform}
           </label>
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <select
               id="example-platform-filter"
               value={platform}
               onChange={(event) => setPlatform(event.currentTarget.value).catch(reportUrlStateError)}
-              className="h-10 appearance-none rounded-md border border-border bg-background pr-8 pl-3 text-sm outline-none focus:border-primary"
+              className="h-10 w-full appearance-none text-ellipsis rounded-md border border-border bg-background pr-8 pl-3 text-sm outline-none focus:border-primary"
             >
               <option value="all">{labels.allPlatforms}</option>
               {STYLE_GALLERY_PLATFORMS.map((item) => (
@@ -539,27 +516,14 @@ function StyleGalleryExamplesOverviewContent({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="example-sort">
-              {labels.sortItems}
-            </label>
-            <div className="relative min-w-44">
-              <select
-                id="example-sort"
-                value={sortKey}
-                onChange={(event) => changeSortKey(event.currentTarget.value as StyleGallerySortKey)}
-                className="h-10 w-full appearance-none rounded-md border border-border bg-background pr-8 pl-3 text-sm outline-none focus:border-primary"
-              >
-                {STYLE_GALLERY_SORT_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {sortLabels[key]}
-                  </option>
-                ))}
-              </select>
-              <RiArrowDownSLine
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
+            <GallerySortControls
+              id="example-sort"
+              labels={labels}
+              sortKey={sortKey}
+              direction={sortDirection}
+              onChange={changeSortKey}
+              onReverse={toggleSortDirection}
+            />
             {hasPendingLikeSort && (
               <button
                 type="button"
@@ -570,15 +534,6 @@ function StyleGalleryExamplesOverviewContent({
                 {labels.refreshLikeSort}
               </button>
             )}
-            <button
-              type="button"
-              onClick={toggleSortDirection}
-              title={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              aria-label={sortDirection === 'asc' ? labels.sortAscending : labels.sortDescending}
-              className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
-            >
-              <SortIcon aria-hidden="true" className="size-4" />
-            </button>
           </div>
         </div>
       </div>

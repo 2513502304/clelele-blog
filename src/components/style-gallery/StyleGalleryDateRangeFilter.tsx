@@ -171,11 +171,11 @@ function StyleGalleryDateRangeFilterContent({
     [weekdayFormatter],
   );
   const hasRange = Boolean(applied.from || applied.to);
-  const summary = hasRange
-    ? `${applied.from ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(applied.from) ?? '')) : '…'} – ${
-        applied.to ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(applied.to) ?? '')) : '…'
-      }`
-    : labels.allDates;
+  const boundaryLabel = (value: string) =>
+    value ? dateFormatter.format(dateKeyToUtcDate(getStyleGalleryBoundaryDateKey(value) ?? '')) : '…';
+  const fromLabel = boundaryLabel(applied.from);
+  const toLabel = boundaryLabel(applied.to);
+  const summary = hasRange ? `${fromLabel} – ${toLabel}` : labels.allDates;
 
   function handleOpenChange(nextOpen: boolean) {
     if (nextOpen) {
@@ -462,7 +462,7 @@ function StyleGalleryDateRangeFilterContent({
           if (!open) event.currentTarget.scrollIntoView({ block: 'start' });
         }}
         className={cn(
-          'inline-flex h-10 max-w-full scroll-mt-20 items-center gap-2 rounded-md border px-3 text-sm transition',
+          'gallery-date-filter inline-flex h-10 max-w-full scroll-mt-20 items-center gap-2 rounded-md border px-3 text-sm transition',
           hasRange
             ? 'border-primary/50 bg-primary/10 font-medium text-primary'
             : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground',
@@ -470,7 +470,13 @@ function StyleGalleryDateRangeFilterContent({
         )}
       >
         <RiCalendarLine aria-hidden="true" className="size-4 shrink-0" />
-        <span className="truncate">{summary}</span>
+        {hasRange ? (
+          <span className="gallery-range-value">
+            <span>{fromLabel} –</span> <span>{toLabel}</span>
+          </span>
+        ) : (
+          <span className="truncate">{summary}</span>
+        )}
         <RiArrowDownSLine aria-hidden="true" className="size-4 shrink-0" />
       </button>
     </Popover>
